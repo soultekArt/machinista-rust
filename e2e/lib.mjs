@@ -29,7 +29,7 @@ export const PROTO_URL = process.env.PROTO_URL || `${APP_URL}${PROTO_PATH}`;
 // not whichever folder this machine happens to have on disk.
 export const PROTOTYPE_DIR = process.env.SPEC_HTML_DIR ?? defaultPrototypeDir();
 export const EXPECTED_CHECKS = 4 * WIDTHS.length; // styled, overflow, elements present, prototype match
-export const EXPECTED_PROTOTYPE = 24; // bar, chrome split, renders once, starts app, frame width, switch, parity, route, images, screens, no scrollbar, close, reopen, order, bar height, no double paint
+export const EXPECTED_PROTOTYPE = 26; // shell: bar, chrome split, renders once, starts app, frame width, switch, parity, route, images, bar, presets, defaults, scrollbars, close, reopen, order, home link, repeated nav, cross-path, inspect style, overlay, picking, scroll, save, archive, bar height
 
 // Review-shell geometry, measured the same way in the browser checks as the server builds it.
 // `shell` selects which frame of the shell: "prototype" (the raw SPEC/html file) or "app".

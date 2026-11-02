@@ -43,7 +43,9 @@ if (!(await buildPreview())) {
 const server = await ensureServer();
 const browser = await chromium.launch();
 let ok = true;
+let ran = 0;
 const record = (name, passed, detail) => {
+  ran += 1;
   ok = report(name, passed, detail) && ok;
 };
 
@@ -494,5 +496,11 @@ try {
   server.stop?.();
 }
 
-if (ok) console.log(`summary: ${EXPECTED_PROTOTYPE}/${EXPECTED_PROTOTYPE} ok`);
+// Same guard as shots.mjs: the number of results must equal the number expected, so deleting a
+// check cannot leave a green run under a stale total.
+console.log(`summary: ${ran}/${EXPECTED_PROTOTYPE} ok`);
+if (ran !== EXPECTED_PROTOTYPE) {
+  console.error(`FAIL check count - ${ran} records ran, ${EXPECTED_PROTOTYPE} expected`);
+  process.exit(1);
+}
 if (!ok) process.exit(1);

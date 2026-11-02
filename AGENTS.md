@@ -7,6 +7,7 @@ This template is driven by `SPEC/WORKFLOW.md`; the skills below are the enforcem
 - `./scripts/check-toolchain.sh` exits 0 (tools present; `--setup` only installs Playwright, never Rust/podman). Exit 3 = missing.
 - `./scripts/check-skills.sh` exits 0 (skills present, mirrors identical, this index complete; also ids). It is called by the toolchain gate.
 - `./scripts/dev-stack.sh` starts the review stack (preview app on :3001, PocketBase on :8090).
+Human-facing setup, configuration and check commands: `README.md` (single home); don't repeat them elsewhere.
 
 ## Skills
 
@@ -36,11 +37,11 @@ Start a feature with `cat .claude/skills/feature/SKILL.md`; it points at the res
 - **Plan/ticket ids**: the next one is the highest 4-digit id + 1, counted across `SPEC/plans/`,
   `SPEC/tickets/`, `SPEC/archive/` and `SPEC/demo/{plans,tickets,archive}/`. Never hard-code it.
   Full rule: `SPEC/NUMBERING.md`; `./scripts/check-skills.sh` fails on duplicates.
-  That script `exit 1`s if any of those six dirs is missing — `SPEC/plans/` and `SPEC/tickets/`
-  are empty now and git does not track empty dirs, so a fresh clone needs them recreated.
+  That script `exit 1`s if any of those six dirs is missing, and git does not track empty dirs, so
+  a fresh clone needs any that are empty recreated.
 - **One prototype home**: `SPEC/html/<view>.html` is the visual source. Rust views in
-  `crates/server/src/views` translate it; the preview serves the raw HTML next to the running view
-  for comparison, and `/assets` is served from `SPEC/assets` by the app itself (prod and preview),
+  `crates/server/src/views` translate it; the preview shell's frame loads the raw HTML or the app,
+  and `/assets` is served from `SPEC/assets` by the app itself (prod and preview),
   so the prototype's images are the live app's images. Never copy a prototype into `crates/`.
 - **Template home**: `SPEC/DESIGN.md`, `SPEC/WORKFLOW.md`, `SPEC/plans/`, `SPEC/tickets/`,
   `SPEC/archive/`, `SPEC/html/`, `SPEC/assets/`, `SPEC/templates/`.
@@ -52,25 +53,78 @@ Start a feature with `cat .claude/skills/feature/SKILL.md`; it points at the res
 <!-- gg:init:start -->
 # Project context
 
-**What it is.** An agent-driven template for shipping web apps: a design becomes an HTML prototype in `SPEC/html/`, a human reviews it in a live preview, then it is implemented in Rust (Axum + Maud) + HTMX with PocketBase for persistence/auth, and shipped in a container. The current content (a filmmaker portfolio) is demo data to replace per project.
+**What it is.** An agent-driven template for shipping web apps: a design becomes an HTML prototype in
+`SPEC/html/`, a human reviews it live, then it is implemented in Rust (Axum + Maud) + HTMX with
+PocketBase for persistence/auth and shipped as a container. The current content (a filmmaker
+portfolio) is demo data to replace.
 
-**Parts.** `crates/server` owns routing, Maud views, `/assets` serving and the compile-time `preview` feature; `crates/shared` owns data only (nav, films, `COMMENT_STATUSES`, `current_run`). Routes: `GET /`, `GET /dashboard`, `/assets/*` in both modes; `/__preview/{prototype/:name,inspect.js,run,comments}` exist only with the `preview` feature. `pocketbase/pb_migrations/` holds the comment-collection schema; `e2e/` holds the Playwright app-vs-prototype checks.
+**Parts.** `crates/server` owns routing, Maud views, `/assets` serving and the compile-time `preview`
+feature; `crates/shared` owns data only (nav, films, identity constants, `COMMENT_STATUSES`,
+`REVIEW_RUNS`, `current_run`). Routes: `GET /`, `GET /dashboard`, `/assets/*` in both modes, plus
+`/__preview/*` (prototype, comments, run, inspect.js) only with the `preview` feature.
+`pocketbase/pb_migrations/` is the comment schema; `e2e/` holds the browser checks.
 
-**Invariants that silently break things**
-- `preview` is a compile-time split, not a runtime flag: the prod binary refuses `APP_MODE=preview` (exit 2), and preview routes exist only when built with `--features preview` (`Containerfile` ARG `PREVIEW`). `APP_MODE` is validated then never consulted afterwards.
-- The preview routes live entirely in `#[cfg(feature = "preview")]` code, which `cargo clippy --all-features` never lints and `cargo test` compiles or skips depending on the feature. Check the prod path with `cargo test -p server` *without* the feature as well.
-- Everything is cwd-relative: `/assets` is `ServeDir::new("SPEC/assets")` and prototypes default to `SPEC/html`. Run the binary from the repo root, or asset/prototype lookups 404.
-- `SPEC_HTML_DIR` is a `:`-separated list, first dir containing `<view>.html` wins. A `:` inside any path breaks the join/re-split in `create_router`. Compose mounts only `SPEC/html`, and `dev-stack.sh` forces `/app/SPEC/html`, so extra dirs 404 in-container.
-- `[data-proto]` sequences must be identical in prototype and app, and non-empty (empty counts as failure). A prototype `id` is the comment join key: renaming it orphans stored comments.
-- In preview mode the app is a **review shell**: bar + Inspect sidebar + one frame. The shell wraps the page's `<head>` and renders only the chrome; the page itself is what the frame loads - `/path?__preview_frame=1` (the handler's clean document) or `/__preview/prototype/<view>`. Keep the page free of review chrome: that is what makes app and prototype the same pixels (ticket 0020).
-- A navigation **inside** the frame drops `?__preview_frame=1` (the Home link). Two guards: `is_frame` also accepts a referer from this `Host` with the frame flag **on any path** (an in-frame link is cross-path: `/about` linking to `/`), and `inspect.js` re-adds the flag to same-origin link clicks and GET form submits in the frame, replacing any frame that still ended up with a bar. Never decide "frame or shell" from the query alone - a nested shell also carries a Home link, so the bug returns on the second click.
-- The bar holds only **Prototype** and **Inspect**, both `aria-pressed` toggles (Inspect's state is the shell's, not the page's). The **Desktop/Tablet/Mobile** presets are the sidebar's chips and size the frame only; desktop is the default.
-- Inspect **hovers**: `--side-w` sizes the sidebar only and the frame keeps its full width (`width: min(var(--screen-w, 100vw), 100vw)`), so opening it never reflows the page. Picking stays on with the panel open - a click on any visible element selects it, because the sidebar only covers the right edge. Clicks inside a frame never reach the shell, so both reviewed documents get `picker.js` (`PICKER_JS`/`PAIR_PICKER_JS`): picking is on by default (the shell can stand it down) and they `postMessage` the selected element (a `data-proto` pick maps to its visible twin's `#id`). The sidebar is built at runtime, so its colours live in `SHELL_CSS` (`--ink`, `--text`, ...), never in Tailwind classes.
-- `DEFAULT_HIDDEN_STATUSES` must list every status except `open` (and `archived` in all scopes). Adding a status to `shared::COMMENT_STATUSES` without it makes it leak into "This run"; `every_status_has_the_expected_visibility_in_each_scope` pins the grid.
-- PocketBase 0.40: select keys reject dashes (hence `in_progress`, labels separate), a field cannot be added to an existing collection (1750000201 rebuilds the collection by copy-and-rename), and `sort=created` in a list filter returns 400. Migrations run on container start; several `down`s are destructive and the chain is effectively irreversible, so never wipe the `pb_data` volume to "fix" a migration.
-- The admin token is server-side only (Bearer), never sent to the browser; without it comments return 503. `dev-stack.sh` rewrites `POCKETBASE_ADMIN_TOKEN=` in `.env` and `.pb_admin_token` on each run, and the token expires on its own — re-run the script.
+## The review shell (preview mode only)
 
-**Review stack** (`./scripts/dev-stack.sh`, podman-compose; `--build` rebuilds the preview image after Rust changes, `--status` prints state, anything else exits 2). Never `podman run` these containers by hand: compose tracks pod membership, and PocketBase may be left exited after a failed migration (the script force-recreates it). Teardown is `podman-compose --profile preview down` — never `down -v`. The prod image is built manually (`podman-compose --profile prod build app`) and is not currently exercised.
+The bar and the Inspect sidebar are the **shell's** chrome; the page is what a **frame** loads.
 
-**Browser checks.** `npm run check` = shots + prototype. It builds `target/debug/server --features preview` but reuses anything already answering on `:3001`, so a stale container passes (change `inspect.js` and it fails until `dev-stack.sh --build`); `./scripts/dev-stack.sh --build` is the real gate. `e2e/checks.json` (gitignored) holds the measured selectors and silently falls back to one weak check when absent — recreate it from `SPEC/DESIGN.md` per new project. `prototype` requires the preview feature and `#preview-bar`; `SKIP_SPAWN`, `APP_URL`, `PROTO_URL`, `SPEC_HTML_DIR` (`ALLOW_SKIP_PROTOTYPE=1`) override it.
+- The app document carries no review chrome. `wrap_page` copies the page's `<head>` plus
+  `SHELL_CSS` and appends only chrome; the frame loads `/path?__preview_frame=1` (the handler's own
+  output) or `/__preview/prototype/<view>`. Adding a widget to the page body puts it in the app
+  frame only - that split is what makes app and prototype the same pixels.
+- **Frame or shell is never decided by the query alone.** An in-frame link is cross-path, so
+  `is_frame` also accepts a same-`Host` referer carrying `__preview_frame=1` on any path. Second
+  layer: `inspect.js` re-adds the flag to same-origin link clicks and replaces a frame that ever
+  contains `#preview-bar`. A nested shell has its own Home link, so dropping either layer makes the
+  bug return on the *second* click.
+- Inspect **hovers over** the frame; it never narrows it (`--side-w` sizes only the sidebar). Picks
+  are geometry-free: the picker is injected into each frame and posts the selection, so a sidebar
+  that covered the page would mispick. The picker is re-told its mode after every frame load.
+- Presets (Desktop/Tablet/Mobile) live in the sidebar, not the bar; both bar buttons are
+  `aria-pressed` toggles and the sidebar's colours come from `SHELL_CSS`, never Tailwind (built at
+  runtime, after Tailwind compiled).
+
+## Invariants that silently break things
+
+- `preview` is compile-time: the prod binary refuses `APP_MODE=preview` (exit 2) and the routes do
+  not exist. `cargo clippy --all-features` **cannot** see the prod-only `#[cfg(not(feature))]` code,
+  so `cargo test -p server` without the feature is the prod path's only guard. `APP_MODE` is
+  validated once and then ignored.
+- Everything is cwd-relative: `/assets` is `ServeDir::new("SPEC/assets")`, prototypes default to
+  `SPEC/html`. Run from the repo root or both 404. `SPEC_HTML_DIR` is `:`-split, so a colon in a
+  path breaks lookup; compose mounts only `SPEC/html`.
+- `[data-proto]` sequences must match between prototype and app and be non-empty. A prototype `id`
+  is the comment join key: renaming it orphans comments.
+- PocketBase 0.40: select keys reject dashes (hence `in_progress`, labels separate); a field cannot
+  be added to an existing collection (1750000201 rebuilds by copy-and-rename); `sort=created` in a
+  filter returns 400. Migrations run on container start; several `down`s are destructive and the
+  chain is irreversible - never wipe `pb_data` to "fix" a migration.
+- `DEFAULT_HIDDEN_STATUSES` must list every status except `open` (and `archived` in all scopes);
+  adding to `COMMENT_STATUSES` without it leaks into "This run". Consequence worth knowing:
+  `in_progress`, `prototype_ready` and `implemented` are hidden from *every* sidebar scope, so
+  comments parked there look like they vanished (reachable only by API).
+- Run scoping is asymmetric: `active`/`all` filter `run = current`, `open` spans runs but still
+  excludes archived. A comment saved without `run` matches no scope and is invisible.
+- The admin token is server-side only (Bearer), never sent to the browser; without it the comment
+  routes return 503. `dev-stack.sh` rewrites `POCKETBASE_ADMIN_TOKEN=` in `.env` and `.pb_admin_token`
+  on each run, and the token expires - a stale token looks like an outage.
+
+## Workflows the manifest does not express
+
+- The shipped gates: `cargo fmt --check`, `cargo clippy --all-targets --all-features -- -D warnings`,
+  `cargo test -p server`, **and** `cargo test -p server --features preview` (both modes), then
+  `./scripts/dev-stack.sh --build` and `npm run check`.
+- `npm run check` **reuses anything answering on :3001**: change `inspect.js` or Rust and it passes
+  against a stale container until `dev-stack.sh --build`. `SPEC/html` and `SPEC/assets` are host
+  mounts, so prototype edits need no rebuild. `e2e/checks.json` is gitignored; absent, the
+  prototype leg silently degrades to one weak selector.
+- Both browser suites count their own records and fail on a mismatch, so deleting a check cannot
+  leave a green run - if you add or remove a `record(`, update `EXPECTED_PROTOTYPE` (lib.mjs).
+- Archive a comment with `POST /__preview/comments/:id/archive`; a PATCH to `status` is only for the
+  flow statuses and must never write `archived`. Steps and evidence rules: `apply-comments` skill.
+- Review stack: `dev-stack.sh` starts PocketBase first (force-recreating it if it is left exited by
+  a failed migration), then the preview app. Never `podman run` these containers by hand, never
+  `down -v`; teardown is `podman-compose --profile preview down`.
+- Skills are mirrored in `.claude/skills` and `.gg/skills` and must stay byte-identical; edit both
+  and run `./scripts/check-skills.sh`.
 <!-- gg:init:end -->

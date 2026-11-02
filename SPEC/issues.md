@@ -19,6 +19,12 @@ Reviewed 2026-11-02, after the template/demo split.
 
 ## Resolved 2026-11-02
 
+- Setup docs (checklist item `docs`): there was no `README.md` and no licence file, and
+  install/run/test steps sat in `INIT.md`, `HANDOVER.md`, `SPEC/WORKFLOW.md` and `e2e/README.md`.
+  Now `README.md` is the single home for them and `LICENSE` (MIT) exists; `HANDOVER.md`,
+  `SPEC/WORKFLOW.md` and `e2e/README.md` point to the README.
+- `INIT.md` (original request): it duplicated the purpose text of `README.md`/`CONTEXT.md`. Decision:
+  kept at the root unedited, flagged as historical in the README "Where things live" and `CONTEXT.md`.
 - Prototype directory: one home, `SPEC/html`; `SPEC_HTML_DIR` may list several folders with `:` and
   the first one holding the view wins. Pinned by
   `routes::tests::prototypes_default_to_the_projects_own_home_not_the_demo` and

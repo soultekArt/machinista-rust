@@ -15,10 +15,8 @@ Both start the server themselves when nothing answers (prod feature set; preview
 
 ## First run
 
-```bash
-./scripts/check-toolchain.sh --setup   # installs Playwright's Chromium if missing
-npm run check
-```
+Setup and the check commands are in the root `README.md` (quick start, tests). With the app on
+:3001, `npm run check` runs both scripts below; `npm run shots` and `npm run prototype` run one.
 
 `init-app` runs `./scripts/check-toolchain.sh` at project start and only proceeds when it exits 0.
 

@@ -1,0 +1,103 @@
+# web-app-rust
+
+An agent-driven template for building web apps: a design (jpeg, Canva, PSD) becomes an HTML
+prototype in `SPEC/html/`, a human reviews it live, then it is implemented in Rust (Axum + Maud)
+with HTMX on the client and PocketBase for persistence. The app ships as a container and can be
+installed as a PWA.
+
+This file is the entry point for a human: setup, configuration and checks. The project is
+documented for agents first: `AGENTS.md` holds the rules, `CONTEXT.md` the project context and
+changelog, `SPEC/WORKFLOW.md` the enforceable development workflow.
+
+## Requirements
+
+- Rust with `clippy` and `rustfmt` (`rustup component add clippy rustfmt`)
+- Podman + `podman-compose` (see `rust_htmx_pocketbase_template_blueprint.md` section 2 for
+  platform install notes)
+- Node.js (the Playwright browser checks)
+
+On macOS: `brew install podman podman-compose`, `podman machine init && podman machine start`.
+`./scripts/check-toolchain.sh` verifies all of them and prints what to install when something is
+missing; `./scripts/check-toolchain.sh --setup` additionally installs Playwright + Chromium.
+
+## Quick start
+
+```bash
+git clone <this repo> && cd web-app-rust
+./scripts/check-toolchain.sh        # tools present? exit 0 means yes (--setup installs Playwright)
+npm ci                              # node modules for the browser checks
+./scripts/dev-stack.sh              # PocketBase on :8090 + preview app on :3001 (creates .env)
+```
+
+Review the app at `http://127.0.0.1:3001` (preview shell: **Prototype**, **Inspect**,
+Desktop/Tablet/Mobile) and the PocketBase dashboard at `http://127.0.0.1:8090/_/`. The first
+run creates `.env` from `.env.example` for you. Checks are in [Tests](#tests).
+Rebuild the preview image after Rust changes with `./scripts/dev-stack.sh --build`;
+`./scripts/dev-stack.sh --status` shows the state and `podman-compose --profile preview down`
+stops the stack. Run it from the repo root: `/assets` and the prototypes are cwd-relative.
+
+App without containers (preview feature built locally):
+
+```bash
+APP_MODE=preview POCKETBASE_URL=http://127.0.0.1:8090 POCKETBASE_ADMIN_TOKEN=<token> \
+  cargo run -p server --features preview
+```
+
+Production image (the `prod` profile drops the review tooling):
+
+```bash
+podman-compose --profile prod build app
+```
+
+A fresh clone must recreate the empty history folders that git does not track:
+`SPEC/plans/ SPEC/tickets/ SPEC/archive/ SPEC/demo/plans/ SPEC/demo/tickets/ SPEC/demo/archive/`
+(`./scripts/check-skills.sh` fails if any is missing).
+
+## Configuration
+
+Settings come from `.env` (gitignored, created from `.env.example`; example values are comments
+in that file):
+
+| Variable | What it is |
+| --- | --- |
+| `APP_MODE` | `preview` (review tooling) or `prod`; a prod build refuses `preview` |
+| `POCKETBASE_URL` | PocketBase base URL (`http://pocketbase:8090` in the container) |
+| `POCKETBASE_ADMIN_TOKEN` | server-side bearer token for comments; `dev-stack.sh` refreshes it |
+| `PB_ADMIN_EMAIL`, `PB_ADMIN_PASSWORD` | dev superuser created by the PocketBase entrypoint |
+
+`SPEC_HTML_DIR` (default `SPEC/html`, `:`-separated list allowed) and `PORT` are read by the app
+and set in `compose.yaml`.
+
+## Tests
+
+```bash
+npm run setup                              # once: installs Playwright's Chromium
+npm run check                              # browser checks (needs the app on :3001)
+cargo fmt --check
+cargo clippy --all-targets --all-features -- -D warnings
+cargo test -p server                      # production feature set
+cargo test -p server --features preview   # preview/review shell
+./scripts/check-skills.sh                 # skills, mirrors, AGENTS.md index, SPEC numbering
+```
+
+`npm run check` reuses whatever answers on :3001; rebuild the container first if Rust or the
+inspect script changed. `npm run shots` runs only the screenshots and measured tokens, `npm run
+prototype` only the Prototype-button leg (see `e2e/README.md` for their environment variables).
+A failing check blocks `validated` on a comment and `done` on a ticket (`SPEC/WORKFLOW.md`).
+
+## Where things live
+
+- `INIT.md` - the original request that started the template (historical, unedited); this README
+  and `CONTEXT.md` are the current description, `INIT.md` is kept for provenance
+- `crates/server` - Axum app and Maud views; `crates/shared` - shared data types
+- `SPEC/html/` - prototypes (the single visual source); `SPEC/assets/` - images, served at `/assets`
+- `SPEC/DESIGN.md`, `SPEC/WORKFLOW.md`, `SPEC/plans/`, `SPEC/tickets/`, `SPEC/archive/`;
+  `SPEC/issues.md` lists the open template items
+- `HANDOVER.md` - where the template stands and what the next agent must adjust
+- `pocketbase/` - review-phase migrations; `scripts/` - toolchain, skills and stack scripts
+- `.claude/skills/` (mirrored in `.gg/skills/`) - load a skill with `cat .claude/skills/<name>/SKILL.md`;
+  start a feature with `feature`
+
+## Licence
+
+MIT - see `LICENSE`.

@@ -16,25 +16,16 @@ The enforceable development contract for this template. Skills in `.claude/skill
 
 ## Running preview mode
 
-Live review stack (PocketBase + preview container):
-
-```bash
-./scripts/dev-stack.sh            # start / restart, refresh admin token
-./scripts/dev-stack.sh --build    # after Rust changes
-./scripts/dev-stack.sh --status
-```
+Install, run and test commands are in `README.md` (quick start, tests). Live review stack:
+`./scripts/dev-stack.sh` (start / restart, refresh admin token; `--build` after Rust changes,
+`--status` for state).
 
 Review at `http://127.0.0.1:3001`: a shell whose bar carries **Prototype** (swap the frame to the raw
 `SPEC/html` file) and **Inspect** (comments; it hovers over the right edge of the frame and stays pressed while open).
 **Desktop/Tablet/Mobile** live in the sidebar and size the frame only; desktop is the default. PocketBase dashboard at
 `http://127.0.0.1:8090/_/`.
 
-Local binary without containers:
-
-```bash
-APP_MODE=preview POCKETBASE_URL=http://127.0.0.1:8090 POCKETBASE_ADMIN_TOKEN=<token> \
-  cargo run -p server --features preview
-```
+Local binary without containers: the `cargo run` command is in `README.md` (quick start).
 
 `APP_MODE=preview` is refused by a binary built without the feature, and `APP_MODE` defaults to `prod`.
 
@@ -49,13 +40,11 @@ APP_MODE=preview POCKETBASE_URL=http://127.0.0.1:8090 POCKETBASE_ADMIN_TOKEN=<to
 
 ## Browser checks (Playwright)
 
-```bash
-./scripts/check-toolchain.sh    # exit 0 = ready, 3 = missing tools (+ what to run)
-./scripts/check-skills.sh       # skills present, mirrors identical, AGENTS.md index complete
-npm run check                   # screenshots at 375/768/1280 + app-vs-prototype comparison
-npm run shots                   # screenshots + measured tokens only
-npm run prototype               # Prototype button, raw prototype route, component order, assets
-```
+Commands are in `README.md` (Tests); the variants and what each covers:
+
+- `npm run check` - screenshots at 375/768/1280 + app-vs-prototype comparison
+- `npm run shots` - screenshots + measured tokens only
+- `npm run prototype` - Prototype button, raw prototype route, component order, assets
 
 - Screenshots land in `e2e/screenshots/` (gitignored); `e2e/README.md` documents the environment.
 - The checks build the preview binary themselves and never fall back to prod; a missing prototype endpoint fails the run (only `ALLOW_SKIP_PROTOTYPE=1` may drop that leg, and it says so).
