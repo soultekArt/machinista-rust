@@ -81,6 +81,10 @@ wait_for "$pb_url/api/health" pocketbase 60
 
 email=$(env_value PB_ADMIN_EMAIL)
 password=$(env_value PB_ADMIN_PASSWORD)
+if [[ -z $email || -z $password ]]; then
+  echo "PB_ADMIN_EMAIL and PB_ADMIN_PASSWORD must be set in .env (see .env.example)" >&2
+  exit 1
+fi
 
 token_file=$(mktemp)
 updated_file=$(mktemp)

@@ -79,11 +79,19 @@ else
   actions+=("$project_root/scripts/check-skills.sh  # prints what is wrong")
 fi
 
-# Shell lint for scripts/ when available (advisory).
-if have shellcheck && shellcheck -s bash "$project_root"/scripts/*.sh; then
-  echo "ok   shellcheck"
+# Shell lint for scripts/: same command as `npm run lint:shell`. An earlier form of this leg
+# echoed "ok shellcheck" without the lint ever reporting a finding, so it now has to fail loudly.
+lint_shell() {
+  (cd "$project_root" && shellcheck -s bash scripts/*.sh && shfmt -i 2 -ln bash -d scripts/*.sh)
+}
+if ! have shellcheck || ! have shfmt; then
+  echo "skip shellcheck + shfmt (not installed)" >&2
+  echo "     install: brew install shellcheck shfmt (or run: npm run lint)" >&2
+elif lint_shell; then
+  echo "ok   shellcheck + shfmt"
 else
-  echo "skip shellcheck (not installed)"
+  missing+=("shell")
+  actions+=("cd $project_root && npm run lint:shell  # prints the findings")
 fi
 
 {

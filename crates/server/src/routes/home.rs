@@ -1,6 +1,6 @@
 use axum::{extract::Request, response::IntoResponse};
 use maud::html;
-use shared::{coming_soon_films, latest_films};
+use shared::{coming_soon_films, latest_films, PagePath};
 
 use crate::routes::render;
 use crate::views::film_card::{coming_soon_card, released_card};
@@ -11,12 +11,14 @@ const PAGE_TITLE: &str = "Documentary Filmmaker";
 /// Prototype file the shell compares this page with (`SPEC/html/index.html`).
 pub const PROTOTYPE_NAME: &str = "index";
 
+pub const PATH: PagePath = PagePath::Home;
+
 pub async fn home_handler(req: Request) -> impl IntoResponse {
     render(&req, page, content)
 }
 
-fn page() -> maud::Markup {
-    crate::views::layout::base_layout_in(PAGE_TITLE, "/", Some("index"), content())
+pub fn page() -> maud::Markup {
+    crate::views::layout::base_layout_in(PAGE_TITLE, PATH, Some(PROTOTYPE_NAME), content())
 }
 
 fn content() -> maud::Markup {
@@ -41,7 +43,7 @@ fn latest_films_section() -> maud::Markup {
             (section_heading("Six films / field work", "Latest Films", "latest-films-heading"))
             ul class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 list-none p-0 m-0" {
                 @for film in latest_films() {
-                    (released_card(&film.slug, &film.title, &film.poster, &film.alt))
+                    (released_card(&film.title, &film.poster, &film.alt))
                 }
             }
         }
@@ -64,6 +66,7 @@ fn coming_soon_section() -> maud::Markup {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::routes::{about, dashboard};
 
     fn full_page() -> String {
         page().into_string()
@@ -173,18 +176,73 @@ mod tests {
         assert!(full_page().contains("<title>Robert Banziziki | Documentary Filmmaker</title>"));
     }
 
+    /// One prototype per route: the shell's view and the file the Prototype toggle shows.
     #[test]
-    fn home_links_only_to_routes_that_exist() {
-        // /films, /screenings and /contact were dropped (tickets 0013/0015): a link to them
-        // would 404 in the preview.
-        let page = full_page();
-        for dead in ["/films", "/screenings", "/contact"] {
+    fn every_page_has_a_prototype() {
+        let layouts = [
+            (shared::PagePath::Home, PROTOTYPE_NAME),
+            (shared::PagePath::About, about::PROTOTYPE_NAME),
+            (dashboard::PATH, dashboard::PROTOTYPE_NAME),
+        ];
+        for (path, view) in layouts {
+            // cargo test runs in the crate dir; prototypes are cwd-relative like `/assets`.
+            let file = format!("../../SPEC/html/{view}.html");
             assert!(
-                !page.contains(&format!("href=\"{dead}")),
-                "dead link {dead}"
+                std::path::Path::new(&file).is_file(),
+                "{view}.html missing for {}",
+                path.as_str()
             );
         }
-        assert!(page.contains("href=\"/about\""));
+    }
+
+    /// The frame's own URL is the page it shows, so the shell returns there after a prototype.
+    #[cfg(feature = "preview")]
+    #[test]
+    fn the_frame_opens_on_the_pages_own_route() {
+        use axum::http::Uri;
+        let frame = |uri: &str| {
+            crate::routes::preview::shell_markup(
+                PROTOTYPE_NAME,
+                &crate::routes::preview::app_path(&uri.parse::<Uri>().unwrap()),
+                true,
+            )
+            .into_string()
+        };
+        assert!(frame("/").contains("src=\"/?__preview_frame=1\""));
+        assert!(frame("/about").contains("src=\"/about?__preview_frame=1\""));
+        assert!(frame("/dashboard").contains("src=\"/dashboard?__preview_frame=1\""));
+        assert!(frame("/nowhere").contains("src=\"/?__preview_frame=1\""));
+    }
+
+    /// A view without a prototype gets no toggle: the button would load a 404.
+    #[cfg(feature = "preview")]
+    #[test]
+    fn a_view_without_a_prototype_offers_no_toggle() {
+        let shell =
+            crate::routes::preview::shell_markup("dashboard", "/dashboard", false).into_string();
+        assert!(!shell.contains("data-preview-action=\"prototype\""));
+        assert!(shell.contains("data-preview-action=\"inspect\""));
+        assert!(shell.contains("data-view=\"dashboard\""));
+    }
+
+    /// Both pages that share the footer render `#subscribe-form` once, ids unique.
+    #[test]
+    fn no_page_renders_a_duplicate_id() {
+        let pages = [
+            page().into_string(),
+            about::page().into_string(),
+            dashboard::page().into_string(),
+        ];
+        for page in pages {
+            assert_eq!(
+                page.matches("id=\"subscribe-form\"").count(),
+                1,
+                "subscribe-form"
+            );
+            for id in ["subscribe-heading", "subscribe-email", "subscribe-consent"] {
+                assert_eq!(page.matches(&format!("id=\"{id}\"")).count(), 1, "{id}");
+            }
+        }
     }
 
     #[tokio::test]

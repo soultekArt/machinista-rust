@@ -1,6 +1,7 @@
 //! Review tooling: prototype viewer and inspect sidebar. Only compiled with `preview`.
 
 use axum::{
+    extract::Query,
     extract::Request,
     extract::State,
     http::StatusCode,
@@ -77,7 +78,11 @@ fn is_safe_name(name: &str) -> bool {
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-' || c == '_')
 }
 
+/// The raw prototype, with the picker and one shell notice. `?path=` is the page the shell returns
+/// to while the prototype is showing, because the review bar is that page's (its view is the
+/// prototype's name, not its route: the dashboard renders at `/dashboard`).
 async fn prototype(
+    Query(query): Query<std::collections::HashMap<String, String>>,
     State(cfg): State<PreviewConfig>,
     axum::extract::Path(name): axum::extract::Path<String>,
 ) -> Response {
@@ -85,9 +90,37 @@ async fn prototype(
         return StatusCode::NOT_FOUND.into_response();
     }
     match find_prototype(&cfg.html_dirs, &name).await {
-        Some(html) => Html(with_picker(html)).into_response(),
+        Some(html) => {
+            let page_path = query
+                .get("path")
+                .filter(|path| path.starts_with('/') && !path.starts_with("//"))
+                .map(String::as_str)
+                .unwrap_or("/");
+            Html(with_picker(html) + &frame_notice(page_path)).into_response()
+        }
         None => StatusCode::NOT_FOUND.into_response(),
     }
+}
+
+/// Tells the shell which page it is showing, so **Prototype** comes back to that page. Not part of
+/// the prototype file: the prototype document stays the raw HTML.
+fn frame_notice(page_path: &str) -> String {
+    // JSON does not escape `<`, so a path holding `</script>` would close the tag: escape it.
+    let path = serde_json::to_string(page_path)
+        .unwrap_or_else(|_| "\"/\"".to_string())
+        .replace('<', "\\u003c");
+    format!("<script>parent.postMessage({{ type: 'preview-frame', path: {path} }}, location.origin);</script>")
+}
+
+/// The inspect script's URL. It is loaded on every page, so a change to it must not be served from
+/// a browser cache: the content hash changes the URL with the content.
+pub fn inspect_js_src() -> String {
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    for byte in INSPECT_JS.bytes() {
+        hash ^= u64::from(byte);
+        hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    format!("/__preview/inspect.js?v={hash:016x}")
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
@@ -570,8 +603,10 @@ pub async fn add_picker(inner: Response) -> Response {
 /// Wraps an app response in the review shell: the page's own document, with the shell's `<style>`
 /// added to its `<head>` and the bar placed before its `<body>`. The page itself keeps no review
 /// chrome, so the same document is what the app frame and the prototype frame show.
+/// The frame's URL is the request's own path (`app_path`), not a per-page argument: two routes can
+/// share a view (`layout.rs` `base_layout` names the home prototype for the dashboard's shape).
 /// Fragments, errors and non-HTML bodies pass through untouched.
-pub async fn wrap_page(uri: &axum::http::Uri, view: &str, path: &str, inner: Response) -> Response {
+pub async fn wrap_page(uri: &axum::http::Uri, view: &str, inner: Response) -> Response {
     let is_html = inner
         .headers()
         .get(axum::http::header::CONTENT_TYPE)
@@ -592,7 +627,10 @@ pub async fn wrap_page(uri: &axum::http::Uri, view: &str, path: &str, inner: Res
         }
     };
     let page = String::from_utf8_lossy(&bytes).into_owned();
-    let shell = shell_markup(view, path).into_string();
+    let html_dirs = PreviewConfig::from_env().html_dirs;
+    let has_prototype = find_prototype(&html_dirs, view).await.is_some();
+    let page_path = app_path(uri);
+    let shell = shell_markup(view, &page_path, has_prototype).into_string();
     let mut response =
         Response::from_parts(parts, axum::body::Body::from(inject_shell(&page, &shell)));
     response
@@ -601,17 +639,32 @@ pub async fn wrap_page(uri: &axum::http::Uri, view: &str, path: &str, inner: Res
     response
 }
 
+/// The page a shell wraps: the view's own route when known (the dashboard renders at `/dashboard`
+/// while sharing the home path), else the path the caller resolved.
+pub fn app_path(uri: &axum::http::Uri) -> String {
+    match uri.path() {
+        "/about" => "/about".to_string(),
+        "/dashboard" => "/dashboard".to_string(),
+        _ => "/".to_string(),
+    }
+}
+
 /// The shell's markup for a page: its style, the bar, the frame and the sidebar. The frame starts
 /// on the page's clean route (`/`), so the shell never loads itself.
-pub fn shell_markup(view: &str, path: &str) -> Markup {
+///
+/// `has_prototype` decides whether the Prototype toggle is offered: without the file the button
+/// would load a 404. `path` is the frame's own URL, which the shell returns to after a prototype.
+pub fn shell_markup(view: &str, path: &str, has_prototype: bool) -> Markup {
     html! {
         div id="preview-bar" {
             span { "Preview mode" }
             div class="actions" {
                 // A toggle: `aria-pressed` is the only source of the darkened state, here and for
                 // Inspect - which is also the shell's state, not the page's.
-                button type="button" data-preview-action="prototype" aria-controls="preview-frame"
-                       aria-pressed="false" { "Prototype" }
+                @if has_prototype {
+                    button type="button" data-preview-action="prototype" aria-controls="preview-frame"
+                           aria-pressed="false" { "Prototype" }
+                }
                 button type="button" data-preview-action="inspect" aria-controls="preview-inspect"
                        aria-pressed="false" { "Inspect" }
             }
@@ -619,10 +672,10 @@ pub fn shell_markup(view: &str, path: &str) -> Markup {
         // The reviewed page, and the shell's only content. `?__preview_frame=1` makes the handler
         // answer the clean document: the frame shows the page, never a second shell.
         // Named, so a frame driven by a link stays the frame.
-        iframe id="preview-frame" name="preview-frame" title="Reviewed page" data-view=(view)
+        iframe id="preview-frame" name="preview-frame" title="Reviewed page" data-view=(view) data-path=(path)
                data-display="app" data-screen="desktop" src={ (path) "?__preview_frame=1" } {}
         aside id="preview-inspect" data-view=(view) aria-label="Review comments" hidden {}
-        script src="/__preview/inspect.js" defer {}
+        script src=(inspect_js_src()) defer {}
     }
 }
 
@@ -1022,6 +1075,15 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(response.status(), StatusCode::OK);
+    }
+
+    /// `?path=` is reflected into a script tag: a path holding `</script>` must not close it.
+    #[test]
+    fn the_frame_notice_cannot_close_its_script() {
+        let notice = frame_notice("/?x=</script><img src=x onerror=alert(1)>");
+        assert!(!notice.contains("</script><img"), "{notice}");
+        assert!(notice.contains("\\u003c/script>"), "{notice}");
+        assert!(frame_notice("/about").contains("path: \"/about\""));
     }
 
     #[test]

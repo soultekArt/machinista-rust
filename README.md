@@ -63,7 +63,7 @@ in that file):
 | `APP_MODE` | `preview` (review tooling) or `prod`; a prod build refuses `preview` |
 | `POCKETBASE_URL` | PocketBase base URL (`http://pocketbase:8090` in the container) |
 | `POCKETBASE_ADMIN_TOKEN` | server-side bearer token for comments; `dev-stack.sh` refreshes it |
-| `PB_ADMIN_EMAIL`, `PB_ADMIN_PASSWORD` | dev superuser created by the PocketBase entrypoint |
+| `PB_ADMIN_EMAIL`, `PB_ADMIN_PASSWORD` | dev superuser created by the PocketBase entrypoint; set your own password in `.env` (the stack refuses to start without it) |
 
 `SPEC_HTML_DIR` (default `SPEC/html`, `:`-separated list allowed) and `PORT` are read by the app
 and set in `compose.yaml`.
@@ -77,8 +77,14 @@ cargo fmt --check
 cargo clippy --all-targets --all-features -- -D warnings
 cargo test -p server                      # production feature set
 cargo test -p server --features preview   # preview/review shell
+npm run lint                              # JS syntax + shellcheck/shfmt (needs both on PATH)
 ./scripts/check-skills.sh                 # skills, mirrors, AGENTS.md index, SPEC numbering
+./scripts/commit-gate.sh                  # all of the above except npm run check, in one command
+./scripts/commit-gate.sh --full           # also npm run check (needs the stack on :3001)
 ```
+
+Run `./scripts/commit-gate.sh` before committing; `review-change` adds the prototype drift review
+that no script can do.
 
 `npm run check` reuses whatever answers on :3001; rebuild the container first if Rust or the
 inspect script changed. `npm run shots` runs only the screenshots and measured tokens, `npm run

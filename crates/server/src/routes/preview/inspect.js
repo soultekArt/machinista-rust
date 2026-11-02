@@ -57,8 +57,12 @@
       inner.location.assign(url.href);
     }, true);
   });
-  // The frame's clean URL (it keeps `?__preview_frame=1`): the app without the shell.
+  // The frame's clean URL (it keeps `?__preview_frame=1`): the app without the shell. It is the
+  // page that was wrapped, not always `/`: the dashboard opens on `/dashboard`.
   const appSrc = frame.getAttribute("src") ?? "/?__preview_frame=1";
+  // The page to return to after a prototype: the server names its path on the frame (`data-path`),
+  // because the view name alone does not say which route owns it (the dashboard shares `home`'s path).
+  let pagePath = frame.dataset.path || "/";
   let picked = { id: "", proto: "" };
   // Current run, handled comments out of the way by default.
   //   active = this run, still actionable | open = every run, still actionable
@@ -71,10 +75,14 @@
 
   // Prototype is a toggle; the wrapper never moves, only the frame's src does.
   function showPrototype(show) {
-    button("prototype").setAttribute("aria-pressed", String(show));
+    const toggle = button("prototype");
+    if (!toggle) return;
+    toggle.setAttribute("aria-pressed", String(show));
     frame.dataset.display = show ? "prototype" : "app";
     // The raw file, never the app route: no review chrome can appear inside the frame.
-    frame.src = show ? `/__preview/prototype/${view}` : appSrc;
+    frame.src = show
+      ? `/__preview/prototype/${view}?path=${encodeURIComponent(pagePath)}`
+      : appSrc;
     resetPicked();
   }
 
@@ -116,6 +124,7 @@
   bar.addEventListener("click", (event) => {
     const action = event.target.dataset.previewAction;
     if (!action) return;
+    // Only when the view has a prototype: the server leaves the button out otherwise.
     if (action === "prototype") return showPrototype(frame.dataset.display !== "prototype");
     if (action === "inspect") setInspect(!isOpen(panel));
   });
@@ -123,7 +132,13 @@
   // Clicks happen inside the frame, a document of its own: its picker posts the selection here.
   // The origin is this page's own, so a page that embeds us cannot drive the sidebar.
   globalThis.addEventListener("message", (event) => {
-    if (event.origin !== location.origin || !event.data || event.data.type !== "preview-pick") return;
+    if (event.origin !== location.origin || !event.data) return;
+    // The prototype document reports the page it was opened for while it is showing.
+    if (event.data.type === "preview-frame" && typeof event.data.path === "string") {
+      if (frame.dataset.display === "prototype") pagePath = event.data.path;
+      return;
+    }
+    if (event.data.type !== "preview-pick") return;
     selectElement(String(event.data.id ?? ""), String(event.data.proto ?? ""));
   });
 

@@ -19,7 +19,7 @@ async fn status(app: Router, path: &str) -> axum::http::StatusCode {
 #[tokio::test]
 async fn existing_pages_answer() {
     let app = routes::create_router();
-    for path in ["/", "/dashboard"] {
+    for path in ["/", "/about", "/dashboard", "/__health"] {
         assert_eq!(
             status(app.clone(), path).await,
             axum::http::StatusCode::OK,
@@ -28,9 +28,10 @@ async fn existing_pages_answer() {
     }
 }
 
+/// `/about` was the only route demo-0013 kept; these three were dropped (demo-0013/0015) and stay
+/// gone, so a link to them is a bug the home link test forbids.
 #[tokio::test]
-async fn the_dropped_about_link_target_is_still_missing() {
-    // Ticket 0013 is still open for /about; this pins the current state rather than the goal.
+async fn the_dropped_nav_targets_are_still_missing() {
     let app = routes::create_router();
     for path in ["/films", "/screenings", "/contact"] {
         assert_eq!(

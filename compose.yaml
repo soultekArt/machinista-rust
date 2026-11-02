@@ -10,7 +10,8 @@ services:
     # Set fixed values here or in .env so the dev database always gets the same superuser.
     environment:
       - PB_ADMIN_EMAIL=${PB_ADMIN_EMAIL:-dev@local.test}
-      - PB_ADMIN_PASSWORD=${PB_ADMIN_PASSWORD:-devpassword123}
+      # No default: a committed password would be shared by every copy of this template.
+      - PB_ADMIN_PASSWORD=${PB_ADMIN_PASSWORD:?set PB_ADMIN_PASSWORD in .env (see .env.example)}
     command: ["serve", "--http=0.0.0.0:8090", "--dir=/pb_data", "--migrationsDir=/pb_migrations"]
 
   # Production image: no review tooling compiled in.

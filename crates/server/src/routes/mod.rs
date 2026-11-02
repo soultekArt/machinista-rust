@@ -1,3 +1,4 @@
+pub mod about;
 pub mod dashboard;
 pub mod home;
 
@@ -56,7 +57,9 @@ pub fn build(spec_html_dir: &str) -> Router {
 fn base() -> Router {
     Router::new()
         .route("/", get(home::home_handler))
+        .route("/about", get(about::about_handler))
         .route("/dashboard", get(dashboard::dashboard_handler))
+        .route("/__health", get(crate::health))
         .nest_service("/assets", ServeDir::new("SPEC/assets"))
         .layer(TraceLayer::new_for_http())
 }
@@ -77,24 +80,35 @@ fn base() -> Router {
         if is_frame(&req) {
             return frame_page(home::home_handler(req).await.into_response()).await;
         }
-        let (uri, path) = (req.uri().clone(), frame_path(req.uri()));
+        let uri = req.uri().clone();
         let inner = home::home_handler(req).await.into_response();
-        preview::wrap_page(&uri, home::PROTOTYPE_NAME, &path, inner).await
+        preview::wrap_page(&uri, home::PROTOTYPE_NAME, inner).await
+    }
+
+    async fn about(req: Request) -> axum::response::Response {
+        if is_frame(&req) {
+            return frame_page(about::about_handler(req).await.into_response()).await;
+        }
+        let uri = req.uri().clone();
+        let inner = about::about_handler(req).await.into_response();
+        preview::wrap_page(&uri, about::PROTOTYPE_NAME, inner).await
     }
 
     async fn dashboard(req: Request) -> axum::response::Response {
         if is_frame(&req) {
             return frame_page(dashboard::dashboard_handler(req).await.into_response()).await;
         }
-        let (uri, path) = (req.uri().clone(), frame_path(req.uri()));
+        let uri = req.uri().clone();
         let inner = dashboard::dashboard_handler(req).await.into_response();
-        preview::wrap_page(&uri, dashboard::PROTOTYPE_NAME, &path, inner).await
+        preview::wrap_page(&uri, dashboard::PROTOTYPE_NAME, inner).await
     }
 
     Router::new()
         // The shell wraps each page, so the bar lives here and never inside the page document.
         .route("/", get(home))
+        .route("/about", get(about))
         .route("/dashboard", get(dashboard))
+        .route("/__health", get(crate::health))
         .nest_service("/assets", ServeDir::new("SPEC/assets"))
         .layer(TraceLayer::new_for_http())
 }
@@ -108,13 +122,12 @@ async fn mark_preview(
     next.run(req).await
 }
 
-/// The app document an iframe loads: `/` for the home view, `/dashboard` for another. Unknown paths
-/// fall back to `/`; the shell then shows the app's own 404 inside the frame.
+/// The app document an iframe loads: the requested page when the app has it, else `/`. Unknown
+/// paths fall back to `/`; the shell then shows the app's own 404 inside the frame.
 #[cfg(feature = "preview")]
 pub fn frame_path(uri: &axum::http::Uri) -> String {
-    let path = uri.path();
-    match path {
-        "/" | "/dashboard" => path.to_string(),
+    match uri.path() {
+        "/" | "/about" | "/dashboard" => uri.path().to_string(),
         _ => "/".to_string(),
     }
 }

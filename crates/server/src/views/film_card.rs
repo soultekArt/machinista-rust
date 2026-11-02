@@ -9,7 +9,7 @@ pub const CAPTION_ID: &str = "home.film-caption";
 /// Released film: poster filling the tile, with its caption on hover **and** on keyboard focus -
 /// the same information reachable both ways (review ticket 0028). No film route exists since
 /// ticket 0013 dropped them, so the tile is deliberately not a link.
-pub fn released_card(_slug: &str, title: &str, poster: &str, alt: &str) -> Markup {
+pub fn released_card(title: &str, poster: &str, alt: &str) -> Markup {
     html! {
         li {
             article data-proto=(CARD_ID) class="group relative block border border-brut-border" title=(title) {

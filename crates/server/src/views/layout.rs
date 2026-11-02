@@ -1,5 +1,7 @@
 use maud::{html, Markup, DOCTYPE};
-use shared::{CONTACT_EMAIL, CONTACT_PHONE_DISPLAY, CONTACT_PHONE_HREF, NAV, SOCIAL_LINKS};
+use shared::{
+    PagePath, CONTACT_EMAIL, CONTACT_PHONE_DISPLAY, CONTACT_PHONE_HREF, NAV, SOCIAL_LINKS,
+};
 
 pub const HEADER_LINK: &str = "text-sm font-mono text-brut-text hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150";
 const FOOTER_LINK: &str = "text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150";
@@ -19,18 +21,14 @@ const THEME_CSS: &str = r#"@theme {
   --color-brut-danger: #DC2626;
 }"#;
 
-/// Full document. Classes mirror SPEC/html/index.html; see DESIGN.md section 3.
-pub fn base_layout(title: &str, active_path: &str, content: Markup) -> Markup {
-    base_layout_in(title, active_path, None, content)
+/// Full document. Classes mirror SPEC/html/<view>.html; see DESIGN.md section 3.
+pub fn base_layout(title: &str, page: PagePath, content: Markup) -> Markup {
+    base_layout_in(title, page, None, content)
 }
 
 /// `view` is the prototype name (e.g. `index`) used by the preview bar and inspect sidebar.
-pub fn base_layout_in(
-    title: &str,
-    active_path: &str,
-    _view: Option<&str>,
-    content: Markup,
-) -> Markup {
+pub fn base_layout_in(title: &str, page: PagePath, _view: Option<&str>, content: Markup) -> Markup {
+    let active_path = page.as_str();
     html! {
         (DOCTYPE)
         html lang="en" class="bg-brut-canvas text-brut-text" {
@@ -117,9 +115,8 @@ pub fn footer_markup() -> Markup {
                         a href={ "tel:" (CONTACT_PHONE_HREF) } class=(FOOTER_LINK) { (CONTACT_PHONE_DISPLAY) }
                     }
                 }
-                section id="subscribe-form" aria-labelledby="subscribe-heading" class="md:col-span-2" {
-                    (crate::views::subscribe_form::markup())
-                }
+                // The section (and its id) lives in `subscribe_form`, so the page holds it once.
+                (crate::views::subscribe_form::markup())
             }
             div class="border-t border-brut-border" {
                 p class="max-w-6xl mx-auto px-4 md:px-8 py-4 text-xs font-mono text-brut-muted" { "© 2025 by " (shared::AUTHOR_NAME) "." }
@@ -130,10 +127,17 @@ pub fn footer_markup() -> Markup {
 
 #[cfg(all(test, not(feature = "preview")))]
 mod prod_tests {
+    use shared::PagePath;
+
     #[test]
     fn no_review_chrome_in_a_prod_build() {
-        let page = super::base_layout_in("Home", "/", Some("index"), maud::Markup::default())
-            .into_string();
+        let page = super::base_layout_in(
+            "Home",
+            PagePath::Home,
+            Some("index"),
+            maud::Markup::default(),
+        )
+        .into_string();
         assert!(!page.contains("preview-bar"));
         assert!(!page.contains("__preview"));
     }
@@ -160,10 +164,17 @@ mod prod_tests {
 
 #[cfg(all(test, feature = "preview"))]
 mod preview_tests {
+    use shared::PagePath;
+
     #[test]
     fn active_nav_link_carries_the_underline_in_the_class_attribute() {
-        let page = super::base_layout_in("Home", "/", Some("index"), maud::Markup::default())
-            .into_string();
+        let page = super::base_layout_in(
+            "Home",
+            PagePath::Home,
+            Some("index"),
+            maud::Markup::default(),
+        )
+        .into_string();
         assert!(page.contains("class=\"text-sm font-mono text-brut-text hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150 underline underline-offset-4\""));
         assert!(!page.contains("\"  underline"));
     }
@@ -172,8 +183,13 @@ mod preview_tests {
     /// apart is what makes "same pixels in app and prototype" true by construction.
     #[test]
     fn a_page_carries_no_review_chrome() {
-        let page = super::base_layout_in("Home", "/", Some("index"), maud::Markup::default())
-            .into_string();
+        let page = super::base_layout_in(
+            "Home",
+            PagePath::Home,
+            Some("index"),
+            maud::Markup::default(),
+        )
+        .into_string();
         for chrome in [
             "preview-bar",
             "preview-frame",
@@ -190,9 +206,14 @@ mod preview_tests {
 
     #[test]
     fn the_shell_shows_the_page_once_and_only_in_the_frame() {
-        let page = super::base_layout_in("Home", "/", Some("index"), maud::Markup::default())
-            .into_string();
-        let shell = crate::routes::preview::shell_markup("index", "/").into_string();
+        let page = super::base_layout_in(
+            "Home",
+            PagePath::Home,
+            Some("index"),
+            maud::Markup::default(),
+        )
+        .into_string();
+        let shell = crate::routes::preview::shell_markup("index", "/", true).into_string();
         let wrapped = crate::routes::preview::inject_shell_for_test(&page, &shell);
         // The chrome is in the document, once.
         assert_eq!(wrapped.matches("id=\"preview-bar\"").count(), 1);
@@ -212,7 +233,7 @@ mod preview_tests {
 
     #[test]
     fn the_shell_offers_prototype_and_inspect_in_the_bar() {
-        let shell = crate::routes::preview::shell_markup("index", "/").into_string();
+        let shell = crate::routes::preview::shell_markup("index", "/", true).into_string();
         for action in ["prototype", "inspect"] {
             assert!(
                 shell.contains(&format!("data-preview-action=\"{action}\"")),
@@ -265,8 +286,13 @@ mod preview_tests {
     #[test]
     fn no_review_routes_on_a_prod_build() {
         // The preview routes are compiled out, so `create_router` has nothing to wrap with.
-        let page = super::base_layout_in("Home", "/", Some("index"), maud::Markup::default())
-            .into_string();
+        let page = super::base_layout_in(
+            "Home",
+            PagePath::Home,
+            Some("index"),
+            maud::Markup::default(),
+        )
+        .into_string();
         assert!(page.contains("id=\"main-content\""));
     }
 }

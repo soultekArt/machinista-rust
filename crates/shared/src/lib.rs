@@ -96,7 +96,8 @@ pub fn comment_status_label(key: &str) -> &str {
         .unwrap_or(key)
 }
 
-/// A film shown on the home page. `slug` is the route segment under `/films/`.
+/// A film shown on the home page. `slug` is the film's stable key: it names its poster in
+/// `SPEC/assets/posters/` and stays the same if the title changes.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FilmSummary {
     pub slug: String,
@@ -211,8 +212,24 @@ pub const SOCIAL_LINKS: [(&str, &str); 5] = [
     ("twitter.", "https://twitter.com/robertbanziziki"),
 ];
 
-/// Nav entries as (label, href).
+/// Nav entries as (label, path).
 pub const NAV: [(&str, &str); 2] = [("Home", "/"), ("About", "/about")];
+
+/// Paths a page can be, so a handler and its nav entry cannot drift apart.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PagePath {
+    Home,
+    About,
+}
+
+impl PagePath {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            PagePath::Home => "/",
+            PagePath::About => "/about",
+        }
+    }
+}
 
 #[cfg(test)]
 mod tests {
@@ -281,6 +298,11 @@ mod tests {
     #[test]
     fn nav_has_home_and_about_only() {
         assert_eq!(NAV.map(|(label, _)| label), ["Home", "About"]);
+        // Every nav entry names a page the app can answer.
+        assert_eq!(
+            NAV.map(|(_, href)| href),
+            [PagePath::Home.as_str(), PagePath::About.as_str()]
+        );
     }
 
     #[test]
