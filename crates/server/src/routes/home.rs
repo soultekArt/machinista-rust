@@ -8,13 +8,15 @@ use crate::views::section_heading::section_heading;
 
 const PAGE_TITLE: &str = "Documentary Filmmaker";
 
+/// Prototype file the shell compares this page with (`SPEC/html/index.html`).
+pub const PROTOTYPE_NAME: &str = "index";
+
 pub async fn home_handler(req: Request) -> impl IntoResponse {
-    let chrome = !crate::routes::is_frame(&req);
-    render(&req, move || page(chrome), content)
+    render(&req, page, content)
 }
 
-fn page(chrome: bool) -> maud::Markup {
-    crate::views::layout::base_layout_with_chrome(PAGE_TITLE, "/", Some("index"), chrome, content())
+fn page() -> maud::Markup {
+    crate::views::layout::base_layout_in(PAGE_TITLE, "/", Some("index"), content())
 }
 
 fn content() -> maud::Markup {
@@ -64,7 +66,7 @@ mod tests {
     use super::*;
 
     fn full_page() -> String {
-        page(true).into_string()
+        page().into_string()
     }
 
     #[test]
@@ -85,6 +87,54 @@ mod tests {
         }
     }
 
+    /// 0026: the author's name is project identity, so it lives in `shared` and the page renders it.
+    #[test]
+    fn the_hero_renders_the_author_from_shared() {
+        let page = full_page();
+        assert_eq!(shared::AUTHOR_NAME, "Robert Banziziki");
+        assert!(page.contains("Robert Banziziki"));
+        assert!(
+            !page.contains("Julián Martínez"),
+            "the old name must be gone"
+        );
+    }
+
+    /// 0026: identity lives in `shared` only - the footer renders it, and no old identity survives.
+    #[test]
+    fn the_footer_renders_the_shared_contact_and_no_old_identity() {
+        let page = full_page();
+        assert!(page.contains(&format!("mailto:{}", shared::CONTACT_EMAIL)));
+        assert!(page.contains(&format!("tel:{}", shared::CONTACT_PHONE_HREF)));
+        assert!(page.contains(shared::CONTACT_PHONE_DISPLAY));
+        // The phone itself is unchanged fact; what must be gone is the demo's identity around it.
+        for old in [
+            "info@julianmartinez.film",
+            "julianmartinez.films",
+            "jmartinezfilms",
+            "Julián Martínez",
+        ] {
+            assert!(!page.contains(old), "old identity left in the page: {old}");
+        }
+        // The values come from exactly one place: `shared`.
+        let source = include_str!("../views/layout.rs");
+        assert!(source.contains("CONTACT_EMAIL") && source.contains("CONTACT_PHONE_DISPLAY"));
+        assert!(!source.contains("@") || !source.contains("mailto:info@"));
+    }
+
+    /// 0028: every released poster shows its caption on hover and on focus.
+    #[test]
+    fn released_posters_carry_a_caption_for_hover_and_focus() {
+        let page = full_page();
+        assert!(page.contains("data-proto=\"home.film-caption\""));
+        assert!(page.contains("group-focus-within:opacity-100"));
+        let cards = page.matches("data-proto=\"home.film-card\"").count();
+        let captions = page.matches("data-proto=\"home.film-caption\"").count();
+        assert!(
+            captions > 0 && captions <= cards,
+            "{captions} captions for {cards} cards"
+        );
+    }
+
     #[test]
     fn data_proto_markers_count() {
         let page = full_page();
@@ -96,6 +146,7 @@ mod tests {
             "layout.main",
             "layout.footer",
             "footer.follow-me",
+            "footer.follow-me-newsletter",
             "footer.subscribe",
             "home.hero",
             "home.latest-films",
@@ -119,7 +170,7 @@ mod tests {
     #[test]
     fn document_title_matches_the_prototype() {
         // Snapshot of <title> in SPEC/html/index.html; drift means the prototype moved.
-        assert!(full_page().contains("<title>Julián Martínez | Documentary Filmmaker</title>"));
+        assert!(full_page().contains("<title>Robert Banziziki | Documentary Filmmaker</title>"));
     }
 
     #[test]
@@ -161,9 +212,14 @@ mod tests {
 
     #[tokio::test]
     async fn full_page_load_includes_the_layout() {
-        let (status, body) = crate::routes::tests::get("/").await;
+        // The page document is what the frame loads; with the preview feature the shell wraps it.
+        let (status, body) = crate::routes::tests::get("/?__preview_frame=1").await;
         assert_eq!(status, axum::http::StatusCode::OK);
         assert!(body.starts_with("<!DOCTYPE html>"));
         assert!(body.contains("id=\"site-footer\""));
+        assert!(
+            !body.contains("preview-bar"),
+            "the frame document carries no chrome"
+        );
     }
 }

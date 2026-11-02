@@ -8,7 +8,8 @@ The enforceable development contract for this template. Skills in `.claude/skill
 2. **Prototype before implementation.** The HTML lives in `SPEC/html/` first and is validated by a human in preview mode.
 3. **Small steps with feedback.** Each ticket is implemented with a failing test first (Rust unit or route test), then the fix, then the check (`cargo clippy --all-targets --all-features -- -D warnings`, `cargo fmt --check`, `cargo test`).
 4. **Ids are the join key.** `id` in prototype = `data-proto` in Maud = row in `DESIGN.md` section 3. A comment without an id cannot be implemented.
-5. **Preview proves it.** After implementing, preview mode compares app and prototype; mismatches go back to step 2.
+5. **Preview proves it.** After implementing, the Prototype button shows the raw prototype and
+   `npm run check` measures app against prototype; mismatches go back to step 2.
 6. **History is versioned.** Plans and tickets are never deleted; completed ones move to `SPEC/archive/` with their outcome. `CONTEXT.md` gets a changelog entry for every committed change.
 7. **No silent rule changes.** DESIGN.md changes are made deliberately, with the reason recorded.
 8. **Toolchain first.** `./scripts/check-toolchain.sh` must exit 0 before design, implementation or review work; `--setup` installs Playwright + Chromium when missing. The browser checks are part of the loop, not optional tooling.
@@ -23,7 +24,10 @@ Live review stack (PocketBase + preview container):
 ./scripts/dev-stack.sh --status
 ```
 
-Review at `http://127.0.0.1:3001` (Prototype button compares with `SPEC/html`, Inspect leaves comments), PocketBase dashboard at `http://127.0.0.1:8090/_/`.
+Review at `http://127.0.0.1:3001`: a shell whose bar carries **Prototype** (swap the frame to the raw
+`SPEC/html` file) and **Inspect** (comments; it hovers over the right edge of the frame and stays pressed while open).
+**Desktop/Tablet/Mobile** live in the sidebar and size the frame only; desktop is the default. PocketBase dashboard at
+`http://127.0.0.1:8090/_/`.
 
 Local binary without containers:
 
@@ -39,7 +43,8 @@ APP_MODE=preview POCKETBASE_URL=http://127.0.0.1:8090 POCKETBASE_ADMIN_TOKEN=<to
 - `SPEC/html/<view>.html` is the visual source; `crates/server/src/views` translates it, never copies it.
 - Images live in `SPEC/assets/` and are referenced as `/assets/...`: the app serves that folder in
   prod and preview, so the prototype and the live view load the same files; `SPEC/html` is served
-  raw at `/__preview/prototype/<view>` and the **Compare** button shows both side by side.
+  raw at `/__preview/prototype/<view>`; the shell's frame loads it on **Prototype**, and the app's
+  own clean document (`?__preview_frame=1`) otherwise.
 - Prototypes are promoted to prod feature by feature as their tickets validate.
 
 ## Browser checks (Playwright)
@@ -49,7 +54,7 @@ APP_MODE=preview POCKETBASE_URL=http://127.0.0.1:8090 POCKETBASE_ADMIN_TOKEN=<to
 ./scripts/check-skills.sh       # skills present, mirrors identical, AGENTS.md index complete
 npm run check                   # screenshots at 375/768/1280 + app-vs-prototype comparison
 npm run shots                   # screenshots + measured tokens only
-npm run compare                 # preview bar, prototype iframe, component order
+npm run prototype               # Prototype button, raw prototype route, component order, assets
 ```
 
 - Screenshots land in `e2e/screenshots/` (gitignored); `e2e/README.md` documents the environment.

@@ -59,6 +59,12 @@ pub fn router(config: PreviewConfig) -> Router {
             "/__preview/comments",
             get(list_comments).post(create_comment),
         )
+        // Archiving is the one status change the UI needs (a check or a human retracts a comment);
+        // statuses that mark progress are the agent's, through `apply-comments`.
+        .route(
+            "/__preview/comments/:id/archive",
+            axum::routing::post(archive_comment),
+        )
         .with_state(config)
 }
 
@@ -79,7 +85,7 @@ async fn prototype(
         return StatusCode::NOT_FOUND.into_response();
     }
     match find_prototype(&cfg.html_dirs, &name).await {
-        Some(html) => Html(html).into_response(),
+        Some(html) => Html(with_picker(html)).into_response(),
         None => StatusCode::NOT_FOUND.into_response(),
     }
 }
@@ -348,31 +354,315 @@ async fn inspect_js() -> impl IntoResponse {
     )
 }
 
-/// Top bar shown above every page in preview mode.
-pub fn bar_markup(view: &str) -> Markup {
+/// Bar height: the shell lays the bar over the page and starts the frame right under it, so the
+/// CSS variable and the page's top padding read the same value.
+pub const BAR_HEIGHT: &str = "2.25rem";
+/// Styles of the review shell. The bar and the sidebar are the shell's chrome; the reviewed page is
+/// loaded inside a device frame with no review chrome, so switching content cannot move the wrapper.
+pub const SHELL_CSS: &str = r###"
+:root {
+  --bar-h: 2.25rem;
+  --side-w: 0px;
+  --ink: #0A0A0A;
+  --amber: #DAA144;
+  --surface: #141414;
+  --raised: #1F1F1F;
+  --border: #2A2A2A;
+  --text: #F5F5F5;
+  --muted: #9CA3AF;
+  --danger: #DC2626;
+  --success: #16A34A;
+}
+/* The shell document is chrome only: its one page is inside the frame, at its own viewport. */
+html, body { margin: 0; background: var(--ink); }
+#preview-bar {
+  /* Laid over the page, not taking width: the frame measures the same as its own document. */
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  box-sizing: border-box;
+  height: var(--bar-h);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0 1rem;
+  background: var(--amber);
+  color: var(--ink);
+  font-family: ui-monospace, monospace;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+#preview-bar .actions { display: flex; gap: 0.5rem; }
+#preview-bar button {
+  box-sizing: border-box;
+  border: 2px solid currentColor;
+  padding: 0.25rem 0.75rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+  transition: background-color 150ms, color 150ms;
+}
+#preview-bar button:hover { background: rgb(10 10 10 / 0.15); }
+#preview-bar button:active,
+#preview-bar button[aria-pressed="true"] { background: var(--ink); color: var(--amber); }
+#preview-bar button:focus-visible { outline: 4px solid var(--ink); outline-offset: 2px; }
+/* Inspect hovers over the page: the frame keeps its preset width and position, the sidebar floats
+   above its right edge and never reflows what is being reviewed. */
+:root[data-side="open"] { --side-w: min(24rem, 100vw); }
+#preview-frame {
+  position: fixed;
+  top: var(--bar-h);
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  border: 0;
+  background: var(--ink);
+  width: min(var(--screen-w, 100vw), 100vw);
+  height: calc(100vh - var(--bar-h));
+}
+#preview-frame[data-screen="tablet"] { --screen-w: 768px; }
+#preview-frame[data-screen="mobile"] { --screen-w: 375px; }
+/* The page's own colours, for the sidebar's chrome it builds at runtime. */
+#preview-inspect {
+  position: fixed;
+  top: var(--bar-h);
+  right: 0;
+  bottom: 0;
+  /* Above the frame: an overlay, so the page under review is covered, never reflowed. */
+  /* Above the frame: an overlay, so the page under review is covered, never reflowed. */
+  z-index: 30;
+  box-shadow: -8px 0 24px rgb(0 0 0 / 0.45);
+  box-sizing: border-box;
+  width: var(--side-w);
+  overflow-y: auto;
+  background: var(--surface);
+  border-left: 2px solid var(--border);
+  color: var(--text);
+  font-family: system-ui, sans-serif;
+  font-size: 0.875rem;
+  padding: 1rem;
+}
+#preview-inspect[hidden], #preview-frame[hidden], #preview-bar [hidden] { display: none; }
+#preview-inspect h2 { margin: 0 0 0.25rem; font-size: 1.25rem; }
+#preview-inspect p, #preview-inspect ul { margin: 0 0 0.75rem; }
+#preview-inspect ul { padding: 0; list-style: none; }
+#preview-inspect .meta {
+  margin: 0 0 0.75rem;
+  color: var(--muted);
+  font-family: ui-monospace, monospace;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+#preview-inspect .danger { color: var(--danger); }
+#preview-inspect .success { color: var(--success); }
+#preview-inspect .chips,
+#preview-inspect .screens { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem; }
+#preview-inspect .screens { margin-bottom: 1rem; padding-bottom: 0.75rem; border-bottom: 2px solid var(--border); }
+#preview-inspect .chip {
+  border: 2px solid var(--border);
+  padding: 0.25rem 0.5rem;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-family: ui-monospace, monospace;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+#preview-inspect .chip[aria-pressed="true"] { background: var(--text); color: var(--ink); border-color: var(--text); }
+#preview-inspect .picked {
+  border: 2px solid var(--border);
+  padding: 0.75rem;
+  margin-bottom: 1rem;
+  color: var(--muted);
+  font-family: ui-monospace, monospace;
+  font-size: 0.72rem;
+}
+#preview-inspect .picked[data-state="selected"] { color: var(--text); border-color: var(--text); }
+#preview-inspect textarea {
+  box-sizing: border-box;
+  width: 100%;
+  margin-bottom: 0.5rem;
+  padding: 0.5rem;
+  background: var(--ink);
+  border: 2px solid var(--border);
+  color: var(--text);
+  font: inherit;
+  resize: vertical;
+}
+#preview-inspect .save {
+  margin-bottom: 1rem;
+  border: 2px solid var(--text);
+  padding: 0.25rem 1rem;
+  background: var(--text);
+  color: var(--ink);
+  font: inherit;
+  font-family: ui-monospace, monospace;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+#preview-inspect .save:hover { background: var(--amber); border-color: var(--amber); }
+#preview-inspect .comment { border: 2px solid var(--border); padding: 0.75rem; margin-bottom: 0.75rem; }
+#preview-inspect .comment p:last-child { margin-bottom: 0; }
+"###;
+
+/// Device widths the shell can render its frame at.
+pub const SCREENS: &[(&str, &str)] = &[
+    ("desktop", "Desktop"),
+    ("tablet", "Tablet"),
+    ("mobile", "Mobile"),
+];
+
+/// The frame's document: an app page with the picker added, nothing else changed.
+/// `POST /__preview/comments/:id/archive` - marks a comment `archived`, with the server's token.
+async fn archive_comment(
+    State(cfg): State<PreviewConfig>,
+    axum::extract::Path(id): axum::extract::Path<String>,
+) -> Response {
+    if !is_safe_name(&id) {
+        return StatusCode::BAD_REQUEST.into_response();
+    }
+    let body = serde_json::json!({ "status": "archived" });
+    let result = call(
+        &cfg,
+        PocketBaseCall {
+            method: reqwest::Method::PATCH,
+            path: format!("/{id}"),
+            body: Some(body),
+        },
+    )
+    .await;
+    match result {
+        Ok(_) => StatusCode::NO_CONTENT.into_response(),
+        Err(response) => *response,
+    }
+}
+
+pub async fn add_picker(inner: Response) -> Response {
+    let is_html = inner
+        .headers()
+        .get(axum::http::header::CONTENT_TYPE)
+        .and_then(|value| value.to_str().ok())
+        .is_some_and(|value| value.starts_with("text/html"));
+    if !is_html || !inner.status().is_success() {
+        return inner;
+    }
+    let (mut parts, body) = inner.into_parts();
+    let Ok(bytes) = axum::body::to_bytes(body, 8 * 1024 * 1024).await else {
+        return (StatusCode::INTERNAL_SERVER_ERROR, "page too large").into_response();
+    };
+    let page = with_picker(String::from_utf8_lossy(&bytes).into_owned());
+    parts.headers.remove(axum::http::header::CONTENT_LENGTH);
+    Response::from_parts(parts, axum::body::Body::from(page))
+}
+
+/// Wraps an app response in the review shell: the page's own document, with the shell's `<style>`
+/// added to its `<head>` and the bar placed before its `<body>`. The page itself keeps no review
+/// chrome, so the same document is what the app frame and the prototype frame show.
+/// Fragments, errors and non-HTML bodies pass through untouched.
+pub async fn wrap_page(uri: &axum::http::Uri, view: &str, path: &str, inner: Response) -> Response {
+    let is_html = inner
+        .headers()
+        .get(axum::http::header::CONTENT_TYPE)
+        .and_then(|value| value.to_str().ok())
+        .is_some_and(|value| value.starts_with("text/html"));
+    let is_fragment = uri
+        .query()
+        .is_some_and(|query| query.split('&').any(|pair| pair.starts_with("hx-")));
+    if !is_html || is_fragment || !inner.status().is_success() {
+        return inner;
+    }
+    let (parts, body) = inner.into_parts();
+    let bytes = match axum::body::to_bytes(body, 8 * 1024 * 1024).await {
+        Ok(bytes) => bytes,
+        // Too large to rewrite: the shell cannot show it, and losing it would be worse.
+        Err(_) => {
+            return (StatusCode::INTERNAL_SERVER_ERROR, "page too large to wrap").into_response()
+        }
+    };
+    let page = String::from_utf8_lossy(&bytes).into_owned();
+    let shell = shell_markup(view, path).into_string();
+    let mut response =
+        Response::from_parts(parts, axum::body::Body::from(inject_shell(&page, &shell)));
+    response
+        .headers_mut()
+        .remove(axum::http::header::CONTENT_LENGTH);
+    response
+}
+
+/// The shell's markup for a page: its style, the bar, the frame and the sidebar. The frame starts
+/// on the page's clean route (`/`), so the shell never loads itself.
+pub fn shell_markup(view: &str, path: &str) -> Markup {
     html! {
-        div id="preview-bar" class="sticky top-0 z-50 flex items-center justify-between gap-4 px-4 py-2 bg-brut-secondary text-brut-canvas font-mono text-xs uppercase tracking-widest" {
+        div id="preview-bar" {
             span { "Preview mode" }
-            div class="flex gap-2" {
-                // Reads the prototype next to the view being implemented, same assets, same width.
-                button type="button" data-preview-action="compare" aria-expanded="false"
-                       class="border-2 border-brut-canvas px-3 py-1 hover:bg-brut-canvas hover:text-brut-secondary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-canvas" { "Compare" }
-                button type="button" data-preview-action="inspect" aria-expanded="false"
-                       class="border-2 border-brut-canvas px-3 py-1 hover:bg-brut-canvas hover:text-brut-secondary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-canvas" { "Inspect" }
+            div class="actions" {
+                // A toggle: `aria-pressed` is the only source of the darkened state, here and for
+                // Inspect - which is also the shell's state, not the page's.
+                button type="button" data-preview-action="prototype" aria-controls="preview-frame"
+                       aria-pressed="false" { "Prototype" }
+                button type="button" data-preview-action="inspect" aria-controls="preview-inspect"
+                       aria-pressed="false" { "Inspect" }
             }
         }
-        // Side-by-side review: raw SPEC/html in a sandboxed frame, the implemented view underneath.
-        // The frame keeps the prototype's own scripts (Tailwind/HTMX CDN) away from the app.
-        div id="preview-compare" data-view=(view) class="fixed top-10 left-0 right-0 z-40 h-[calc(100vh-2.5rem)] hidden flex-col bg-brut-canvas" {
-            p class="shrink-0 px-4 py-1 font-mono text-xs uppercase tracking-widest text-brut-muted" { "Prototype (SPEC/html)" }
-            iframe id="preview-prototype" title="HTML prototype" data-view=(view) sandbox="allow-scripts allow-same-origin allow-forms" src="about:blank" class="h-1/2 w-full bg-white border-0" {}
-            p class="shrink-0 px-4 py-1 font-mono text-xs uppercase tracking-widest text-brut-muted" { "Implemented view" }
-            iframe id="preview-implemented" title="Implemented view" src="about:blank" class="h-1/2 w-full bg-white border-0" {}
-        }
-        aside id="preview-inspect" data-view=(view) aria-label="Review comments"
-               class="fixed top-10 right-0 z-40 h-[calc(100vh-2.5rem)] w-full max-w-md overflow-y-auto bg-brut-surface border-l-2 border-brut-border p-4 font-sans text-sm text-brut-text hidden" {}
+        // The reviewed page, and the shell's only content. `?__preview_frame=1` makes the handler
+        // answer the clean document: the frame shows the page, never a second shell.
+        // Named, so a frame driven by a link stays the frame.
+        iframe id="preview-frame" name="preview-frame" title="Reviewed page" data-view=(view)
+               data-display="app" data-screen="desktop" src={ (path) "?__preview_frame=1" } {}
+        aside id="preview-inspect" data-view=(view) aria-label="Review comments" hidden {}
         script src="/__preview/inspect.js" defer {}
     }
+}
+
+#[cfg(test)]
+/// The wrapper is private; the layout tests pin its contract through this alias.
+pub fn inject_shell_for_test(page: &str, shell: &str) -> String {
+    inject_shell(page, shell)
+}
+
+/// The shell document: the page's own `<head>` (title, fonts, Tailwind) plus the shell stylesheet,
+/// then the chrome - bar, frame, sidebar - and nothing of the page itself. The page is shown by the
+/// frame loading the clean route, so it renders once, at its own viewport, never twice.
+fn inject_shell(page: &str, shell: &str) -> String {
+    let mut out = String::with_capacity(page.len() + shell.len() + SHELL_CSS.len() + 64);
+    let root = page.find("<html");
+    let root_end = root.and_then(|i| page[i..].find('>').map(|j| i + j));
+    let head = page.find("</head>");
+    let body = page
+        .find("<body")
+        .and_then(|i| page[i..].find('>').map(|j| i + j + 1));
+    match (root, root_end, head, body) {
+        (Some(root), Some(_), Some(head), Some(body)) => {
+            out.push_str(&page[..root]);
+            out.push_str(&page[root..head]);
+            out.push_str("<style>");
+            out.push_str(SHELL_CSS);
+            out.push_str("</style>");
+            out.push_str(&page[head..body]);
+            // Only the chrome goes into the document. The page itself is what the frame loads from
+            // the clean route; keeping its markup here would paint it twice, around and inside.
+            out.push_str(shell);
+            out.push_str("<main id=\"preview-shell-status\"></main></body></html>");
+        }
+        // No document structure to inject into: keep the page, prepend the shell.
+        _ => {
+            out.push_str(shell);
+            out.push_str(page);
+        }
+    }
+    out
 }
 
 pub fn is_preview_request(req: &Request) -> bool {
@@ -384,6 +674,64 @@ pub fn is_preview_request(req: &Request) -> bool {
 pub struct PreviewRequest;
 
 pub static INSPECT_JS: &str = include_str!("inspect.js");
+
+/// Injected into every reviewed document (app and prototype): a click inside a frame is invisible to
+/// the shell, so the picker runs here and posts the selection to the shell with `postMessage`.
+pub const PICKER_JS: &str = r#"
+(() => {
+  if (globalThis.__previewPicker) return;
+  globalThis.__previewPicker = true;
+  // Picking is on by default: the frame is the review surface, and the shell's chrome never covers
+  // the part of the page a reviewer can see. The shell can still stand the frame down (popups).
+  let picking = true;
+  addEventListener('message', (event) => {
+    if (event.origin === location.origin && event.data && event.data.type === 'preview-pick-mode') {
+      picking = event.data.on === true;
+      document.documentElement.dataset.previewPick = picking ? 'on' : '';
+    }
+  });
+  document.addEventListener('click', (event) => {
+    if (!picking) return;
+    const el = event.target.closest('[id], [data-proto]');
+    if (!el) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const own = el.id && !el.id.startsWith('preview-') ? el.id : '';
+    parent.postMessage({ type: 'preview-pick', id: own, proto: el.dataset.proto || '' }, location.origin);
+  }, true);
+})();
+"#;
+
+/// Injected into reviewed documents while Inspect is open: picking a `data-proto` component also
+/// selects its prototype counterpart, so a click on either display lands on the same comment key.
+pub const PAIR_PICKER_JS: &str = r#"
+(() => {
+  if (globalThis.__previewPairPicker) return;
+  globalThis.__previewPairPicker = true;
+  document.addEventListener('click', (event) => {
+    if (document.documentElement.dataset.previewPick !== 'on') return;
+    const hit = event.target.closest('[data-proto]');
+    if (!hit) return;
+    const twins = [...document.querySelectorAll('[data-proto]')].filter(
+      (el) => el.dataset.proto === hit.dataset.proto && el.offsetParent !== null,
+    );
+    const id = twins.map((el) => el.id).find(Boolean) ?? '';
+    parent.postMessage({ type: 'preview-pick', id, proto: hit.dataset.proto }, location.origin);
+  }, true);
+})();
+"#;
+
+/// Adds the picker to a reviewed document, before `</body>`.
+pub fn with_picker(html: String) -> String {
+    let tag = format!(
+        "<style>[data-preview-pick] #main-content *,[data-preview-pick] [data-proto]{{cursor:crosshair}}</style>\
+         <script>{PICKER_JS}</script><script>{PAIR_PICKER_JS}</script>"
+    );
+    match html.rfind("</body>") {
+        Some(index) => format!("{}{tag}{}", &html[..index], &html[index..]),
+        None => format!("{html}{tag}"),
+    }
+}
 
 #[cfg(test)]
 mod tests {

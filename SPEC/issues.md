@@ -14,7 +14,7 @@ Reviewed 2026-11-02, after the template/demo split.
 
 - Prototype served as a standalone page: `GET /__preview/prototype/<view>` returns the raw
   `SPEC/html/<view>.html` (relative `/assets/...` references work because the app serves them), and
-  the preview bar's **Compare** shows it above the implemented view in the same tab.
+  the preview bar's **Prototype** button toggles the view to it (pressed while showing).
 - Mockup: `SPEC/mockups/julian-martinez.jpeg` (was lost with the demo assets).
 
 ## Resolved 2026-11-02

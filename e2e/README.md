@@ -4,10 +4,11 @@ Playwright drives headless Chromium against the running app and its prototypes. 
 
 - `e2e/shots.mjs` - screenshots of every page at 375, 768 and 1280 px, plus measured-token checks
   (background, fonts, heading sizes, overflow) compared with the prototype when preview is up.
-- `e2e/compare.mjs` - the review bar in the live preview: the Inspect panel shows the **prototype**
-  (raw `SPEC/html` in a sandboxed iframe) beside the running view, and asserts the two expose the same
-  components in the same order. Assets resolve identically because the app serves `/assets` from
-  `SPEC/assets` in production and in preview.
+- `e2e/prototype.mjs` - the review bar in the live preview: the **Prototype** button swaps the view for
+  the raw `SPEC/html` file inside the shell's frame, leaving the wrapper (bar, sidebar, frame box)
+  untouched, and the screen presets resize only the frame. The toggle is checked by computed style and painted
+  state (open, close, reopen, close again), never by an attribute alone. Asserts the prototype and the app expose the same components in the same order. Assets
+  resolve identically because the app serves `/assets` from `SPEC/assets` in production and in preview.
 
 Both start the server themselves when nothing answers (prod feature set; preview tooling when
 `--features preview` builds), so they run standalone. Screenshots land in `e2e/screenshots/` (gitignored).

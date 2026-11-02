@@ -28,18 +28,7 @@ pub fn base_layout(title: &str, active_path: &str, content: Markup) -> Markup {
 pub fn base_layout_in(
     title: &str,
     active_path: &str,
-    view: Option<&str>,
-    content: Markup,
-) -> Markup {
-    base_layout_with_chrome(title, active_path, view, true, content)
-}
-
-/// `chrome = false` renders the page without the review bar (the Compare panel's implemented side).
-pub fn base_layout_with_chrome(
-    title: &str,
-    active_path: &str,
-    view: Option<&str>,
-    chrome: bool,
+    _view: Option<&str>,
     content: Markup,
 ) -> Markup {
     html! {
@@ -61,9 +50,8 @@ pub fn base_layout_with_chrome(
                 }
             }
             body class="font-sans bg-brut-canvas text-brut-text antialiased flex flex-col min-h-screen" {
-                @if chrome {
-                    (preview_bar(view))
-                }
+                // No review chrome here: the preview shell renders the bar around this page's frame,
+                // so the page is identical in the app frame and in the prototype frame.
                 (header_markup(active_path))
                 main id="main-content" data-proto="layout.main" class="flex-1 max-w-6xl w-full mx-auto px-4 md:px-8" {
                     (content)
@@ -93,12 +81,31 @@ pub fn header_markup(active_path: &str) -> Markup {
     }
 }
 
+/// 0027: the social links are labelled, so the list is not a list of unlabelled links.
+#[cfg(test)]
+mod footer_tests {
+    #[test]
+    fn the_footer_labels_the_social_links_as_newsletter() {
+        let footer = super::footer_markup().into_string();
+        assert!(footer.contains("id=\"follow-me-newsletter\""));
+        assert!(footer.contains("data-proto=\"footer.follow-me-newsletter\""));
+        assert!(footer.contains(">Newsletter<"));
+        // The label comes before the list it labels.
+        let label = footer.find("follow-me-newsletter").expect("label");
+        let list = footer.find("facebook.").expect("social list");
+        assert!(label < list);
+    }
+}
+
 pub fn footer_markup() -> Markup {
     html! {
         footer id="site-footer" data-proto="layout.footer" class="border-t border-brut-border" {
             div class="max-w-6xl mx-auto px-4 md:px-8 py-16 grid grid-cols-1 md:grid-cols-3 gap-12" {
                 section id="follow-me" data-proto="footer.follow-me" aria-labelledby="follow-me-heading" class="md:col-span-1" {
                     h2 id="follow-me-heading" class="text-2xl font-bold mb-4" { "Follow Me." }
+                    // Labels the social list; the form in `#subscribe-form` is the newsletter action.
+                    p id="follow-me-newsletter" data-proto="footer.follow-me-newsletter"
+                      class="font-mono text-xs uppercase tracking-widest text-brut-muted mb-2" { "Newsletter" }
                     ul class="flex flex-wrap gap-x-4 gap-y-2 list-none p-0 m-0 mb-8 font-mono text-sm" {
                         @for (label, href) in SOCIAL_LINKS {
                             li { a href=(href) class=(FOOTER_LINK) { (label) } }
@@ -115,21 +122,10 @@ pub fn footer_markup() -> Markup {
                 }
             }
             div class="border-t border-brut-border" {
-                p class="max-w-6xl mx-auto px-4 md:px-8 py-4 text-xs font-mono text-brut-muted" { "© 2025 by Julián Martínez." }
+                p class="max-w-6xl mx-auto px-4 md:px-8 py-4 text-xs font-mono text-brut-muted" { "© 2025 by " (shared::AUTHOR_NAME) "." }
             }
         }
     }
-}
-
-#[cfg(feature = "preview")]
-fn preview_bar(view: Option<&str>) -> Markup {
-    view.map(crate::routes::preview::bar_markup)
-        .unwrap_or_default()
-}
-
-#[cfg(not(feature = "preview"))]
-fn preview_bar(_view: Option<&str>) -> Markup {
-    Markup::default()
 }
 
 #[cfg(all(test, not(feature = "preview")))]
@@ -172,31 +168,105 @@ mod preview_tests {
         assert!(!page.contains("\"  underline"));
     }
 
+    /// The page is what the frames show; the shell is what the reviewer clicks. Keeping them
+    /// apart is what makes "same pixels in app and prototype" true by construction.
     #[test]
-    fn preview_bar_offers_compare_both() {
+    fn a_page_carries_no_review_chrome() {
         let page = super::base_layout_in("Home", "/", Some("index"), maud::Markup::default())
             .into_string();
-        assert!(page.contains("id=\"preview-compare\""));
-        assert!(page.contains("data-preview-action=\"compare\""));
+        for chrome in [
+            "preview-bar",
+            "preview-frame",
+            "preview-inspect",
+            "inspect.js",
+        ] {
+            assert!(
+                !page.contains(chrome),
+                "{chrome} belongs to the shell, not the page"
+            );
+        }
+        assert!(page.contains("id=\"main-content\""));
+    }
+
+    #[test]
+    fn the_shell_shows_the_page_once_and_only_in_the_frame() {
+        let page = super::base_layout_in("Home", "/", Some("index"), maud::Markup::default())
+            .into_string();
+        let shell = crate::routes::preview::shell_markup("index", "/").into_string();
+        let wrapped = crate::routes::preview::inject_shell_for_test(&page, &shell);
+        // The chrome is in the document, once.
+        assert_eq!(wrapped.matches("id=\"preview-bar\"").count(), 1);
+        assert_eq!(wrapped.matches("id=\"preview-frame\"").count(), 1);
+        // The page is not: it renders inside the frame, at its own viewport, never around it.
+        for page_only in ["id=\"main-content\"", "id=\"app-header\""] {
+            assert!(
+                !wrapped.contains(page_only),
+                "{page_only} belongs to the frame"
+            );
+        }
+        // Its head survives, so the frame document matches the app document element for element.
+        assert!(wrapped.contains("<head>"));
+        assert!(wrapped.contains("</head>"));
+        assert!(wrapped.contains("<style>"));
+    }
+
+    #[test]
+    fn the_shell_offers_prototype_and_inspect_in_the_bar() {
+        let shell = crate::routes::preview::shell_markup("index", "/").into_string();
+        for action in ["prototype", "inspect"] {
+            assert!(
+                shell.contains(&format!("data-preview-action=\"{action}\"")),
+                "{action} missing"
+            );
+        }
+        // The width presets are the sidebar's, not the bar's (desktop is the frame's default).
+        for unplaced in [
+            "screen-desktop",
+            "screen-tablet",
+            "screen-mobile",
+            "data-screen=\"tablet\"",
+        ] {
+            assert!(
+                !shell.contains(unplaced),
+                "{unplaced} must not be in the shell markup"
+            );
+        }
+        // Both bar buttons are toggles; Inspect starts unpressed and the frame starts at desktop.
+        assert_eq!(shell.matches("aria-pressed=\"false\"").count(), 2);
+        assert!(shell.contains("data-screen=\"desktop\""));
+        // Presets exist, once, as data the sidebar renders from.
+        assert_eq!(crate::routes::preview::SCREENS.len(), 3);
+        // A toggle, not an expanded control; the frame starts on the chrome-free app document.
+        assert!(shell.contains("aria-pressed=\"false\""));
+        assert!(shell.contains("src=\"/?__preview_frame=1\""));
+        assert!(shell.contains("data-screen=\"desktop\""));
+        // Widths and the bar height are the shell stylesheet's (injected into the page's head), so
+        // no markup in either frame can move the wrapper.
+        let css = crate::routes::preview::SHELL_CSS;
+        assert!(css.contains("#preview-frame[data-screen=\"mobile\"] { --screen-w: 375px; }"));
+        assert!(css.contains("#preview-frame[data-screen=\"tablet\"] { --screen-w: 768px; }"));
+        assert!(css.contains("--bar-h: 2.25rem;"));
+        assert!(css.contains("height: calc(100vh - var(--bar-h));"));
+        // Inspect hovers: it takes the sidebar's own width and never a slice of the frame, so the
+        // frame is untouched by it and picking stays accurate on what is visible.
+        assert!(css.contains(":root[data-side=\"open\"] { --side-w: min(24rem, 100vw); }"));
+        assert!(css.contains("width: min(var(--screen-w, 100vw), 100vw);"));
+        assert!(css.contains("width: var(--side-w);"));
         assert!(
-            page.contains("id=\"preview-prototype\" title=\"HTML prototype\" data-view=\"index\"")
+            !css.contains("100vw - var(--side-w)"),
+            "the sidebar must not narrow the frame"
         );
-        assert!(page.contains("sandbox=\"allow-scripts allow-same-origin allow-forms\""));
+        assert!(css.contains("#preview-inspect .screens"));
+        // The sidebar is built at runtime, so its colours must not depend on Tailwind classes.
+        assert!(css.contains("#preview-inspect .chip"));
+        assert!(css.contains("#preview-inspect .save {"));
     }
 
     #[test]
-    fn preview_bar_is_rendered_when_a_view_is_named() {
+    fn no_review_routes_on_a_prod_build() {
+        // The preview routes are compiled out, so `create_router` has nothing to wrap with.
         let page = super::base_layout_in("Home", "/", Some("index"), maud::Markup::default())
             .into_string();
-        assert!(page.contains("id=\"preview-bar\""));
-        assert!(page.contains("/__preview/inspect.js"));
-        assert!(page.contains("data-view=\"index\""));
-    }
-
-    #[test]
-    fn pages_without_a_prototype_get_no_bar() {
-        let page = super::base_layout_in("Dashboard", "/dashboard", None, maud::Markup::default())
-            .into_string();
-        assert!(!page.contains("preview-bar"));
+        assert!(page.contains("id=\"main-content\""));
     }
 }

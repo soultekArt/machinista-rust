@@ -65,7 +65,8 @@ pub const COMMENT_STATUSES: [(&str, &str); 7] = [
     ("implemented", "Implemented"),
     ("validated", "Validated"),
     ("wontfix", "Won't fix"),
-    // Older feature run: its ticket lives in SPEC/archive.
+    // Handled: hidden from every sidebar scope; the record stays with its run key, read from
+    // SPEC/archive by that run's ticket.
     ("archived", "Archived"),
 ];
 
@@ -190,20 +191,25 @@ pub fn coming_soon_films() -> Vec<FilmSummary> {
     .collect()
 }
 
-pub const PRODUCT_NAME: &str = "Julián Martínez";
+/// The author's identity, in one place: hero, header, title, copyright and the footer contact all
+/// read these (review ticket 0026). Change the author by editing this block, nothing else.
+pub const AUTHOR_NAME: &str = "Robert Banziziki";
+pub const PRODUCT_NAME: &str = AUTHOR_NAME;
 pub const PRODUCT_TAGLINE: &str = "Documentary Filmmaker";
-
-pub const SOCIAL_LINKS: [(&str, &str); 5] = [
-    ("facebook.", "https://facebook.com/julianmartinez.films"),
-    ("youtube.", "https://youtube.com/@julianmartinezfilms"),
-    ("vimeo.", "https://vimeo.com/julianmartinez"),
-    ("instagram.", "https://instagram.com/julianmartinez.films"),
-    ("twitter.", "https://twitter.com/jmartinezfilms"),
-];
-
-pub const CONTACT_EMAIL: &str = "info@julianmartinez.film";
+/// Footer contact. Display/href pairs: the phone is written the way it is dialled and the way it is
+/// read (`tel:` takes digits only).
+pub const CONTACT_EMAIL: &str = "soul.tek.music@gmail.com";
 pub const CONTACT_PHONE_DISPLAY: &str = "+33 6 12 34 56 78";
 pub const CONTACT_PHONE_HREF: &str = "+33612345678";
+
+/// Social profiles: the author's own accounts, not the demo's (review ticket 0026).
+pub const SOCIAL_LINKS: [(&str, &str); 5] = [
+    ("facebook.", "https://facebook.com/robertbanziziki"),
+    ("youtube.", "https://youtube.com/@robertbanziziki"),
+    ("vimeo.", "https://vimeo.com/robertbanziziki"),
+    ("instagram.", "https://instagram.com/robertbanziziki"),
+    ("twitter.", "https://twitter.com/robertbanziziki"),
+];
 
 /// Nav entries as (label, href).
 pub const NAV: [(&str, &str); 2] = [("Home", "/"), ("About", "/about")];
@@ -279,7 +285,7 @@ mod tests {
 
     #[test]
     fn product_name_shared_with_the_prototype_title() {
-        assert_eq!(super::PRODUCT_NAME, "Julián Martínez");
+        assert_eq!(super::PRODUCT_NAME, super::AUTHOR_NAME);
     }
 
     #[test]

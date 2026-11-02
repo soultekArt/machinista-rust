@@ -14,6 +14,9 @@ fn content() -> maud::Markup {
     }
 }
 
+/// No prototype yet: the shell shows the app without a prototype toggle for this view.
+pub const PROTOTYPE_NAME: &str = "dashboard";
+
 pub async fn dashboard_handler(req: Request) -> impl IntoResponse {
     render(
         &req,

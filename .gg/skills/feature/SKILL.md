@@ -27,8 +27,8 @@ work needs and hands each artefact to the next.
 5. **Review.** A human reviews in preview mode and comments land in PocketBase. Do not implement
    before that, and never a comment without an `element_id` mapping.
 6. **Implement.** Follow `apply-comments` steps 6-9: failing test first, both Rust feature sets,
-   `./scripts/dev-stack.sh --build`, `npm run check`, then **Compare** in the preview bar
-   (prototype and implemented view side by side on the same URL and assets).
+   `./scripts/dev-stack.sh --build`, `npm run check`, then **Prototype** in the preview bar
+   (the raw `SPEC/html` file over the view, same assets) and compare it by eye with the app.
 7. **Close.** Run `review-change`: gate, skills check, clippy `--all-features`, fmt, tests,
    `npm run check`; archive done tickets and add the `CONTEXT.md` changelog line.
 8. **Next run.** When a feature ends a review run: bump `shared::REVIEW_RUNS`, set processed

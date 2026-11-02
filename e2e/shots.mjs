@@ -58,7 +58,9 @@ const record = (name, ok, detail) => {
 let failed = 0;
 try {
   for (const width of WIDTHS) {
-    const app = await capture(browser, "app", `${APP_URL}${HOME.path}`, width);
+    // The page under review is the frame's clean document (the shell URL is chrome only), so the
+    // app leg and the prototype leg are measured as equals: same element, same viewport.
+    const app = await capture(browser, "app", `${APP_URL}${HOME.path}?__preview_frame=1`, width);
     record(`app styled @${width}`, isStyled(app), JSON.stringify({ ...app, missing: undefined }));
     record(`app no horizontal scroll @${width}`, !app.overflowX);
     record(`measured elements present @${width}`, app.missing.length === 0, app.missing.join(", "));

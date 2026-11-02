@@ -29,7 +29,30 @@ export const PROTO_URL = process.env.PROTO_URL || `${APP_URL}${PROTO_PATH}`;
 // not whichever folder this machine happens to have on disk.
 export const PROTOTYPE_DIR = process.env.SPEC_HTML_DIR ?? defaultPrototypeDir();
 export const EXPECTED_CHECKS = 4 * WIDTHS.length; // styled, overflow, elements present, prototype match
-export const EXPECTED_COMPARE = 5; // bar, prototype frame, implemented frame, component order, assets
+export const EXPECTED_PROTOTYPE = 24; // bar, chrome split, renders once, starts app, frame width, switch, parity, route, images, screens, no scrollbar, close, reopen, order, bar height, no double paint
+
+// Review-shell geometry, measured the same way in the browser checks as the server builds it.
+// `shell` selects which frame of the shell: "prototype" (the raw SPEC/html file) or "app".
+export const SHELL_STATE_JS = () => {
+  const frame = document.getElementById("preview-frame");
+  const bar = document.getElementById("preview-bar");
+  const barBox = bar?.getBoundingClientRect();
+  const frameBox = frame?.getBoundingClientRect();
+  return {
+    display: frame?.dataset.display ?? null,
+    screen: frame?.dataset.screen ?? null,
+    src: frame?.getAttribute("src") ?? null,
+    // Where the frame's top edge sits: must equal the bar's bottom edge in every display.
+    panelTop: Math.round(frameBox?.top ?? 0),
+    barBottom: Math.round(barBox?.bottom ?? 0),
+    screenW: Math.round(frameBox?.width ?? 0),
+    pressed: document.querySelector('[data-preview-action="prototype"]')?.getAttribute("aria-pressed"),
+    // The sidebar's own state, as the bar button reflects it.
+    side: document.documentElement.dataset.side ?? null,
+    inspectPressed: document.querySelector('[data-preview-action="inspect"]')?.getAttribute("aria-pressed"),
+    screenPressed: document.querySelector(`[data-preview-action="screen-${frame?.dataset.screen}"]`)?.getAttribute("aria-pressed"),
+  };
+};
 
 export function shot(name) {
   mkdirSync(OUT, { recursive: true });

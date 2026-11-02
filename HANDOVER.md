@@ -21,7 +21,7 @@ template is finished. Workflow rules live in `SPEC/WORKFLOW.md`; open items in `
 | --- | --- | --- |
 | Mockup analysed, DESIGN.md reconciled | done | `SPEC/mockups/julian-martinez.jpeg`, DESIGN.md sections 1-2, 7 |
 | Standalone prototype | done | `SPEC/html/index.html` opens directly in a browser |
-| Prototype served next to the implementation | done | `GET /__preview/prototype/index` (200, raw file); **Compare** in the preview bar shows prototype above, implemented view below |
+| Prototype served next to the implementation | done | review shell: bar + sidebar + one frame; **Prototype** swaps the frame to `GET /__preview/prototype/index`, the sidebar carries the width presets and the comment picking, and **Inspect** hovers over the frame without resizing it, pressed while open (ticket 0020) |
 | Same assets in prototype and app | done | `npm run check`: `prototype and app load the same assets - 10 images, 10 in prototype` |
 | Prototype is the only visual source | done | no HTML copy under `crates/`; assets only in `SPEC/assets/` |
 | `data-proto` ids join prototype ↔ Rust ↔ DESIGN.md | done | 18 markers, `npm run check` `components in the same order` |
@@ -40,10 +40,10 @@ template is finished. Workflow rules live in `SPEC/WORKFLOW.md`; open items in `
 2. **One prototype per view, no duplicate.** When a view is promoted, edit `SPEC/html/<view>.html`
    first; `crates/server/src/views` mirrors it class for class. `e2e/checks.json` lists the measured
    ids and must be updated with them (`npm run check` fails loudly on a missing id).
-3. **Compare, don't eyeball.** Open the app in preview (`./scripts/dev-stack.sh`), press **Compare**:
-   prototype above, implemented view below, same URL and same `/assets`. The compare frame requests
-   `?__preview_frame=1`, which renders the page without the review bar — new pages must honour that
-   flag through `routes::render` (they already do if they use `render` + `is_frame`).
+3. **Prototype, then measure.** Open the app in preview (`./scripts/dev-stack.sh`) - a shell with a
+   bar, the Inspect sidebar and one frame. **Prototype** swaps the frame to the raw `SPEC/html` file
+   (same `/assets`), **Desktop/Tablet/Mobile** resize that frame only, and the wrapper never moves.
+   `npm run check` measures the app's clean document (`?__preview_frame=1`) against the prototype.
 4. **Adding a view** follows the `feature` skill: plan/ticket numbers from `SPEC/NUMBERING.md`
    (highest + 1 across `SPEC/*` and `SPEC/demo/*`), prototype, review, implement, archive.
 5. **Demo history stays in `SPEC/demo/`** (design + `demo-` prefixed plans/tickets/archive). Do not
@@ -64,7 +64,7 @@ cargo clippy --all-targets --all-features -- -D warnings
 cargo test -p server                  # prod feature set
 cargo test -p server --features preview
 ./scripts/dev-stack.sh                # PocketBase + preview app on :3001
-npm run check                         # screenshots 375/768/1280 + compare (5 checks)
+npm run check                         # screenshots 375/768/1280 + prototype view (7 checks)
 ```
 
 Last run of each: toolchain `toolchain ready`; skills `skills ready`; fmt clean; clippy clean;

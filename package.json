@@ -5,8 +5,8 @@
   "scripts": {
     "setup": "playwright install chromium",
     "shots": "node e2e/shots.mjs",
-    "compare": "node e2e/compare.mjs",
-    "check": "node e2e/shots.mjs && node e2e/compare.mjs"
+    "prototype": "node e2e/prototype.mjs",
+    "check": "node e2e/shots.mjs && node e2e/prototype.mjs"
   },
   "devDependencies": {
     "playwright": "1.64.1"
