@@ -1,0 +1,14 @@
+{
+  "name": "web-app-rust",
+  "private": true,
+  "description": "Browser checks and screenshots for the preview/prototype comparison.",
+  "scripts": {
+    "setup": "playwright install chromium",
+    "shots": "node e2e/shots.mjs",
+    "compare": "node e2e/compare.mjs",
+    "check": "node e2e/shots.mjs && node e2e/compare.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.64.1"
+  }
+}

@@ -1,0 +1,11 @@
+/target
+/pocketbase/pb_data
+.env
+!/.env.example
+/.gg/uploads
+/.gg/screenshots
+node_modules/
+e2e/screenshots/
+.pb_admin_token
+.toolchain-status
+.DS_Store

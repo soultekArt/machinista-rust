@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en" class="bg-brut-canvas text-brut-text">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Julián Martínez | Documentary Filmmaker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Darker+Grotesque:wght@500;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <style type="text/tailwindcss">
+    @theme {
+      --font-sans: "Darker Grotesque", system-ui, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, monospace;
+      --color-brut-canvas: #0A0A0A;
+      --color-brut-surface: #141414;
+      --color-brut-border: #2A2A2A;
+      --color-brut-text: #F5F5F5;
+      --color-brut-muted: #9CA3AF;
+      --color-brut-primary: #DD614C;
+      --color-brut-secondary: #DAA144;
+      --color-brut-success: #16A34A;
+      --color-brut-warning: #D97706;
+      --color-brut-danger: #DC2626;
+    }
+  </style>
+</head>
+<body class="font-sans bg-brut-canvas text-brut-text antialiased flex flex-col min-h-screen">
+
+  <header id="app-header" data-proto="layout.header" class="border-b border-brut-border">
+    <div class="max-w-6xl mx-auto px-4 md:px-8 py-3 flex flex-col gap-2 md:flex-row md:items-center md:justify-between md:gap-6">
+      <a href="/" class="text-sm font-mono text-brut-text hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">Julián Martínez</a>
+      <nav id="site-nav" data-proto="layout.nav" aria-label="Main" class="flex flex-wrap gap-x-4 gap-y-1 md:gap-8">
+        <a href="/" aria-current="page" class="text-sm font-mono text-brut-text underline underline-offset-4 focus-visible:text-brut-primary hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">Home</a>
+        <a href="/about" class="text-sm font-mono text-brut-text hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">About</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" data-proto="layout.main" class="flex-1 max-w-6xl w-full mx-auto px-4 md:px-8">
+
+    <section id="home-hero" data-proto="home.hero" aria-labelledby="hero-name" class="relative mt-6 md:mt-8 border border-brut-border overflow-hidden">
+      <img src="../assets/hero-dust-road.png" alt="Dusty road at dusk with long shadows across the asphalt" class="w-full h-64 md:h-[420px] object-cover opacity-90" width="160" height="90">
+      <div class="absolute inset-0 flex flex-col justify-center gap-2 px-6 md:px-10 bg-gradient-to-r from-brut-canvas/70 to-transparent">
+        <h1 id="hero-name" class="text-4xl md:text-5xl font-extrabold tracking-tight">Julián Martínez</h1>
+        <p class="font-mono text-xs md:text-sm uppercase tracking-widest text-brut-muted">Documentary Filmmaker</p>
+      </div>
+    </section>
+
+    <section id="latest-films" data-proto="home.latest-films" aria-labelledby="latest-films-heading" class="py-16 md:py-24">
+      <div class="text-center mb-8 md:mb-12">
+        <p class="font-mono text-xs uppercase tracking-widest text-brut-muted mb-2">Six films / field work</p>
+        <h2 id="latest-films-heading" class="text-2xl md:text-3xl font-bold">Latest Films</h2>
+      </div>
+      <ul class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 list-none p-0 m-0">
+        <li>
+          <article data-proto="home.film-card" class="block relative border border-brut-border">
+            <img src="../assets/posters/meet-meat.png" alt="Meet Meat poster: a cow looking at camera on a pale ground" class="w-full aspect-[3/2] object-cover" width="96" height="54">
+          </article>
+        </li>
+        <li>
+          <article data-proto="home.film-card" class="block relative border border-brut-border">
+            <img src="../assets/posters/pray-for-peace.png" alt="Pray for Peace poster" class="w-full aspect-[3/2] object-cover" width="96" height="54">
+          </article>
+        </li>
+        <li>
+          <article data-proto="home.film-card" class="block relative border border-brut-border">
+            <img src="../assets/posters/a-star-is-gone.png" alt="A Star Is Gone poster" class="w-full aspect-[3/2] object-cover" width="96" height="54">
+          </article>
+        </li>
+        <li>
+          <article data-proto="home.film-card" class="block relative border border-brut-border">
+            <img src="../assets/posters/the-new-wetoo.png" alt="The New #wetoo poster" class="w-full aspect-[3/2] object-cover" width="96" height="54">
+          </article>
+        </li>
+        <li>
+          <article data-proto="home.film-card" class="block relative border border-brut-border">
+            <img src="../assets/posters/when-in-doubt.png" alt="When in Doubt poster: an aerial view of abandoned cars" class="w-full aspect-[3/2] object-cover" width="96" height="54">
+          </article>
+        </li>
+        <li>
+          <article data-proto="home.film-card" class="block relative border border-brut-border">
+            <img src="../assets/posters/they-are-watching.png" alt="They Are Watching You poster: a surveillance camera on a wall" class="w-full aspect-[3/2] object-cover" width="96" height="54">
+          </article>
+        </li>
+      </ul>
+    </section>
+
+    <section id="coming-soon" data-proto="home.coming-soon" aria-labelledby="coming-soon-heading" class="py-16 md:py-24 border-t border-brut-border">
+      <div class="text-center mb-8 md:mb-12">
+        <p class="font-mono text-xs uppercase tracking-widest text-brut-muted mb-2">In production / 2026</p>
+        <h2 id="coming-soon-heading" class="text-2xl md:text-3xl font-bold">Coming Soon</h2>
+      </div>
+      <ul class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 list-none p-0 m-0">
+        <li>
+          <article data-proto="home.film-card" class="relative border border-brut-border">
+            <img src="../assets/posters/we-are-here.png" alt="We Are Here poster: a child with open arms under a blue sky" class="w-full aspect-[3/2] object-cover" width="96" height="54">
+            <p class="absolute bottom-3 left-4 px-2 py-1 text-xs font-mono uppercase tracking-widest text-brut-text bg-brut-canvas/80">Premiere autumn 2026</p>
+          </article>
+        </li>
+        <li>
+          <article data-proto="home.film-card" class="relative border border-brut-border">
+            <img src="../assets/posters/love-story.png" alt="Bilingual Love Story poster" class="w-full aspect-[3/2] object-cover" width="96" height="54">
+            <p class="absolute bottom-3 left-4 px-2 py-1 text-xs font-mono uppercase tracking-widest text-brut-text bg-brut-canvas/80">Post-production</p>
+          </article>
+        </li>
+        <li>
+          <article data-proto="home.film-card" class="relative border border-brut-border">
+            <img src="../assets/posters/the-after-life.png" alt="The After Life poster: an empty football goal in a pale field" class="w-full aspect-[3/2] object-cover" width="96" height="54">
+            <p class="absolute bottom-3 left-4 px-2 py-1 text-xs font-mono uppercase tracking-widest text-brut-text bg-brut-canvas/80">In production</p>
+          </article>
+        </li>
+      </ul>
+    </section>
+
+  </main>
+
+  <footer id="site-footer" data-proto="layout.footer" class="border-t border-brut-border">
+    <div class="max-w-6xl mx-auto px-4 md:px-8 py-16 grid grid-cols-1 md:grid-cols-3 gap-12">
+
+      <section id="follow-me" data-proto="footer.follow-me" aria-labelledby="follow-me-heading" class="md:col-span-1">
+        <h2 id="follow-me-heading" class="text-2xl font-bold mb-4">Follow Me.</h2>
+        <ul class="flex flex-wrap gap-x-4 gap-y-2 list-none p-0 m-0 mb-8 font-mono text-sm">
+          <li><a href="https://facebook.com/julianmartinez.films" class="text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">facebook.</a></li>
+          <li><a href="https://youtube.com/@julianmartinezfilms" class="text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">youtube.</a></li>
+          <li><a href="https://vimeo.com/julianmartinez" class="text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">vimeo.</a></li>
+          <li><a href="https://instagram.com/julianmartinez.films" class="text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">instagram.</a></li>
+          <li><a href="https://twitter.com/jmartinezfilms" class="text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">twitter.</a></li>
+        </ul>
+        <address class="not-italic font-mono text-sm text-brut-muted leading-relaxed">
+          <a href="mailto:info@julianmartinez.film" class="hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">info@julianmartinez.film</a><br>
+          <a href="tel:+33612345678" class="hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">+33 6 12 34 56 78</a>
+        </address>
+      </section>
+
+      <section id="subscribe-form" data-proto="footer.subscribe" aria-labelledby="subscribe-heading" class="md:col-span-2">
+        <h2 id="subscribe-heading" class="text-2xl font-bold mb-4">Subscribe Form</h2>
+        <form hx-post="/subscribe" hx-target="#subscribe-form" hx-swap="outerHTML" class="max-w-md flex flex-col gap-4">
+          <div class="flex flex-col gap-1">
+            <label for="subscribe-email" class="font-mono text-xs uppercase tracking-widest text-brut-muted">Email address <span aria-hidden="true">*</span></label>
+            <input id="subscribe-email" name="email" type="email" required autocomplete="email"
+                   class="bg-brut-surface border-2 border-brut-border px-3 py-2 text-base text-brut-text placeholder:text-brut-muted focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">
+          </div>
+          <div class="flex items-start gap-2">
+            <input id="subscribe-consent" name="consent" type="checkbox" required
+                   class="mt-1 size-4 bg-brut-surface border-2 border-brut-border accent-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">
+            <label for="subscribe-consent" class="text-sm text-brut-muted font-mono">Yes, subscribe me to your newsletter. <span aria-hidden="true">*</span></label>
+          </div>
+          <button type="submit" class="self-start bg-brut-text text-brut-canvas font-mono text-sm uppercase tracking-widest border-2 border-brut-text px-6 py-2 hover:border-brut-primary hover:text-brut-primary hover:bg-transparent focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">
+            Subscribe
+          </button>
+        </form>
+      </section>
+    </div>
+
+    <div class="border-t border-brut-border">
+      <p class="max-w-6xl mx-auto px-4 md:px-8 py-4 text-xs font-mono text-brut-muted">© 2025 by Julián Martínez.</p>
+    </div>
+  </footer>
+
+</body>
+</html>

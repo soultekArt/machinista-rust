@@ -1,0 +1,59 @@
+services:
+  pocketbase:
+    image: ghcr.io/muchobien/pocketbase:latest
+    ports:
+      - "8090:8090"
+    volumes:
+      - pb_data:/pb_data
+      # Additive, idempotent migrations; applied on start.
+      - ./pocketbase/pb_migrations:/pb_migrations:ro
+    # Set fixed values here or in .env so the dev database always gets the same superuser.
+    environment:
+      - PB_ADMIN_EMAIL=${PB_ADMIN_EMAIL:-dev@local.test}
+      - PB_ADMIN_PASSWORD=${PB_ADMIN_PASSWORD:-devpassword123}
+    command: ["serve", "--http=0.0.0.0:8090", "--dir=/pb_data", "--migrationsDir=/pb_migrations"]
+
+  # Production image: no review tooling compiled in.
+  app:
+    profiles: ["prod"]
+    build:
+      context: .
+      dockerfile: Containerfile
+      args:
+        PREVIEW: "false"
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+      - POCKETBASE_URL=${POCKETBASE_URL:-http://pocketbase:8090}
+      - APP_MODE=prod
+    depends_on:
+      - pocketbase
+
+  # Review image: prototype viewer + inspect sidebar, comments in PocketBase.
+  # `podman-compose up app-preview` (profile) instead of the prod service.
+  app-preview:
+    # The default profile: `podman-compose up -d` starts PocketBase + the review instance.
+    profiles: ["preview", "default"]
+    build:
+      context: .
+      dockerfile: Containerfile
+      args:
+        PREVIEW: "true"
+    ports:
+      - "${PREVIEW_PORT:-3001}:3000"
+    environment:
+      - PORT=3000
+      - POCKETBASE_URL=${POCKETBASE_URL:-http://pocketbase:8090}
+      # The preview image bin cannot run prod, so an unset APP_MODE here is an error, not a fallback.
+      - APP_MODE=preview
+      - SPEC_HTML_DIR=/app/SPEC/html
+      - POCKETBASE_ADMIN_TOKEN=${POCKETBASE_ADMIN_TOKEN:-}
+    volumes:
+      # Prototypes are edited on the host and picked up on reload without a rebuild.
+      - ./SPEC/html:/app/SPEC/html:ro
+    depends_on:
+      - pocketbase
+
+volumes:
+  pb_data:

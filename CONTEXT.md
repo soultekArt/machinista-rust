@@ -1,0 +1,63 @@
+# Context
+
+**Purpose.** This repository is an agent-driven template for web apps: a design (jpeg, Canva or PSD) becomes an HTML prototype, the prototype is reviewed by a human, then implemented in Rust + HTMX on the server crate and shipped in a container as a PWA-capable web app.
+
+**Demo project.** The template is validated end to end with a filmmaker portfolio ("Julián Martínez"): mockup in `SPEC/assets/demo-julian-martinez.jpeg`, reconciled design in `SPEC/DESIGN.md` sections 2 and 7, home prototype in `SPEC/html/index.html`.
+
+**Stack.** Rust (Axum) + Maud for type-safe HTML, HTMX on the client, PocketBase for persistence and auth, Podman/Docker Compose. Configuration lives in `Cargo.toml`, `compose.yaml`, `Containerfile` - those files are the first source of truth for technical detail.
+
+**Where things live.**
+- `crates/server` - axum app as a lib (`src/lib.rs`) plus a thin `src/main.rs`; routes in `src/routes`, Maud views in `src/views`; `/assets` is served from `SPEC/assets`.
+- `crates/shared` - types shared between crates.
+- `SPEC/` - the versioned history: `DESIGN.md`, prototypes in `html/`, plans, tickets, archive.
+- `.claude/skills/<name>/SKILL.md` - template skills (start a feature with `feature`) that enforce the workflow, mirrored byte-for-byte in `.gg/skills/`. Load any of them with `cat .claude/skills/<name>/SKILL.md`; `AGENTS.md` indexes them and `scripts/check-skills.sh` keeps folder, mirror and index in step.
+- `pocketbase/` - review-phase migrations and setup notes.
+- `scripts/dev-stack.sh` - starts/refreshes the review stack (`--build` after Rust changes, `--status` to inspect).
+- `scripts/check-toolchain.sh` - verifies (or with `--setup` installs) cargo/clippy/rustfmt, podman, Node, Playwright + Chromium; writes `.toolchain-status`.
+- `e2e/` - Playwright: `npm run check` (shots at 375/768/1280, app-vs-prototype tokens, component order, prototype iframe).
+
+**The loop (never skipped).**
+1. Analyse the request in `SPEC/` (plan in `SPEC/plans`, tickets in `SPEC/tickets`).
+2. Prototype the HTML in `SPEC/html/`.
+3. Human review in preview mode (comment on elements).
+4. Implement in Rust, keeping `data-proto` ids.
+5. Compare app against prototype in preview mode, review, validate.
+
+Backend changes go through the same loop: the prototype is updated first.
+
+**Conventions.**
+- Every rendered component carries `data-proto="<view>.<component>"`; the same id exists on the prototype element.
+- Prototype element ids (`id="..."`) are the join key between comments, prototype HTML and Rust source.
+- Preview mode is a cargo feature (`preview`); prod builds do not ship review code.
+
+Visual identity is the template's Brutalism design system reconciled with the demo mockup (see `SPEC/DESIGN.md` sections 2 and 7): `brut-*` token classes, dark canvas `#0A0A0A`, primary `#DD614C` only as an interaction signal, square shapes, Darker Grotesque + JetBrains Mono, moderate type scale.
+
+See `SPEC/DESIGN.md` for design rules and `SPEC/WORKFLOW.md` for the enforceable workflow.
+
+## Changelog
+
+Newest first. One entry per committed change: date, what changed, which `SPEC/` documents it produced.
+
+- **2026-11-02** - Template readiness: new `feature` skill (grill -> spec -> prototype -> review -> implement -> close) with mirrors and `AGENTS.md` entry, stale ticket 0016 archived, `.DS_Store`/lock/token files ignored, first commit.
+- **2026-11-02** - Filter fix: `all` now lists every current-run status except `archived` (in_progress and implemented included); `active`/`open` keep the hidden set; tests cover 7 statuses across 3 scopes and the live scopes were checked with in_progress/implemented records.
+- **2026-11-02** - Comment runs and `archived` status (ticket 0018): `run` field, scopes This run / Open / All, archived comments filed with their ticket in `SPEC/archive`; 0.40 schema rebuild migrations and a data-preserving copy. Live-verified.
+- **2026-11-02** - Inspect sidebar filters handled comments (ticket 0017): defaults to `open`, Open/All chips, status labels in prose; server filter param `closed=1` for the full history. Verified live.
+- **2026-11-02** - `/apply-comments` run: nothing new open; comments 0014 and 0015 marked `validated` (human confirmation) and archived. Status keys made dash-free (`in_progress`, `prototype_ready`) by migration 1750000100 with existing records migrated and labels in `shared::COMMENT_STATUSES`; `dev-stack.sh` now forces a restart when PocketBase is not answering so a failed migration cannot leave a zombie.
+- **2026-11-02** - Skills layout made canonical and checked: `skill/SKILL.md` special case removed, one load instruction for all five, `scripts/check-skills.sh` (called by the toolchain gate) fails on mirror drift, a folder without `SKILL.md`, or an `AGENTS.md` entry with no file. Skill and host clippy flags unified to `--all-features`.
+- **2026-11-02** - Project skills made discoverable: `AGENTS.md` (index + load instructions), mirrors in `.gg/skills/` and `skill/SKILL.md`, `apply-comments` rewritten to use the live stack and `npm run check`.
+- **2026-11-02** - Browser checks hardened: Chromium presence probed by binary (not `--dry-run`), measured ids moved to `e2e/checks.json` with validation and missing-element failures, prototype leg can no longer be skipped silently, scripts always build the preview binary, split tests added (`tests/split.rs` + a real prod route test). `init-app` step 0 now starts the stack before `npm run check`.
+- **2026-11-02** - Browser test setup integrated: `e2e/` Playwright scripts (`npm run check`/`shots`/`compare`), `scripts/check-toolchain.sh` gate wired into `init-app`, WORKFLOW rule 8 and the review skills. `npm run check` passes against the live preview.
+- **2026-11-02** - Ticket 0015 follow-up: poster tiles no longer link to the dropped `/films/*`, dead-link and route guards added, and a Maud class-attribute bug on the active nav link fixed (all pinned by tests).
+- **2026-11-02** - Live comment applied (ticket 0015): nav reduced to Home + About in `shared::NAV` and the prototype, test added, redeployed and verified in the running app; `/films`, `/screenings`, `/contact` dropped from ticket 0013.
+- **2026-11-02** - Shell lint installed and clean: `shellcheck -s bash` (0.11.0) and `shfmt -i 2 -ln bash -d` report nothing on `scripts/dev-stack.sh`; stack re-run exits 0 with both containers up and the Inspect sidebar loading 3 PocketBase comments.
+- **2026-11-02** - `scripts/dev-stack.sh` rewritten in bash per the shell style pack: `set -euo pipefail`, `[[ ]]`, quoted expansions, `local`, `mktemp` + `trap` cleanup, JSON-escaped credentials. Preview bar stays at the top (user decision); re-verified live after the rewrite.
+- **2026-11-02** - Live review loop exercised on podman: `scripts/dev-stack.sh` starts PocketBase + the preview container (port 3001) idempotently, a comment left in the Inspect sidebar was stored in PocketBase, and ticket 0014 applied it - prototype first, then Rust, redeployed, class strings verified identical. PocketBase migration and API fixes for 0.40 (`--migrationsDir`, select keys, filter without `sort`).
+- **2026-11-02** - Ticket 0008 done: `Containerfile` `PREVIEW` build arg, compose `app` (prod, review code absent) and `app-preview` (profile, prototypes mounted on port 3001), `.dockerignore` hardened. Shared Tailwind config deferred to its own ticket.
+- **2026-11-02** - Preview mode implemented and verified (tickets 0001-0005 archived): `preview` cargo feature, `APP_MODE`, prototype viewer at `/__preview/prototype/<view>`, inspect sidebar posting comments to PocketBase via a server-side admin token, additive PocketBase migration and `.env.example`. 20 tests pass with the feature, 13 without.
+- **2026-11-02** - Visual comparison at 375/768/1280px: app and prototype now identical in background, fonts, hero/section sizes and layout boxes. Fixed the mobile header wrap + horizontal scroll (DESIGN.md section 5) and the consent label font in both prototype and app.
+- **2026-11-02** - App/prototype comparison: ids, `data-proto` counts and order, class strings and head parity identical; title drift fixed (product name + tagline from `crates/shared`). 10 tests pass. Ticket 0011 archived.
+- **2026-11-02** - Home view implemented in Rust (ticket 0011, in review): `server` is now a lib + bin, `views/film_card.rs`, `views/section_heading.rs`, `views/subscribe_form.rs`, dark layout, `/assets` served from `SPEC/assets`. 8 tests pass, clippy and fmt clean.
+- **2026-11-02** - Home prototype `SPEC/html/index.html` written (ticket 0007, in review): 10 component ids, 18 `data-proto` markers, placeholder posters in `SPEC/assets/posters/`, invented sample content.
+- **2026-11-02** - `init-app` run on the demo mockup: DESIGN.md sections 1, 2 and 7 written (dark palette, moderate scale, 10 home components mapped), plan 0002 (demo workflow) and tickets 0010-0013 opened, ticket 0006 archived, mockup stored in `SPEC/assets/`.
+- **2026-11-02** - DESIGN.md default replaced by the template's Brutalism design system (tokens, typography, anti-patterns, AA caveat on primary). Tickets 0007/0008 updated to match. Plan 0001 records the choice.
+- **2026-11-02** - Bootstrap of the workflow documents: `CONTEXT.md`, `SPEC/DESIGN.md`, `SPEC/WORKFLOW.md`, `SPEC/plans/0001-agent-driven-workflow.md`, tickets 0001-0009, skill drafts. No application code changed. Preview/prod mode, prototype route, inspect bar, PocketBase comments, migrations are scoped but not implemented.

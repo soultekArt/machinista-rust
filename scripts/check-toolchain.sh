@@ -1,0 +1,104 @@
+#!/usr/bin/env bash
+# Verify the tools the workflow needs and, with --setup, install what can be installed.
+# Exit 0: everything needed is present. Exit 3: something is missing (and was not installed).
+#   ./scripts/check-toolchain.sh           # check only
+#   ./scripts/check-toolchain.sh --setup   # install Playwright + Chromium
+set -euo pipefail
+
+project_root=$(cd "$(dirname "$0")/.." && pwd)
+readonly project_root
+need_setup=${1:-}
+readonly need_setup
+report="$project_root/.toolchain-status"
+readonly report
+missing=()
+actions=()
+
+have() { command -v "$1" >/dev/null 2>&1; }
+
+# Rust toolchain: cargo, clippy, rustfmt.
+if have cargo && cargo clippy --version >/dev/null 2>&1 && cargo fmt --version >/dev/null 2>&1; then
+  echo "ok   rust + clippy + rustfmt"
+else
+  missing+=("rust")
+  actions+=("install rustup (https://rustup.rs), then: rustup component add clippy rustfmt")
+fi
+
+# Containers: the review stack runs on podman.
+if have podman && have podman-compose; then
+  echo "ok   podman + podman-compose"
+else
+  missing+=("podman")
+  if [[ "$(uname -s)" == "Darwin" ]]; then
+    actions+=("brew install podman podman-compose, then: podman machine init && podman machine start")
+  else
+    actions+=("install podman and podman-compose (see rust_htmx_pocketbase_template_blueprint.md)")
+  fi
+fi
+
+# Node: runs the browser checks.
+if have node; then
+  echo "ok   node $(node --version)"
+else
+  missing+=("node")
+  actions+=("install Node.js LTS (https://nodejs.org)")
+fi
+
+# Chromium is present only when its binary is on disk: `playwright install --dry-run` exits 0
+# on a half-installed machine, so it cannot answer this question.
+chromium_binary() {
+  (cd "$project_root" && node --input-type=module -e '
+    import { chromium } from "playwright";
+    import { existsSync } from "node:fs";
+    const binary = chromium.executablePath();
+    process.exit(existsSync(binary) ? 0 : 1);
+  ') >/dev/null 2>&1
+}
+
+# Playwright + Chromium: screenshots and the prototype comparison.
+if ! have node; then
+  missing+=("playwright")
+  actions+=("install Node.js first, then run: ./scripts/check-toolchain.sh --setup")
+elif [[ -d "$project_root/node_modules/playwright" ]] && chromium_binary; then
+  echo "ok   playwright + chromium"
+elif [[ "$need_setup" == "--setup" ]]; then
+  echo "setup playwright + chromium"
+  (cd "$project_root" && npm install --no-audit --no-fund)
+  (cd "$project_root" && npx playwright install chromium)
+  echo "ok   playwright + chromium installed"
+else
+  missing+=("playwright")
+  actions+=("cd $project_root && ./scripts/check-toolchain.sh --setup")
+fi
+
+# Project skills: canonical folder, mirror and AGENTS.md index (scripts/check-skills.sh).
+if "$project_root/scripts/check-skills.sh" >/dev/null; then
+  echo "ok   skills"
+else
+  missing+=("skills")
+  actions+=("$project_root/scripts/check-skills.sh  # prints what is wrong")
+fi
+
+# Shell lint for scripts/ when available (advisory).
+if have shellcheck && shellcheck -s bash "$project_root"/scripts/*.sh; then
+  echo "ok   shellcheck"
+else
+  echo "skip shellcheck (not installed)"
+fi
+
+{
+  echo "checked: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  if ((${#missing[@]} == 0)); then
+    echo "status: ready"
+  else
+    echo "status: missing ${missing[*]}"
+    printf 'run: %s\n' "${actions[@]}"
+  fi
+} >"$report"
+
+if ((${#missing[@]} == 0)); then
+  echo "toolchain ready"
+  exit 0
+fi
+cat "$report" >&2
+exit 3
