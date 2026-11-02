@@ -3,6 +3,7 @@
 .env
 !/.env.example
 /.gg/uploads
+/.gg-checklist.json
 /.gg/screenshots
 node_modules/
 e2e/screenshots/
