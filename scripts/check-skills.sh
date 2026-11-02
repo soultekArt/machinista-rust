@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Validate the project skills: every skill folder has SKILL.md, the mirror is identical, and
-# AGENTS.md indexes exactly the skills that exist. Exit 1 on any problem, listing all of them.
+# Validate the project skills and the SPEC numbering: every skill folder has SKILL.md, the
+# mirror is identical, AGENTS.md indexes exactly the skills that exist, and plan/ticket ids are
+# unique (demo ids carry a `demo-` prefix). Exit 1 on any problem, listing all of them.
 #   ./scripts/check-skills.sh
 set -euo pipefail
 
@@ -45,7 +46,7 @@ if [[ ! -f "$agents_file" ]]; then
 else
   for name in $canon_names; do
     # shellcheck disable=SC2016
-  count=$(grep -cF "| \`$name\` |" "$agents_file" || true)
+    count=$(grep -cF "| \`$name\` |" "$agents_file" || true)
     [[ "$count" == "1" ]] || problems+=("AGENTS.md: $name listed $count time(s), expected 1")
   done
   # Table rows look like: | `name` | use when... |; the backtick is a literal, not a command.
@@ -61,6 +62,32 @@ for name in $canon_names; do
   grep -qF "cat .claude/skills/$name/SKILL.md" "$agents_file" 2>/dev/null ||
     grep -qF 'cat .claude/skills/<name>/SKILL.md' "$agents_file" ||
     problems+=("AGENTS.md: no load instruction for $name")
+done
+
+# 5. Plan and ticket numbers: 4-digit ids, unique, and demo-run ids prefixed `demo-` so they can
+#    never look like a fresh template number (see AGENTS.md for the next-number rule).
+check_ids() { # label dir
+  local label=$1 dir=$2 file dup
+  [[ -d "$dir" ]] || {
+    problems+=("missing $dir")
+    return
+  }
+  for file in "$dir"/*.md; do
+    [[ -e "$file" ]] || continue
+    basename "$file" | grep -qE '^[a-z-]*[0-9]{4}' || problems+=("$label/$(basename "$file"): no 4-digit id")
+  done
+  dup=$(basename -a "$dir"/*.md 2>/dev/null | grep -oE '^[a-z-]*[0-9]{4}' | sort | uniq -d || true)
+  for file in $dup; do problems+=("$label: duplicate id $file"); done
+}
+check_ids "SPEC/plans" "$project_root/SPEC/plans"
+check_ids "SPEC/tickets" "$project_root/SPEC/tickets"
+check_ids "SPEC/archive" "$project_root/SPEC/archive"
+check_ids "SPEC/demo/plans" "$project_root/SPEC/demo/plans"
+check_ids "SPEC/demo/tickets" "$project_root/SPEC/demo/tickets"
+check_ids "SPEC/demo/archive" "$project_root/SPEC/demo/archive"
+for file in "$project_root"/SPEC/demo/tickets/*.md "$project_root"/SPEC/demo/archive/*.md; do
+  [[ -e "$file" ]] || continue
+  basename "$file" | grep -qE '^demo-[0-9]{4}' || problems+=("SPEC/demo: $(basename "$file") must start with demo-")
 done
 
 if ((${#problems[@]} > 0)); then

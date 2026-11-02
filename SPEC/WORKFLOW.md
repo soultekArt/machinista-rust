@@ -4,7 +4,7 @@ The enforceable development contract for this template. Skills in `.claude/skill
 
 ## Rules
 
-1. **Spec before code.** Any feature or backend change starts with a document in `SPEC/plans/` and one or more tracer-bullet tickets in `SPEC/tickets/`. No code without a ticket id in the change description.
+1. **Spec before code.** Any feature or backend change starts with a document in `SPEC/plans/` and one or more tracer-bullet tickets in `SPEC/tickets/`, numbered per `SPEC/NUMBERING.md` (highest id + 1; demo history under `SPEC/demo/` uses `demo-` ids). No code without a ticket id in the change description.
 2. **Prototype before implementation.** The HTML lives in `SPEC/html/` first and is validated by a human in preview mode.
 3. **Small steps with feedback.** Each ticket is implemented with a failing test first (Rust unit or route test), then the fix, then the check (`cargo clippy --all-targets --all-features -- -D warnings`, `cargo fmt --check`, `cargo test`).
 4. **Ids are the join key.** `id` in prototype = `data-proto` in Maud = row in `DESIGN.md` section 3. A comment without an id cannot be implemented.
@@ -46,7 +46,7 @@ npm run compare                 # preview bar, prototype iframe, component order
 
 - Screenshots land in `e2e/screenshots/` (gitignored); `e2e/README.md` documents the environment.
 - The checks build the preview binary themselves and never fall back to prod; a missing prototype endpoint fails the run (only `ALLOW_SKIP_PROTOTYPE=1` may drop that leg, and it says so).
-- Measured ids come from `e2e/checks.json`, kept in step with DESIGN.md section 3.
+- Measured ids come from `e2e/checks.json` when present, otherwise the demo default `SPEC/demo/e2e/checks.json`; keep them in step with DESIGN.md section 3.
 - `cargo test -p server` exercises the prod-only tests, `cargo test -p server --features preview` the preview ones; `crates/server/tests/split.rs` asserts the route split for whichever set is built.
 - A failing check blocks `validated` on a review comment and `done` on a ticket.
 - Run against the live stack (`./scripts/dev-stack.sh`); without one running, the scripts start `target/debug/server` themselves.

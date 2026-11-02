@@ -47,11 +47,11 @@ services:
       - POCKETBASE_URL=${POCKETBASE_URL:-http://pocketbase:8090}
       # The preview image bin cannot run prod, so an unset APP_MODE here is an error, not a fallback.
       - APP_MODE=preview
-      - SPEC_HTML_DIR=/app/SPEC/html
+      - SPEC_HTML_DIR=/app/SPEC/demo/html
       - POCKETBASE_ADMIN_TOKEN=${POCKETBASE_ADMIN_TOKEN:-}
     volumes:
       # Prototypes are edited on the host and picked up on reload without a rebuild.
-      - ./SPEC/html:/app/SPEC/html:ro
+      - ./SPEC/demo/html:/app/SPEC/demo/html:ro
     depends_on:
       - pocketbase
 

@@ -2,14 +2,15 @@
 
 **Purpose.** This repository is an agent-driven template for web apps: a design (jpeg, Canva or PSD) becomes an HTML prototype, the prototype is reviewed by a human, then implemented in Rust + HTMX on the server crate and shipped in a container as a PWA-capable web app.
 
-**Demo project.** The template is validated end to end with a filmmaker portfolio ("Julián Martínez"): mockup in `SPEC/assets/demo-julian-martinez.jpeg`, reconciled design in `SPEC/DESIGN.md` sections 2 and 7, home prototype in `SPEC/html/index.html`.
+**Template vs demo.** The template home is `SPEC/` (`DESIGN.md`, `WORKFLOW.md`, `NUMBERING.md`, `issues.md`, empty `plans/ tickets/ archive/ html/`, `templates/`). The worked example used to validate it is the filmmaker portfolio "Julián Martínez": everything it produced lives under `SPEC/demo/` (design, mockup and assets, prototypes, `demo-` prefixed plans/tickets/archive, browser-check selectors). Delete `SPEC/demo/` once the template no longer needs the example.
 
 **Stack.** Rust (Axum) + Maud for type-safe HTML, HTMX on the client, PocketBase for persistence and auth, Podman/Docker Compose. Configuration lives in `Cargo.toml`, `compose.yaml`, `Containerfile` - those files are the first source of truth for technical detail.
 
 **Where things live.**
-- `crates/server` - axum app as a lib (`src/lib.rs`) plus a thin `src/main.rs`; routes in `src/routes`, Maud views in `src/views`; `/assets` is served from `SPEC/assets`.
+- `crates/server` - axum app as a lib (`src/lib.rs`) plus a thin `src/main.rs`; routes in `src/routes`, Maud views in `src/views`; `/assets` is served from `SPEC/demo/assets`.
 - `crates/shared` - types shared between crates.
-- `SPEC/` - the versioned history: `DESIGN.md`, prototypes in `html/`, plans, tickets, archive.
+- `SPEC/` - template scaffolding: `DESIGN.md`, `WORKFLOW.md`, `NUMBERING.md`, `issues.md`, `templates/`, and the versioned history of your project in `plans/`, `tickets/`, `archive/`, `html/`.
+- `SPEC/demo/` - the validation run's own history (design, prototypes, assets, demo-prefixed plans/tickets/archive, `e2e/checks.json`).
 - `.claude/skills/<name>/SKILL.md` - template skills (start a feature with `feature`) that enforce the workflow, mirrored byte-for-byte in `.gg/skills/`. Load any of them with `cat .claude/skills/<name>/SKILL.md`; `AGENTS.md` indexes them and `scripts/check-skills.sh` keeps folder, mirror and index in step.
 - `pocketbase/` - review-phase migrations and setup notes.
 - `scripts/dev-stack.sh` - starts/refreshes the review stack (`--build` after Rust changes, `--status` to inspect).
@@ -32,12 +33,15 @@ Backend changes go through the same loop: the prototype is updated first.
 
 Visual identity is the template's Brutalism design system reconciled with the demo mockup (see `SPEC/DESIGN.md` sections 2 and 7): `brut-*` token classes, dark canvas `#0A0A0A`, primary `#DD614C` only as an interaction signal, square shapes, Darker Grotesque + JetBrains Mono, moderate type scale.
 
+Numbering: next plan/ticket id = highest 4-digit id + 1 across `SPEC/*` and `SPEC/demo/*` (`SPEC/NUMBERING.md`).
+
 See `SPEC/DESIGN.md` for design rules and `SPEC/WORKFLOW.md` for the enforceable workflow.
 
 ## Changelog
 
 Newest first. One entry per committed change: date, what changed, which `SPEC/` documents it produced.
 
+- **2026-11-02** - Template/demo split: demo design, prototypes, assets, plans/tickets/archive and browser-check selectors moved under `SPEC/demo/` with `demo-` prefixed ids; template `SPEC/` keeps `DESIGN.md`, `WORKFLOW.md`, new `NUMBERING.md` and `issues.md`; numbering rule added to `AGENTS.md`, `feature`, `spec-feature`, and enforced by `check-skills.sh`; open template items recorded.
 - **2026-11-02** - Template readiness: new `feature` skill (grill -> spec -> prototype -> review -> implement -> close) with mirrors and `AGENTS.md` entry, stale ticket 0016 archived, `.DS_Store`/lock/token files ignored, first commit.
 - **2026-11-02** - Filter fix: `all` now lists every current-run status except `archived` (in_progress and implemented included); `active`/`open` keep the hidden set; tests cover 7 statuses across 3 scopes and the live scopes were checked with in_progress/implemented records.
 - **2026-11-02** - Comment runs and `archived` status (ticket 0018): `run` field, scopes This run / Open / All, archived comments filed with their ticket in `SPEC/archive`; 0.40 schema rebuild migrations and a data-preserving copy. Live-verified.

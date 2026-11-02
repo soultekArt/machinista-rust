@@ -18,6 +18,9 @@ work needs and hands each artefact to the next.
    prototype ids the change touches. An unknown id means the prototype does not exist yet.
 3. **Spec.** Write `SPEC/plans/NNNN-<slug>.md` (goal, decisions, risks, ticket list) and
    tracer-bullet tickets in `SPEC/tickets/` with blocked-by, scope and acceptance tests.
+   `NNNN` is **the highest 4-digit id across `SPEC/{plans,tickets,archive}` and
+   `SPEC/demo/{plans,tickets,archive}`, plus one** (`SPEC/NUMBERING.md`); never reuse or re-number,
+   and run `./scripts/check-skills.sh` after adding files.
 4. **Prototype.** Use the `prototype` skill: `SPEC/html/<view>.html` first with stable ids, then
    the DESIGN.md section 3 row; extend `e2e/checks.json` when a measured element is new.
 5. **Review.** A human reviews in preview mode and comments land in PocketBase. Do not implement

@@ -14,7 +14,7 @@ use tower_http::{services::ServeDir, trace::TraceLayer};
 pub mod preview;
 
 #[cfg(feature = "preview")]
-pub const DEFAULT_SPEC_HTML_DIR: &str = "SPEC/html";
+pub const DEFAULT_SPEC_HTML_DIR: &str = "SPEC/demo/html";
 
 /// Router as `main` builds it: prototype directory from `SPEC_HTML_DIR`.
 #[cfg(feature = "preview")]
@@ -53,7 +53,7 @@ fn base() -> Router {
     Router::new()
         .route("/", get(home::home_handler))
         .route("/dashboard", get(dashboard::dashboard_handler))
-        .nest_service("/assets", ServeDir::new("SPEC/assets"))
+        .nest_service("/assets", ServeDir::new("SPEC/demo/assets"))
         .layer(TraceLayer::new_for_http())
 }
 

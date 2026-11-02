@@ -4,7 +4,7 @@ Playwright drives headless Chromium against the running app and its prototypes. 
 
 - `e2e/shots.mjs` - screenshots of every page at 375, 768 and 1280 px, plus measured-token checks
   (background, fonts, heading sizes, overflow) compared with the prototype when preview is up.
-- `e2e/compare.mjs` - the review bar in the live preview: the Prototype button loads `SPEC/html` in the
+- `e2e/compare.mjs` - the review bar in the live preview: the Prototype button loads `SPEC/demo/html` in the
   iframe, and navigating the iframe shows the same components as the app.
 
 Both start the server themselves when nothing answers (prod feature set; preview tooling when
@@ -36,7 +36,7 @@ so the prototype leg cannot silently disappear.
 
 ## Which elements are measured
 
-`e2e/checks.json` holds the ids (from `SPEC/DESIGN.md` section 3) and which keys must match:
+`e2e/checks.json` (yours, gitignored once created) or the template default `SPEC/demo/e2e/checks.json` holds the ids (from `SPEC/DESIGN.md` section 3) and which keys must match:
 
 ```json
 { "home": { "path": "/", "prototype": "index",

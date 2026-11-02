@@ -30,3 +30,15 @@ keeps both in step and fails if this table and the folders disagree.
 | `review-change` | Before marking a ticket done or committing: checks, screenshots, drift. |
 
 Start a feature with `cat .claude/skills/feature/SKILL.md`; it points at the rest.
+
+## Numbers and where things live
+
+- **Next plan/ticket id = highest 4-digit id + 1** across `SPEC/plans/`, `SPEC/tickets/`,
+  `SPEC/archive/` and `SPEC/demo/{plans,tickets,archive}/`. Today that is `0019`. Full rule:
+  `SPEC/NUMBERING.md`; `./scripts/check-skills.sh` fails on duplicates.
+- **Template home**: `SPEC/DESIGN.md`, `SPEC/WORKFLOW.md`, `SPEC/plans/`, `SPEC/tickets/`,
+  `SPEC/archive/`, `SPEC/html/` (empty until your first prototype), `SPEC/templates/`.
+- **Demo home**: everything from the validation run is under `SPEC/demo/` (design, prototypes,
+  assets, plans/tickets/archive with `demo-` prefixed ids, browser-check selectors). It is kept as a
+  worked example; delete the folder once the template no longer needs it.
+- **Open template items** are listed in `SPEC/issues.md`.

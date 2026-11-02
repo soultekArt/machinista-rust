@@ -5,12 +5,13 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+// Tracked checks live in SPEC/demo/e2e; a new project gets its own file from init-app (gitignored).
 export const OUT = join(ROOT, "e2e", "screenshots");
 export const APP_URL = process.env.APP_URL ?? "http://127.0.0.1:3001";
 export const WIDTHS = [375, 768, 1280];
 
-// Measured selectors live in e2e/checks.json so a new project changes data, not code.
-export const CHECKS = JSON.parse(readFileSync(join(ROOT, "e2e", "checks.json"), "utf8"));
+// Measured selectors live in e2e/checks.json (local) or SPEC/demo/e2e/checks.json (demo).
+export const CHECKS = JSON.parse(readFileSync(checksPath(), "utf8"));
 export const HOME = CHECKS.home;
 export const TEXT_METRIC_KEYS = ["h1", "h2", "h3", "h4", "h5", "h6"];
 export const PROTO_PATH = `/__preview/prototype/${HOME.prototype}`;
@@ -50,7 +51,7 @@ export async function ensureServer() {
         ...process.env,
         PORT: url.port || "3000",
         APP_MODE: "preview",
-        SPEC_HTML_DIR: join(ROOT, "SPEC/html"),
+        SPEC_HTML_DIR: process.env.SPEC_HTML_DIR ?? join(ROOT, "SPEC/demo/html"),
         POCKETBASE_URL: process.env.POCKETBASE_URL ?? "http://127.0.0.1:8090",
       },
       stdio: ["ignore", "pipe", "pipe"],
@@ -126,6 +127,12 @@ export function isStyled(m) {
 export function diff(a, b, keys) {
   const all = keys ?? [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => k !== "missing");
   return all.filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
+}
+
+// Local checks file wins (a new project's own ids), the tracked demo file is the fallback.
+export function checksPath() {
+  const local = join(ROOT, "e2e", "checks.json");
+  return existsSync(local) ? local : join(ROOT, "SPEC", "demo", "e2e", "checks.json");
 }
 
 // Validates e2e/checks.json before any browser work: a bad file must stop the run.

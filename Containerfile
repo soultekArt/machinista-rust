@@ -26,7 +26,7 @@ WORKDIR /app
 COPY --from=builder /app/target/release/server /app/server
 
 # Assets are shared by both images; the HTML prototype and review data are not copied.
-COPY SPEC/assets /app/SPEC/assets
+COPY SPEC/demo/assets /app/SPEC/demo/assets
 
 EXPOSE 3000
 ENV PORT=3000

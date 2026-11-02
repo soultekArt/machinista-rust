@@ -16,12 +16,12 @@ Run once per project, before any prototype or code.
 2. **Reconcile.** Read `SPEC/DESIGN.md` defaults and `SPEC/templates/design/questionnaire.md`. List every conflict between defaults, the supplied design and the goal in plain words. Resolve each with the user, one question at a time.
 3. **Write `SPEC/DESIGN.md`.** Sections 1-2 filled from the answers; section 3 lists planned components with prototype ids and `data-proto` values. Keep untouched rules as they are.
 4. **Write `CONTEXT.md`.** Purpose, stack, where things live, the loop, conventions, changelog with a first entry pointing at the plan.
-5. **Create `SPEC/plans/0001-<slug>.md`** with the goal and view list, plus one ticket per view in `SPEC/tickets/`.
+5. **Create the project's SPEC home.** `SPEC/plans/`, `SPEC/tickets/`, `SPEC/archive/`, `SPEC/html/` start empty; the first plan takes the next free number from `SPEC/NUMBERING.md` (never `0001` if the demo already used it), and the first ticket follows. Copy `SPEC/demo/e2e/checks.json` to `e2e/checks.json` and swap in your ids, or let the checks run against the demo selectors until your own exist. Delete `SPEC/demo/` once you no longer need the worked example.
 
 ## Rules
 
 - Never overwrite an existing `CONTEXT.md` changelog; append.
 - No code in this skill. Implementation starts after the prototype is reviewed.
 - Requirements the gate covers: cargo + clippy + rustfmt, podman + podman-compose, Node, Playwright + Chromium (screenshots, prototype comparison), shellcheck (advisory). Chromium is only installed by `--setup`, never silently, and is reported present only when its binary exists on disk.
-- Measured ids for the browser checks live in `e2e/checks.json`; point them at the ids written into DESIGN.md section 3 in step 3 and run `npm run check` once afterwards.
+- Measured ids for the browser checks live in `e2e/checks.json` (created in step 5); point them at the ids written into DESIGN.md section 3 in step 3 and run `npm run check` once afterwards.
 - Finish with `prototype` for the first view.
