@@ -33,9 +33,9 @@ Start a feature with `cat .claude/skills/feature/SKILL.md`; it points at the res
 
 ## Numbers and where things live
 
-- **Next plan/ticket id = highest 4-digit id + 1** across `SPEC/plans/`, `SPEC/tickets/`,
-  `SPEC/archive/` and `SPEC/demo/{plans,tickets,archive}/`. Today that is `0019`. Full rule:
-  `SPEC/NUMBERING.md`; `./scripts/check-skills.sh` fails on duplicates.
+- **Plan/ticket ids**: the next one is the highest 4-digit id + 1, counted across `SPEC/plans/`,
+  `SPEC/tickets/`, `SPEC/archive/` and `SPEC/demo/{plans,tickets,archive}/`. Never hard-code it.
+  Full rule: `SPEC/NUMBERING.md`; `./scripts/check-skills.sh` fails on duplicates.
 - **Template home**: `SPEC/DESIGN.md`, `SPEC/WORKFLOW.md`, `SPEC/plans/`, `SPEC/tickets/`,
   `SPEC/archive/`, `SPEC/html/` (empty until your first prototype), `SPEC/templates/`.
 - **Demo home**: everything from the validation run is under `SPEC/demo/` (design, prototypes,

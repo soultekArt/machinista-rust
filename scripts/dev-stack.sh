@@ -9,6 +9,8 @@
 # ids and the pod membership, and a manual `podman run` would trip over both.
 set -euo pipefail
 
+project_root=$(cd "$(dirname "$0")/.." && pwd)
+readonly project_root
 readonly COMPOSE=(podman-compose --profile preview)
 readonly pb_url="http://127.0.0.1:${PB_PORT:-8090}"
 readonly app_url="http://127.0.0.1:${PREVIEW_PORT:-3001}"
@@ -120,7 +122,17 @@ update_env_token "$token"
 
 # Each container gets its own netns here (no shared pod netns), so PocketBase is reached
 # by its container DNS name on the compose network.
-POCKETBASE_URL=http://pocketbase:8090 "${COMPOSE[@]}" up -d --no-build app-preview
+# Prototypes: the project's SPEC/html, or the demo home while the template is being validated
+# (a project that has prototypes of its own always wins).
+prototypes="$project_root/SPEC/html"
+if ! compgen -G "$prototypes/*.html" >/dev/null; then
+  prototypes="$project_root/SPEC/demo/html"
+  echo "note: no prototypes in SPEC/html, serving the demo prototypes from SPEC/demo/html"
+fi
+# Exported: podman-compose reads SPEC_HTML_DIR for its substitution, not just as a passthrough.
+export POCKETBASE_URL=http://pocketbase:8090
+export SPEC_HTML_DIR="/app/${prototypes#"$project_root"/}"
+"${COMPOSE[@]}" up -d --no-build app-preview
 wait_for "$app_url/" "preview app" 30
 
 show_stack

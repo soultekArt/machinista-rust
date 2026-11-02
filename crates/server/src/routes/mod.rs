@@ -13,8 +13,10 @@ use tower_http::{services::ServeDir, trace::TraceLayer};
 #[cfg(feature = "preview")]
 pub mod preview;
 
+/// Prototypes are read from the project's own `SPEC/html`; `SPEC_HTML_DIR` overrides it and the
+/// demo stack points that at `SPEC/demo/html` explicitly (compose, `dev-stack.sh`, `e2e`).
 #[cfg(feature = "preview")]
-pub const DEFAULT_SPEC_HTML_DIR: &str = "SPEC/demo/html";
+pub const DEFAULT_SPEC_HTML_DIR: &str = "SPEC/html";
 
 /// Router as `main` builds it: prototype directory from `SPEC_HTML_DIR`.
 #[cfg(feature = "preview")]
@@ -87,6 +89,13 @@ pub fn render(
 
 #[cfg(test)]
 pub mod tests {
+    // A fresh project writes SPEC/html; the demo home is only ever opted into (SPEC_HTML_DIR).
+    #[cfg(feature = "preview")]
+    #[test]
+    fn prototypes_default_to_the_projects_own_home_not_the_demo() {
+        assert_eq!(super::DEFAULT_SPEC_HTML_DIR, "SPEC/html");
+    }
+
     use axum::body::Body;
     use axum::http::{Request, StatusCode};
     use axum::Router;

@@ -1,6 +1,6 @@
 // Shared helpers: server discovery, page metrics, screenshot paths.
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -51,7 +51,8 @@ export async function ensureServer() {
         ...process.env,
         PORT: url.port || "3000",
         APP_MODE: "preview",
-        SPEC_HTML_DIR: process.env.SPEC_HTML_DIR ?? join(ROOT, "SPEC/demo/html"),
+        // The project's own prototypes; the demo path only when SPEC/demo is all there is.
+        SPEC_HTML_DIR: process.env.SPEC_HTML_DIR ?? defaultPrototypeDir(),
         POCKETBASE_URL: process.env.POCKETBASE_URL ?? "http://127.0.0.1:8090",
       },
       stdio: ["ignore", "pipe", "pipe"],
@@ -70,6 +71,14 @@ export async function ensureServer() {
   }
   child.kill("SIGTERM");
   throw new Error(`server did not answer at ${APP_URL}`);
+}
+
+// A project writes prototypes to SPEC/html. While validating the template that folder is empty
+// and the demo home is served instead, so the comparison still has something to compare.
+export function defaultPrototypeDir() {
+  const own = join(ROOT, "SPEC", "html");
+  const hasHtml = existsSync(own) && readdirSync(own).some((name) => name.endsWith(".html"));
+  return hasHtml ? own : join(ROOT, "SPEC", "demo", "html");
 }
 
 function run(cmd, args) {

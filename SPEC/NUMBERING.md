@@ -5,7 +5,8 @@ Numbers are project-wide and never reused, so two agents can work in parallel wi
 - **Next id = highest 4-digit id + 1**, counted across every `.md` in `SPEC/plans/`,
   `SPEC/tickets/`, `SPEC/archive/`, and the demo home (`SPEC/demo/plans|tickets|archive/`, whose
   files carry a `demo-` prefix so they can never look like fresh template ids).
-  Today the highest is `0018`, so the next one is `0019`.
+  There is no fixed next number to remember: compute it every time, and let
+  `./scripts/check-skills.sh` prove it is free of duplicates.
 - File name: `NNNN-<slug>.md` (plans and tickets share the sequence: a plan and its tickets get
   consecutive numbers from the same counter).
 - Plans live in `SPEC/plans/`, tickets in `SPEC/tickets/`; a finished ticket moves to
