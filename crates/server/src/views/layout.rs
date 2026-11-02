@@ -31,6 +31,17 @@ pub fn base_layout_in(
     view: Option<&str>,
     content: Markup,
 ) -> Markup {
+    base_layout_with_chrome(title, active_path, view, true, content)
+}
+
+/// `chrome = false` renders the page without the review bar (the Compare panel's implemented side).
+pub fn base_layout_with_chrome(
+    title: &str,
+    active_path: &str,
+    view: Option<&str>,
+    chrome: bool,
+    content: Markup,
+) -> Markup {
     html! {
         (DOCTYPE)
         html lang="en" class="bg-brut-canvas text-brut-text" {
@@ -50,7 +61,9 @@ pub fn base_layout_in(
                 }
             }
             body class="font-sans bg-brut-canvas text-brut-text antialiased flex flex-col min-h-screen" {
-                (preview_bar(view))
+                @if chrome {
+                    (preview_bar(view))
+                }
                 (header_markup(active_path))
                 main id="main-content" data-proto="layout.main" class="flex-1 max-w-6xl w-full mx-auto px-4 md:px-8" {
                     (content)
@@ -157,6 +170,18 @@ mod preview_tests {
             .into_string();
         assert!(page.contains("class=\"text-sm font-mono text-brut-text hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150 underline underline-offset-4\""));
         assert!(!page.contains("\"  underline"));
+    }
+
+    #[test]
+    fn preview_bar_offers_compare_both() {
+        let page = super::base_layout_in("Home", "/", Some("index"), maud::Markup::default())
+            .into_string();
+        assert!(page.contains("id=\"preview-compare\""));
+        assert!(page.contains("data-preview-action=\"compare\""));
+        assert!(
+            page.contains("id=\"preview-prototype\" title=\"HTML prototype\" data-view=\"index\"")
+        );
+        assert!(page.contains("sandbox=\"allow-scripts allow-same-origin allow-forms\""));
     }
 
     #[test]

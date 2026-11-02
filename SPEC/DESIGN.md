@@ -1,7 +1,7 @@
 # DESIGN.md
 
 Rules for look and feel, and the contract between prototype and implementation.
-Section 2 is the template default (Brutalism), reconciled with the demo mockup in `SPEC/assets/demo-julian-martinez.jpeg` during `init-app`. Later changes go through a review loop, never silently.
+Section 2 is the template default (Brutalism), reconciled with the demo mockup in `SPEC/mockups/julian-martinez.jpeg` during `init-app`. Later changes go through a review loop, never silently.
 
 ## 1. Project identity
 

@@ -4,8 +4,10 @@ Playwright drives headless Chromium against the running app and its prototypes. 
 
 - `e2e/shots.mjs` - screenshots of every page at 375, 768 and 1280 px, plus measured-token checks
   (background, fonts, heading sizes, overflow) compared with the prototype when preview is up.
-- `e2e/compare.mjs` - the review bar in the live preview: the Prototype button loads `SPEC/demo/html` in the
-  iframe, and navigating the iframe shows the same components as the app.
+- `e2e/compare.mjs` - the review bar in the live preview: the Inspect panel shows the **prototype**
+  (raw `SPEC/html` in a sandboxed iframe) beside the running view, and asserts the two expose the same
+  components in the same order. Assets resolve identically because the app serves `/assets` from
+  `SPEC/assets` in production and in preview.
 
 Both start the server themselves when nothing answers (prod feature set; preview tooling when
 `--features preview` builds), so they run standalone. Screenshots land in `e2e/screenshots/` (gitignored).
@@ -26,6 +28,7 @@ npm run check
 | `APP_URL` | `http://127.0.0.1:3001` | the app under test |
 | `PROTO_URL` | `APP_URL` + `/__preview/prototype/index` | where the home prototype is served |
 | `SKIP_SPAWN` | unset | fail instead of starting a server |
+| `SPEC_HTML_DIR` | `SPEC/html` | folder served at `/__preview/prototype/<view>` |
 | `ALLOW_SKIP_PROTOTYPE` | unset | `1` drops the prototype leg (prod-only smoke run); prints a note and lowers the expected count |
 
 `npm run check` fails on: a page with no styles, horizontal scroll at any width, a measured element
@@ -36,7 +39,7 @@ so the prototype leg cannot silently disappear.
 
 ## Which elements are measured
 
-`e2e/checks.json` (yours, gitignored once created) or the template default `SPEC/demo/e2e/checks.json` holds the ids (from `SPEC/DESIGN.md` section 3) and which keys must match:
+`e2e/checks.json` holds the ids (from `SPEC/DESIGN.md` section 3) and which keys must match:
 
 ```json
 { "home": { "path": "/", "prototype": "index",

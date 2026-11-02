@@ -2,21 +2,28 @@
 
 Reviewed 2026-11-02, after the template/demo split.
 
-1. **Demo assets are still baked into the runtime.** `Containerfile` copies `SPEC/demo/assets`, the
-   router serves `/assets` from it, and the home view renders demo films. Splitting the demo app
-   out of `crates/*` is a separate change.
+1. **Demo content is still the app's content.** `Containerfile` copies `SPEC/assets` and the router
+   serves `/assets` from it, which is now the prototype's asset home; the home view still renders the
+   demo's films from `crates/shared`. Replacing that content is a per-project change.
 2. **Auth token expiry.** `POCKETBASE_ADMIN_TOKEN` is captured when the preview container starts and
    expires on its own; run `./scripts/dev-stack.sh` again to refresh it.
-3. **Re-measured elements.** When a project changes a measured id, edit `e2e/checks.json` (or the
-   demo's `SPEC/demo/e2e/checks.json`); the checks fail loudly when a selector matches nothing.
+3. **Re-measured elements.** When a project changes a measured id, edit `e2e/checks.json`; the
+   checks fail loudly when a selector matches nothing.
 4. **Skills are read, not invoked.** The session runner loads only its own skills; every skill is
    `cat .claude/skills/<name>/SKILL.md` (see `AGENTS.md`).
 
+- Prototype served as a standalone page: `GET /__preview/prototype/<view>` returns the raw
+  `SPEC/html/<view>.html` (relative `/assets/...` references work because the app serves them), and
+  the preview bar's **Compare** shows it above the implemented view in the same tab.
+- Mockup: `SPEC/mockups/julian-martinez.jpeg` (was lost with the demo assets).
+
 ## Resolved 2026-11-02
 
-- Prototype directory: the server default is `SPEC/html`; the demo is opted into by `compose.yaml`,
-  `dev-stack.sh` and `e2e/lib.mjs` (which fall back to `SPEC/demo/html` only while `SPEC/html` has
-  no `.html` files). Pinned by `routes::tests::prototypes_default_to_the_projects_own_home_not_the_demo`.
+- Prototype directory: one home, `SPEC/html`; `SPEC_HTML_DIR` may list several folders with `:` and
+  the first one holding the view wins. Pinned by
+  `routes::tests::prototypes_default_to_the_projects_own_home_not_the_demo` and
+  `routes::preview::tests::the_first_directory_with_the_prototype_wins`.
+- Prototype assets: `SPEC/assets/`, served by the app at `/assets` for prod and preview.
 - Demo plans renamed to `demo-0001-…`, `demo-0002-…` so the demo-prefix check passes.
 
 - Template home completeness: `SPEC/templates/design/questionnaire.md` restored (it had been emptied

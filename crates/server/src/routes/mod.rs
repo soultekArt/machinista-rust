@@ -13,19 +13,19 @@ use tower_http::{services::ServeDir, trace::TraceLayer};
 #[cfg(feature = "preview")]
 pub mod preview;
 
-/// Prototypes are read from the project's own `SPEC/html`; `SPEC_HTML_DIR` overrides it and the
-/// demo stack points that at `SPEC/demo/html` explicitly (compose, `dev-stack.sh`, `e2e`).
+/// Prototypes live in `SPEC/html`; `SPEC_HTML_DIR` overrides it (a `:`-separated list is allowed).
 #[cfg(feature = "preview")]
 pub const DEFAULT_SPEC_HTML_DIR: &str = "SPEC/html";
 
 /// Router as `main` builds it: prototype directory from `SPEC_HTML_DIR`.
 #[cfg(feature = "preview")]
 pub fn create_router() -> Router {
-    build(
-        &preview::PreviewConfig::from_env()
-            .html_dir
-            .to_string_lossy(),
-    )
+    let dirs: Vec<String> = preview::PreviewConfig::from_env()
+        .html_dirs
+        .iter()
+        .map(|dir| dir.to_string_lossy().into_owned())
+        .collect();
+    build(&dirs.join(":"))
 }
 
 #[cfg(not(feature = "preview"))]
@@ -43,7 +43,7 @@ pub fn build() -> Router {
 pub fn build(spec_html_dir: &str) -> Router {
     use axum::middleware::from_fn;
     let config = preview::PreviewConfig {
-        html_dir: spec_html_dir.into(),
+        html_dirs: spec_html_dir.split(':').map(Into::into).collect(),
         ..preview::PreviewConfig::from_env()
     };
     base()
@@ -55,7 +55,7 @@ fn base() -> Router {
     Router::new()
         .route("/", get(home::home_handler))
         .route("/dashboard", get(dashboard::dashboard_handler))
-        .nest_service("/assets", ServeDir::new("SPEC/demo/assets"))
+        .nest_service("/assets", ServeDir::new("SPEC/assets"))
         .layer(TraceLayer::new_for_http())
 }
 
@@ -67,6 +67,9 @@ async fn mark_preview(
     req.extensions_mut().insert(preview::PreviewRequest);
     next.run(req).await
 }
+
+/// The Compare panel loads the implemented page in a frame: no review bar inside it.
+pub const FRAME_PARAM: &str = "__preview_frame";
 
 /// `hx-boost` requests get the inner component only; first loads get the whole document.
 pub fn is_htmx(headers: &header::HeaderMap) -> bool {
@@ -87,6 +90,15 @@ pub fn render(
     Html(body)
 }
 
+/// True when the request is the Compare panel's implemented side (no layout/bar expected).
+pub fn is_frame(req: &Request) -> bool {
+    req.uri().query().is_some_and(|query| {
+        query
+            .split('&')
+            .any(|pair| pair == format!("{FRAME_PARAM}=1"))
+    })
+}
+
 #[cfg(test)]
 pub mod tests {
     // A fresh project writes SPEC/html; the demo home is only ever opted into (SPEC_HTML_DIR).
@@ -98,6 +110,14 @@ pub mod tests {
 
     use axum::body::Body;
     use axum::http::{Request, StatusCode};
+
+    #[tokio::test]
+    async fn the_frame_flag_serves_the_view_without_the_review_bar() {
+        let (status, body) = get("/?__preview_frame=1").await;
+        assert_eq!(status, StatusCode::OK);
+        assert!(body.contains("id=\"main-content\""));
+        assert!(!body.contains("preview-bar"));
+    }
     use axum::Router;
     use http_body_util::BodyExt;
     use tower::ServiceExt;

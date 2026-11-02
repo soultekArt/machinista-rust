@@ -2,15 +2,20 @@
 
 **Purpose.** This repository is an agent-driven template for web apps: a design (jpeg, Canva or PSD) becomes an HTML prototype, the prototype is reviewed by a human, then implemented in Rust + HTMX on the server crate and shipped in a container as a PWA-capable web app.
 
-**Template vs demo.** The template home is `SPEC/` (`DESIGN.md`, `WORKFLOW.md`, `NUMBERING.md`, `issues.md`, empty `plans/ tickets/ archive/ html/`, `templates/`). The worked example used to validate it is the filmmaker portfolio "Julián Martínez": everything it produced lives under `SPEC/demo/` (design, mockup and assets, prototypes, `demo-` prefixed plans/tickets/archive, browser-check selectors). Delete `SPEC/demo/` once the template no longer needs the example.
+**One visual source.** `SPEC/html/<view>.html` is the prototype; Rust views translate it and are promoted to prod as features validate. There is no intermediate HTML copy and no separate demo view: the preview serves `SPEC/html` raw and the app serves `/assets` from `SPEC/assets`, so prototype and app load the same images.
+
+**Mockups** live in `SPEC/mockups/` (reference only, never served).
+
+**Template vs demo.** The template home is `SPEC/` (`DESIGN.md`, `WORKFLOW.md`, `NUMBERING.md`, `issues.md`, `html/`, `assets/`, `plans/ tickets/ archive/`, `templates/`). The validation run's own history stays in `SPEC/demo/` (design, `demo-` prefixed plans/tickets/archive).
 
 **Stack.** Rust (Axum) + Maud for type-safe HTML, HTMX on the client, PocketBase for persistence and auth, Podman/Docker Compose. Configuration lives in `Cargo.toml`, `compose.yaml`, `Containerfile` - those files are the first source of truth for technical detail.
 
 **Where things live.**
-- `crates/server` - axum app as a lib (`src/lib.rs`) plus a thin `src/main.rs`; routes in `src/routes`, Maud views in `src/views`; `/assets` is served from `SPEC/demo/assets`.
+- `crates/server` - axum app as a lib (`src/lib.rs`) plus a thin `src/main.rs`; routes in `src/routes`, Maud views in `src/views`; `/assets` is served from `SPEC/assets`.
 - `crates/shared` - types shared between crates.
 - `SPEC/` - template scaffolding: `DESIGN.md`, `WORKFLOW.md`, `NUMBERING.md`, `issues.md`, `templates/`, and the versioned history of your project in `plans/`, `tickets/`, `archive/`, `html/`.
-- `SPEC/demo/` - the validation run's own history (design, prototypes, assets, demo-prefixed plans/tickets/archive, `e2e/checks.json`).
+- `SPEC/html/` + `SPEC/assets/` - prototypes and the images they (and the app) load.
+- `SPEC/demo/` - the validation run's history only (design, demo-prefixed plans/tickets/archive).
 - `.claude/skills/<name>/SKILL.md` - template skills (start a feature with `feature`) that enforce the workflow, mirrored byte-for-byte in `.gg/skills/`. Load any of them with `cat .claude/skills/<name>/SKILL.md`; `AGENTS.md` indexes them and `scripts/check-skills.sh` keeps folder, mirror and index in step.
 - `pocketbase/` - review-phase migrations and setup notes.
 - `scripts/dev-stack.sh` - starts/refreshes the review stack (`--build` after Rust changes, `--status` to inspect).
@@ -41,6 +46,8 @@ See `SPEC/DESIGN.md` for design rules and `SPEC/WORKFLOW.md` for the enforceable
 
 Newest first. One entry per committed change: date, what changed, which `SPEC/` documents it produced.
 
+- **2026-11-02** - Handover: the mockup is back under `SPEC/mockups/` (it had been lost with the demo assets), compare frames, and `HANDOVER.md` with the request checklist and remaining adjustments.
+- **2026-11-02** - Prototype is the single source: `SPEC/html/index.html` and the demo assets moved back to the template home (assets under `SPEC/assets`, served by the app in prod and preview); preview bar gained **Compare** (prototype above, implemented view below, same URL); prototype loading accepts a `:`-separated `SPEC_HTML_DIR`. `SPEC/demo/` keeps only design and history.
 - **2026-11-02** - Fresh-project preview fixed: compose defaults to `/app/SPEC/html` with both dirs mounted, the image creates that dir, `dev-stack.sh` recreates the preview when the served folder is invisible, `e2e` uses the served dir, and the questionnaire is back under `SPEC/templates/design/`. Proven with and without `SPEC/demo/`.
 - **2026-11-02** - Demo-shaped defaults removed: prototype dir defaults to `SPEC/html` (demo opted in explicitly by compose, `dev-stack.sh`, `e2e`); demo plans renamed `demo-000N-…`; hard-coded "next number" dropped from AGENTS/NUMBERING; changelog note added for pre-split paths.
 - **2026-11-02** - Template/demo split (note: pre-split changelog entries below cite the old layout — `SPEC/plans`, `SPEC/html`, `SPEC/assets`, `SPEC/DESIGN.md` — which now live under `SPEC/demo/`): demo design, prototypes, assets, plans/tickets/archive and browser-check selectors moved under `SPEC/demo/` with `demo-` prefixed ids; template `SPEC/` keeps `DESIGN.md`, `WORKFLOW.md`, new `NUMBERING.md` and `issues.md`; numbering rule added to `AGENTS.md`, `feature`, `spec-feature`, and enforced by `check-skills.sh`; open template items recorded.

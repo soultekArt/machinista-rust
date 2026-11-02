@@ -1,9 +1,11 @@
 // Inspect sidebar: pick an element, attach a comment, list comments for the current view.
 (() => {
   const bar = document.getElementById("preview-bar");
+  const compare = document.getElementById("preview-compare");
   const frame = document.getElementById("preview-prototype");
+  const implemented = document.getElementById("preview-implemented");
   const panel = document.getElementById("preview-inspect");
-  if (!bar || !frame || !panel) return;
+  if (!bar || !compare || !frame || !implemented || !panel) return;
 
   const view = frame.dataset.view;
   let picked = { id: "", proto: "" };
@@ -11,6 +13,8 @@
   //   active = this run, still actionable | open = every run, still actionable
   //   all    = this run, validated and skipped included (archived never)
   let scope = "active";
+  // Unknown views have no prototype: only the implemented side is shown.
+  let hasPrototype = true;
 
   const statusFor = (code) =>
     ({ 400: "The request was rejected.", 422: "Write a comment first.", 503: "PocketBase is not configured." }[code] ||
@@ -27,9 +31,18 @@
     const button = event.target;
     const isOpen = button.getAttribute("aria-expanded") === "true";
     button.setAttribute("aria-expanded", String(!isOpen));
-    if (action === "prototype") {
-      if (!isOpen) frame.src = `/__preview/prototype/${view}`;
-      toggle(frame, !isOpen);
+    if (action === "compare") {
+      if (!isOpen) {
+        // The implemented side re-requests the page without the preview rewrite flag, so the
+        // nested frame shows the app itself instead of a second review bar.
+        const params = new URLSearchParams(location.search);
+        params.set("__preview_frame", "1");
+        const path = `${location.pathname}?${params}`;
+        frame.src = `/__preview/prototype/${view}`;
+        implemented.src = path;
+        frame.hidden = !hasPrototype;
+      }
+      toggle(compare, !isOpen);
     } else {
       if (!isOpen) render();
       toggle(panel, !isOpen);
@@ -120,8 +133,18 @@
     }
   }
 
+  async function probePrototype() {
+    try {
+      const res = await fetch(`/__preview/prototype/${view}`, { method: "HEAD" });
+      hasPrototype = res.ok;
+    } catch {
+      hasPrototype = false;
+    }
+  }
+  probePrototype();
+
   function pick(event) {
-    if (!panel.contains(event.target) && !bar.contains(event.target)) {
+    if (!panel.contains(event.target) && !bar.contains(event.target) && !compare.contains(event.target)) {
       const el = event.target.closest("[id], [data-proto]");
       if (!el) return;
       picked = { id: el.id || "", proto: el.dataset.proto || "" };

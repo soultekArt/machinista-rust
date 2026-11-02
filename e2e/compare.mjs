@@ -1,5 +1,6 @@
-// Review-loop check: the Prototype button shows SPEC/html, and the app and prototype expose the
-// same components in the same order (the join key behind every review comment).
+// Review-loop check: Compare puts the raw SPEC/html prototype next to the implemented view (same
+// URL, same /assets), and the two expose the same components in the same order (the join key
+// behind every review comment).
 // Needs the app running with the preview feature: `./scripts/dev-stack.sh` or `npm run shots`.
 import { chromium } from "playwright";
 import { APP_URL, CHECKS, EXPECTED_COMPARE, PROTO_URL, buildPreview, ensureServer, report, shot, validateChecks } from "./lib.mjs";
@@ -38,16 +39,29 @@ try {
     record("preview bar present", false, "app is running without the preview feature");
   } else {
     record("preview bar present", true);
-    await page.click('[data-preview-action="prototype"]');
-    await page.waitForSelector("#preview-prototype:not(.hidden)");
+    await page.click('[data-preview-action="compare"]');
+    await page.waitForSelector("#preview-compare:not(.hidden)");
     const frame = page.frameLocator("#preview-prototype");
+    const implemented = page.frameLocator("#preview-implemented");
     await frame.locator("body").waitFor({ timeout: 15000 });
-    record("prototype loads in the iframe", true, PROTO_URL);
+    await implemented.locator("body").waitFor({ timeout: 15000 });
+    record("prototype loads in the compare frame", true, PROTO_URL);
+    record("implemented view loads in its frame", true, APP_URL);
 
-    const appOrder = await componentOrder(page);
+    // Both sides of the comparison, as a reviewer sees them.
     const protoOrder = await componentOrder(frame);
-    const same = appOrder.length > 0 && JSON.stringify(appOrder) === JSON.stringify(protoOrder);
-    record("components in the same order", same, same ? `${appOrder.length} markers` : `app ${appOrder.length} vs prototype ${protoOrder.length}`);
+    const implOrder = await componentOrder(implemented);
+    const same = protoOrder.length > 0 && JSON.stringify(protoOrder) === JSON.stringify(implOrder);
+    record("components in the same order", same, same ? `${protoOrder.length} markers` : `implemented ${implOrder.length} vs prototype ${protoOrder.length}`);
+
+    // The prototype's images are the app's images: both frames load them from /assets.
+    const images = (target) => target.locator("body").first().evaluate(() =>
+      [...document.images].map((img) => ({ src: img.getAttribute("src"), ok: img.complete && img.naturalWidth > 0 })));
+    const protoImages = await images(frame);
+    const implImages = await images(implemented);
+    const sameSrc = JSON.stringify(protoImages.map((i) => i.src)) === JSON.stringify(implImages.map((i) => i.src));
+    const allLoaded = [...protoImages, ...implImages].every((i) => i.src.startsWith("/assets/") && i.ok);
+    record("prototype and app load the same assets", sameSrc && allLoaded, `${implImages.length} images, ${protoImages.length} in prototype`);
     await page.screenshot({ path: shot("compare-prototype"), fullPage: false });
   }
   console.log("screenshot: e2e/screenshots/compare-prototype.png");

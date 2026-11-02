@@ -1,17 +1,16 @@
 // Shared helpers: server discovery, page metrics, screenshot paths.
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-// Tracked checks live in SPEC/demo/e2e; a new project gets its own file from init-app (gitignored).
+// The prototype under SPEC/html is the source of truth; this script never edits it.
 export const OUT = join(ROOT, "e2e", "screenshots");
 export const APP_URL = process.env.APP_URL ?? "http://127.0.0.1:3001";
 export const WIDTHS = [375, 768, 1280];
 
-// Measured selectors live in e2e/checks.json (local) or SPEC/demo/e2e/checks.json (demo).
-// A fresh project without its own checks file and without the demo: measure what exists.
+// Measured selectors live in e2e/checks.json next to the prototype they describe.
 const EMPTY_CHECKS = {
   home: {
     path: "/",
@@ -30,7 +29,7 @@ export const PROTO_URL = process.env.PROTO_URL || `${APP_URL}${PROTO_PATH}`;
 // not whichever folder this machine happens to have on disk.
 export const PROTOTYPE_DIR = process.env.SPEC_HTML_DIR ?? defaultPrototypeDir();
 export const EXPECTED_CHECKS = 4 * WIDTHS.length; // styled, overflow, elements present, prototype match
-export const EXPECTED_COMPARE = 3; // bar, iframe, component order
+export const EXPECTED_COMPARE = 5; // bar, prototype frame, implemented frame, component order, assets
 
 export function shot(name) {
   mkdirSync(OUT, { recursive: true });
@@ -63,7 +62,7 @@ export async function ensureServer() {
         ...process.env,
         PORT: url.port || "3000",
         APP_MODE: "preview",
-        // The project's own prototypes; the demo path only when SPEC/demo is all there is.
+        // Prototypes live in SPEC/html.
         SPEC_HTML_DIR: PROTOTYPE_DIR,
         POCKETBASE_URL: process.env.POCKETBASE_URL ?? "http://127.0.0.1:8090",
       },
@@ -85,12 +84,9 @@ export async function ensureServer() {
   throw new Error(`server did not answer at ${APP_URL}`);
 }
 
-// A project writes prototypes to SPEC/html. While validating the template that folder is empty
-// and the demo home is served instead, so the comparison still has something to compare.
+// Prototypes live in SPEC/html only; there is no second copy to drift from.
 export function defaultPrototypeDir() {
-  const own = join(ROOT, "SPEC", "html");
-  const hasHtml = existsSync(own) && readdirSync(own).some((name) => name.endsWith(".html"));
-  return hasHtml ? own : join(ROOT, "SPEC", "demo", "html");
+  return join(ROOT, "SPEC", "html");
 }
 
 function run(cmd, args) {
@@ -150,10 +146,8 @@ export function diff(a, b, keys) {
   return all.filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
 }
 
-// Local checks file wins (a new project's own ids), the tracked demo file is the fallback.
 export function checksPath() {
-  const local = join(ROOT, "e2e", "checks.json");
-  return existsSync(local) ? local : join(ROOT, "SPEC", "demo", "e2e", "checks.json");
+  return join(ROOT, "e2e", "checks.json");
 }
 
 // Validates e2e/checks.json before any browser work: a bad file must stop the run.

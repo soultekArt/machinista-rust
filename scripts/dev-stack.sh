@@ -122,13 +122,9 @@ update_env_token "$token"
 
 # Each container gets its own netns here (no shared pod netns), so PocketBase is reached
 # by its container DNS name on the compose network.
-# Prototypes: the project's SPEC/html, or the demo home while the template is being validated
-# (a project that has prototypes of its own always wins).
+# One prototype home: SPEC/html, written first and read by the preview as-is.
 prototypes="$project_root/SPEC/html"
-if ! compgen -G "$prototypes/*.html" >/dev/null; then
-  prototypes="$project_root/SPEC/demo/html"
-  echo "note: no prototypes in SPEC/html, serving the demo prototypes from SPEC/demo/html"
-fi
+mkdir -p "$prototypes"
 # Exported: podman-compose reads SPEC_HTML_DIR for its substitution, not just as a passthrough.
 export POCKETBASE_URL=http://pocketbase:8090
 export SPEC_HTML_DIR="/app/${prototypes#"$project_root"/}"
@@ -138,7 +134,9 @@ wait_for "$app_url/" "preview app" 30
 # Booted with a prototype folder that has since been deleted (the volume is read-only, so the
 # container keeps the old mount): recreate it so the preview serves the folder chosen above.
 inside="/app/${prototypes#"$project_root"/}"
-if ! podman exec web-app-rust_app-preview_1 ls "$inside"/*.html >/dev/null 2>&1; then
+# `ls dir/*.html` fails when the glob matches nothing, which is also the healthy "no prototypes
+# yet" case; ask for any file in the folder instead.
+if ! podman exec web-app-rust_app-preview_1 sh -c "[ -d '$inside' ]" 2>/dev/null; then
   echo "preview app cannot see $inside; recreating it"
   podman rm -f web-app-rust_app-preview_1 >/dev/null
   "${COMPOSE[@]}" up -d --no-build app-preview

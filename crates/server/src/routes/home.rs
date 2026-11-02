@@ -4,17 +4,17 @@ use shared::{coming_soon_films, latest_films};
 
 use crate::routes::render;
 use crate::views::film_card::{coming_soon_card, released_card};
-use crate::views::layout::base_layout_in;
 use crate::views::section_heading::section_heading;
 
 const PAGE_TITLE: &str = "Documentary Filmmaker";
 
 pub async fn home_handler(req: Request) -> impl IntoResponse {
-    render(
-        &req,
-        || base_layout_in(PAGE_TITLE, "/", Some("index"), content()),
-        content,
-    )
+    let chrome = !crate::routes::is_frame(&req);
+    render(&req, move || page(chrome), content)
+}
+
+fn page(chrome: bool) -> maud::Markup {
+    crate::views::layout::base_layout_with_chrome(PAGE_TITLE, "/", Some("index"), chrome, content())
 }
 
 fn content() -> maud::Markup {
@@ -64,7 +64,7 @@ mod tests {
     use super::*;
 
     fn full_page() -> String {
-        base_layout_in(PAGE_TITLE, "/", Some("index"), content()).into_string()
+        page(true).into_string()
     }
 
     #[test]

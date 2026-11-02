@@ -26,9 +26,10 @@ WORKDIR /app
 COPY --from=builder /app/target/release/server /app/server
 
 # Assets are shared by both images; the HTML prototype and review data are not copied.
-COPY SPEC/demo/assets /app/SPEC/demo/assets
-# The project's own prototype folder exists (empty) so the default SPEC_HTML_DIR resolves even
-# when the demo folder is deleted; projects mount their prototypes here.
+# The visual prototype's assets are the app's assets: the Rust views reference the same files.
+COPY SPEC/assets /app/SPEC/assets
+# The prototype folder exists (empty) so the default SPEC_HTML_DIR resolves even when nothing is
+# mounted; projects mount their SPEC/html prototypes here in the preview image.
 RUN mkdir -p /app/SPEC/html
 
 EXPOSE 3000

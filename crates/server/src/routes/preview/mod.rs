@@ -14,8 +14,8 @@ use serde_json::Value;
 
 #[derive(Clone)]
 pub struct PreviewConfig {
-    /// Directory holding the prototype HTML files, e.g. `SPEC/html`.
-    pub html_dir: std::path::PathBuf,
+    /// Directories holding the prototype HTML files, searched in order, e.g. `SPEC/html`.
+    pub html_dirs: Vec<std::path::PathBuf>,
     /// PocketBase base URL, e.g. `http://pocketbase:8090`.
     pub pocketbase_url: String,
     /// Admin token used server-side only; it never reaches the browser.
@@ -25,9 +25,12 @@ pub struct PreviewConfig {
 impl PreviewConfig {
     pub fn from_env() -> PreviewConfig {
         PreviewConfig {
-            html_dir: std::env::var("SPEC_HTML_DIR")
+            html_dirs: std::env::var("SPEC_HTML_DIR")
                 .unwrap_or_else(|_| "SPEC/html".into())
-                .into(),
+                .split(':')
+                .filter(|dir| !dir.is_empty())
+                .map(std::path::PathBuf::from)
+                .collect(),
             pocketbase_url: std::env::var("POCKETBASE_URL")
                 .unwrap_or_else(|_| "http://127.0.0.1:8090".into()),
             pocketbase_token: std::env::var("POCKETBASE_ADMIN_TOKEN")
@@ -37,9 +40,19 @@ impl PreviewConfig {
     }
 }
 
+/// First directory that has `<name>.html`; the prototype is never copied, only read.
+pub async fn find_prototype(dirs: &[std::path::PathBuf], name: &str) -> Option<String> {
+    for dir in dirs {
+        if let Ok(html) = tokio::fs::read_to_string(dir.join(format!("{name}.html"))).await {
+            return Some(html);
+        }
+    }
+    None
+}
+
 pub fn router(config: PreviewConfig) -> Router {
     Router::new()
-        .route("/__preview/prototype/:name", get(prototype))
+        .route("/__preview/prototype/:name", get(prototype).head(prototype))
         .route("/__preview/inspect.js", get(inspect_js))
         .route("/__preview/run", get(current_run))
         .route(
@@ -65,9 +78,9 @@ async fn prototype(
     if !is_safe_name(&name) {
         return StatusCode::NOT_FOUND.into_response();
     }
-    match tokio::fs::read_to_string(cfg.html_dir.join(format!("{name}.html"))).await {
-        Ok(html) => Html(html).into_response(),
-        Err(_) => StatusCode::NOT_FOUND.into_response(),
+    match find_prototype(&cfg.html_dirs, &name).await {
+        Some(html) => Html(html).into_response(),
+        None => StatusCode::NOT_FOUND.into_response(),
     }
 }
 
@@ -341,13 +354,21 @@ pub fn bar_markup(view: &str) -> Markup {
         div id="preview-bar" class="sticky top-0 z-50 flex items-center justify-between gap-4 px-4 py-2 bg-brut-secondary text-brut-canvas font-mono text-xs uppercase tracking-widest" {
             span { "Preview mode" }
             div class="flex gap-2" {
-                button type="button" data-preview-action="prototype" aria-expanded="false"
-                       class="border-2 border-brut-canvas px-3 py-1 hover:bg-brut-canvas hover:text-brut-secondary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-canvas" { "Prototype" }
+                // Reads the prototype next to the view being implemented, same assets, same width.
+                button type="button" data-preview-action="compare" aria-expanded="false"
+                       class="border-2 border-brut-canvas px-3 py-1 hover:bg-brut-canvas hover:text-brut-secondary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-canvas" { "Compare" }
                 button type="button" data-preview-action="inspect" aria-expanded="false"
                        class="border-2 border-brut-canvas px-3 py-1 hover:bg-brut-canvas hover:text-brut-secondary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-canvas" { "Inspect" }
             }
         }
-        iframe id="preview-prototype" title="HTML prototype" data-view=(view) src="about:blank" class="fixed inset-0 top-10 z-40 w-full h-[calc(100vh-2.5rem)] bg-white border-0 hidden" {}
+        // Side-by-side review: raw SPEC/html in a sandboxed frame, the implemented view underneath.
+        // The frame keeps the prototype's own scripts (Tailwind/HTMX CDN) away from the app.
+        div id="preview-compare" data-view=(view) class="fixed top-10 left-0 right-0 z-40 h-[calc(100vh-2.5rem)] hidden flex-col bg-brut-canvas" {
+            p class="shrink-0 px-4 py-1 font-mono text-xs uppercase tracking-widest text-brut-muted" { "Prototype (SPEC/html)" }
+            iframe id="preview-prototype" title="HTML prototype" data-view=(view) sandbox="allow-scripts allow-same-origin allow-forms" src="about:blank" class="h-1/2 w-full bg-white border-0" {}
+            p class="shrink-0 px-4 py-1 font-mono text-xs uppercase tracking-widest text-brut-muted" { "Implemented view" }
+            iframe id="preview-implemented" title="Implemented view" src="about:blank" class="h-1/2 w-full bg-white border-0" {}
+        }
         aside id="preview-inspect" data-view=(view) aria-label="Review comments"
                class="fixed top-10 right-0 z-40 h-[calc(100vh-2.5rem)] w-full max-w-md overflow-y-auto bg-brut-surface border-l-2 border-brut-border p-4 font-sans text-sm text-brut-text hidden" {}
         script src="/__preview/inspect.js" defer {}
@@ -386,7 +407,7 @@ mod tests {
 
     fn config(dir: &std::path::Path, pocketbase_url: &str) -> PreviewConfig {
         PreviewConfig {
-            html_dir: dir.into(),
+            html_dirs: vec![dir.into()],
             pocketbase_url: pocketbase_url.into(),
             pocketbase_token: Some("secret-token".into()),
         }
@@ -426,6 +447,15 @@ mod tests {
         .await;
         assert_eq!(status, StatusCode::OK);
         assert!(body.contains("prototype"));
+    }
+
+    #[tokio::test]
+    async fn the_first_directory_with_the_prototype_wins() {
+        let empty = temp_html_dir("probe-empty");
+        let real = temp_html_dir("probe-real");
+        let html = find_prototype(&[empty.clone(), real.clone()], "index").await;
+        assert!(html.expect("found in the second dir").contains("prototype"));
+        assert!(find_prototype(&[empty, real], "missing").await.is_none());
     }
 
     #[tokio::test]
@@ -533,7 +563,7 @@ mod tests {
     async fn reports_missing_token_instead_of_calling_out() {
         let dir = temp_html_dir("notoken");
         let cfg = PreviewConfig {
-            html_dir: dir,
+            html_dirs: vec![dir],
             pocketbase_url: "http://127.0.0.1:1".into(),
             pocketbase_token: None,
         };
@@ -628,6 +658,22 @@ mod tests {
             assert!(!all.contains(&format!("\"{status}\"")), "all/{status}");
             assert_eq!(status_visibility("all", status), Shown, "all/{status}");
         }
+    }
+
+    #[tokio::test]
+    async fn prototype_route_answers_a_head_request() {
+        // The sidebar probes with HEAD before offering the prototype side.
+        let dir = temp_html_dir("head");
+        let request = Request::builder()
+            .uri("/__preview/prototype/index")
+            .method("HEAD")
+            .body(Body::empty())
+            .unwrap();
+        let response = router(config(&dir, "http://127.0.0.1:1"))
+            .oneshot(request)
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
     }
 
     #[test]

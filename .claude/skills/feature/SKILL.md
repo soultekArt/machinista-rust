@@ -21,12 +21,14 @@ work needs and hands each artefact to the next.
    `NNNN` is **the highest 4-digit id across `SPEC/{plans,tickets,archive}` and
    `SPEC/demo/{plans,tickets,archive}`, plus one** (`SPEC/NUMBERING.md`); never reuse or re-number,
    and run `./scripts/check-skills.sh` after adding files.
-4. **Prototype.** Use the `prototype` skill: `SPEC/html/<view>.html` first with stable ids, then
-   the DESIGN.md section 3 row; extend `e2e/checks.json` when a measured element is new.
+4. **Prototype.** Use the `prototype` skill: `SPEC/html/<view>.html` first with stable ids and its
+   images in `SPEC/assets/`, then the DESIGN.md section 3 row; extend `e2e/checks.json` when a
+   measured element is new. The prototype is the visual source; Rust translates it, never copies it.
 5. **Review.** A human reviews in preview mode and comments land in PocketBase. Do not implement
    before that, and never a comment without an `element_id` mapping.
 6. **Implement.** Follow `apply-comments` steps 6-9: failing test first, both Rust feature sets,
-   `./scripts/dev-stack.sh --build`, `npm run check`, look at the screenshots.
+   `./scripts/dev-stack.sh --build`, `npm run check`, then **Compare** in the preview bar
+   (prototype and implemented view side by side on the same URL and assets).
 7. **Close.** Run `review-change`: gate, skills check, clippy `--all-features`, fmt, tests,
    `npm run check`; archive done tickets and add the `CONTEXT.md` changelog line.
 8. **Next run.** When a feature ends a review run: bump `shared::REVIEW_RUNS`, set processed

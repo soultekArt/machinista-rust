@@ -23,6 +23,9 @@ services:
         PREVIEW: "false"
     ports:
       - "3000:3000"
+    volumes:
+      # Same assets as the prototype: one copy, served by prod and preview alike.
+      - ./SPEC/assets:/app/SPEC/assets:ro
     environment:
       - PORT=3000
       - POCKETBASE_URL=${POCKETBASE_URL:-http://pocketbase:8090}
@@ -47,15 +50,12 @@ services:
       - POCKETBASE_URL=${POCKETBASE_URL:-http://pocketbase:8090}
       # The preview image bin cannot run prod, so an unset APP_MODE here is an error, not a fallback.
       - APP_MODE=preview
-      # Which prototype folder to serve. dev-stack.sh picks it (project's SPEC/html first, the demo
-      # home while the template is validated); compose alone defaults to the project's own dir.
       - SPEC_HTML_DIR=${SPEC_HTML_DIR:-/app/SPEC/html}
       - POCKETBASE_ADMIN_TOKEN=${POCKETBASE_ADMIN_TOKEN:-}
     volumes:
-      # Prototypes are edited on the host and picked up on reload without a rebuild. Both dirs
-      # are mounted so the folder SPEC_HTML_DIR names always exists.
+      # Prototypes and their assets are edited on the host, no rebuild needed.
       - ./SPEC/html:/app/SPEC/html:ro
-      - ./SPEC/demo/html:/app/SPEC/demo/html:ro
+      - ./SPEC/assets:/app/SPEC/assets:ro
     depends_on:
       - pocketbase
 

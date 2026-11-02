@@ -34,6 +34,14 @@ APP_MODE=preview POCKETBASE_URL=http://127.0.0.1:8090 POCKETBASE_ADMIN_TOKEN=<to
 
 `APP_MODE=preview` is refused by a binary built without the feature, and `APP_MODE` defaults to `prod`.
 
+## Prototype and app are one
+
+- `SPEC/html/<view>.html` is the visual source; `crates/server/src/views` translates it, never copies it.
+- Images live in `SPEC/assets/` and are referenced as `/assets/...`: the app serves that folder in
+  prod and preview, so the prototype and the live view load the same files; `SPEC/html` is served
+  raw at `/__preview/prototype/<view>` and the **Compare** button shows both side by side.
+- Prototypes are promoted to prod feature by feature as their tickets validate.
+
 ## Browser checks (Playwright)
 
 ```bash
@@ -46,7 +54,7 @@ npm run compare                 # preview bar, prototype iframe, component order
 
 - Screenshots land in `e2e/screenshots/` (gitignored); `e2e/README.md` documents the environment.
 - The checks build the preview binary themselves and never fall back to prod; a missing prototype endpoint fails the run (only `ALLOW_SKIP_PROTOTYPE=1` may drop that leg, and it says so).
-- Measured ids come from `e2e/checks.json` when present, otherwise the demo default `SPEC/demo/e2e/checks.json`; keep them in step with DESIGN.md section 3.
+- Measured ids come from `e2e/checks.json`; keep them in step with DESIGN.md section 3. `.gg/screenshots` and `e2e/screenshots` hold the captures.
 - `cargo test -p server` exercises the prod-only tests, `cargo test -p server --features preview` the preview ones; `crates/server/tests/split.rs` asserts the route split for whichever set is built.
 - A failing check blocks `validated` on a review comment and `done` on a ticket.
 - Run against the live stack (`./scripts/dev-stack.sh`); without one running, the scripts start `target/debug/server` themselves.

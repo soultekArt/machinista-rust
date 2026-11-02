@@ -36,9 +36,13 @@ Start a feature with `cat .claude/skills/feature/SKILL.md`; it points at the res
 - **Plan/ticket ids**: the next one is the highest 4-digit id + 1, counted across `SPEC/plans/`,
   `SPEC/tickets/`, `SPEC/archive/` and `SPEC/demo/{plans,tickets,archive}/`. Never hard-code it.
   Full rule: `SPEC/NUMBERING.md`; `./scripts/check-skills.sh` fails on duplicates.
+- **One prototype home**: `SPEC/html/<view>.html` is the visual source. Rust views in
+  `crates/server/src/views` translate it; the preview serves the raw HTML next to the running view
+  for comparison, and `/assets` is served from `SPEC/assets` by the app itself (prod and preview),
+  so the prototype's images are the live app's images. Never copy a prototype into `crates/`.
 - **Template home**: `SPEC/DESIGN.md`, `SPEC/WORKFLOW.md`, `SPEC/plans/`, `SPEC/tickets/`,
-  `SPEC/archive/`, `SPEC/html/` (empty until your first prototype), `SPEC/templates/`.
-- **Demo home**: everything from the validation run is under `SPEC/demo/` (design, prototypes,
-  assets, plans/tickets/archive with `demo-` prefixed ids, browser-check selectors). It is kept as a
-  worked example; delete the folder once the template no longer needs it.
-- **Open template items** are listed in `SPEC/issues.md`.
+  `SPEC/archive/`, `SPEC/html/`, `SPEC/assets/`, `SPEC/templates/`.
+- **Demo home**: only the validation run's design and history (`SPEC/demo/DESIGN.md`, `plans/`,
+  `tickets/`, `archive/` with `demo-` prefixed ids).
+- **Open template items** are listed in `SPEC/issues.md`; `HANDOVER.md` states what the template
+  promises and what the next agent must adjust.

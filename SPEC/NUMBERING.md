@@ -17,17 +17,17 @@ Numbers are project-wide and never reused, so two agents can work in parallel wi
 
 ## Where the demo lives
 
-The template ships with one worked example. Everything that belongs to it sits in `SPEC/demo/`:
+The template ships with one worked example. Its design and history sit in `SPEC/demo/`:
 
 ```
 SPEC/demo/
   DESIGN.md        reconciled design for the demo (template default is ../DESIGN.md)
-  html/            prototypes
-  assets/          mockup and placeholder images (served by the app as /assets)
   plans/ tickets/ archive/   demo-run history (demo- prefixed ids)
-  e2e/checks.json  demo selectors for the browser checks
 ```
 
+Prototypes and their assets are **not** demo-only: `SPEC/html/` holds the views and `SPEC/assets/`
+their images (served by the app at `/assets`).
+
 A new project from this template starts with an empty `SPEC/plans/`, `SPEC/tickets/`,
-`SPEC/archive/`, `SPEC/html/` and its own `e2e/checks.json`; `init-app` creates them. Deleting
+`SPEC/archive/` and its own prototype in `SPEC/html/`; `init-app` creates them. Deleting
 `SPEC/demo/` is safe once the template is no longer being validated with it.
