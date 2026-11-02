@@ -14,7 +14,8 @@ Sections 1-4 below are the validation run's record. Since then the handover work
 - **Docs point at the README.** `SPEC/WORKFLOW.md`, `e2e/README.md` and `AGENTS.md` no longer repeat
   commands; they describe behaviour and link to the README.
 - **Checklist state.** `docs` (README/setup) is recorded `pass` in `.gg-checklist.json`, as is
-  `agent-setup`; the other 22 items have never been run and are due.
+  `agent-setup`; the other 22 items have never been run and are due. The file is local review state
+  and is gitignored, so a fresh clone starts with an empty checklist and must not expect these results.
 
 Checks at the end of this run, all green:
 
