@@ -18,3 +18,11 @@ Reviewed 2026-11-02, after the template/demo split.
   `dev-stack.sh` and `e2e/lib.mjs` (which fall back to `SPEC/demo/html` only while `SPEC/html` has
   no `.html` files). Pinned by `routes::tests::prototypes_default_to_the_projects_own_home_not_the_demo`.
 - Demo plans renamed to `demo-0001-…`, `demo-0002-…` so the demo-prefix check passes.
+
+- Template home completeness: `SPEC/templates/design/questionnaire.md` restored (it had been emptied
+  during the split), so `init-app` step 2 resolves.
+- Fresh-project preview: compose no longer pins the demo dir (`${SPEC_HTML_DIR:-/app/SPEC/html}`),
+  both prototype dirs are mounted, the image creates `/app/SPEC/html`, and `dev-stack.sh` recreates
+  the preview container when it cannot see the chosen folder (read-only mounts keep stale bindings).
+  `e2e/lib.mjs` builds from the prototype dir actually served. Proven with `SPEC/demo/` moved aside
+  and again after restoring it.

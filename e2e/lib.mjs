@@ -11,12 +11,24 @@ export const APP_URL = process.env.APP_URL ?? "http://127.0.0.1:3001";
 export const WIDTHS = [375, 768, 1280];
 
 // Measured selectors live in e2e/checks.json (local) or SPEC/demo/e2e/checks.json (demo).
-export const CHECKS = JSON.parse(readFileSync(checksPath(), "utf8"));
+// A fresh project without its own checks file and without the demo: measure what exists.
+const EMPTY_CHECKS = {
+  home: {
+    path: "/",
+    prototype: "index",
+    selectors: { h1: "#main-content" },
+    compare: ["background", "font", "h1", "overflowX"],
+  },
+};
+export const CHECKS = existsSync(checksPath()) ? JSON.parse(readFileSync(checksPath(), "utf8")) : EMPTY_CHECKS;
 export const HOME = CHECKS.home;
 export const TEXT_METRIC_KEYS = ["h1", "h2", "h3", "h4", "h5", "h6"];
 export const PROTO_PATH = `/__preview/prototype/${HOME.prototype}`;
 // `||`, not `??`: an empty PROTO_URL must not resolve to the origin root.
 export const PROTO_URL = process.env.PROTO_URL || `${APP_URL}${PROTO_PATH}`;
+// The preview container serves whichever folder dev-stack picked; the prototype leg must hit it,
+// not whichever folder this machine happens to have on disk.
+export const PROTOTYPE_DIR = process.env.SPEC_HTML_DIR ?? defaultPrototypeDir();
 export const EXPECTED_CHECKS = 4 * WIDTHS.length; // styled, overflow, elements present, prototype match
 export const EXPECTED_COMPARE = 3; // bar, iframe, component order
 
@@ -52,7 +64,7 @@ export async function ensureServer() {
         PORT: url.port || "3000",
         APP_MODE: "preview",
         // The project's own prototypes; the demo path only when SPEC/demo is all there is.
-        SPEC_HTML_DIR: process.env.SPEC_HTML_DIR ?? defaultPrototypeDir(),
+        SPEC_HTML_DIR: PROTOTYPE_DIR,
         POCKETBASE_URL: process.env.POCKETBASE_URL ?? "http://127.0.0.1:8090",
       },
       stdio: ["ignore", "pipe", "pipe"],

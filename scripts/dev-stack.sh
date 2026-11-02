@@ -135,6 +135,16 @@ export SPEC_HTML_DIR="/app/${prototypes#"$project_root"/}"
 "${COMPOSE[@]}" up -d --no-build app-preview
 wait_for "$app_url/" "preview app" 30
 
+# Booted with a prototype folder that has since been deleted (the volume is read-only, so the
+# container keeps the old mount): recreate it so the preview serves the folder chosen above.
+inside="/app/${prototypes#"$project_root"/}"
+if ! podman exec web-app-rust_app-preview_1 ls "$inside"/*.html >/dev/null 2>&1; then
+  echo "preview app cannot see $inside; recreating it"
+  podman rm -f web-app-rust_app-preview_1 >/dev/null
+  "${COMPOSE[@]}" up -d --no-build app-preview
+  wait_for "$app_url/" "preview app" 30
+fi
+
 show_stack
 echo "review app:  $app_url"
 echo "pocketbase:  $pb_url/_/"
