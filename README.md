@@ -12,7 +12,7 @@ changelog, `SPEC/WORKFLOW.md` the enforceable development workflow.
 ## Requirements
 
 - Rust with `clippy` and `rustfmt` (`rustup component add clippy rustfmt`)
-- Podman + `podman-compose` (see `rust_htmx_pocketbase_template_blueprint.md` section 2 for
+- Podman + `podman-compose` (see `SPEC/setup/rust-htmx-pocketbase-blueprint.md` section 2 for
   platform install notes)
 - Node.js (the Playwright browser checks)
 
@@ -93,8 +93,10 @@ A failing check blocks `validated` on a comment and `done` on a ticket (`SPEC/WO
 
 ## Where things live
 
-- `INIT.md` - the original request that started the template (historical, unedited); this README
-  and `CONTEXT.md` are the current description, `INIT.md` is kept for provenance
+- `SPEC/setup/rust-htmx-pocketbase-blueprint.md` - stack, compose and initial code sketch of the setup phase (historical;
+  only section 2, platform install notes, is still consulted)
+- `SPEC/setup/INIT.md` - the original request that started the template (historical, unedited);
+  together with the blueprint these are the setup phase's artefacts stored in `SPEC/setup/`
 - `crates/server` - Axum app and Maud views; `crates/shared` - shared data types
 - `SPEC/html/` - prototypes (the single visual source); `SPEC/assets/` - images, served at `/assets`
 - `SPEC/DESIGN.md`, `SPEC/WORKFLOW.md`, `SPEC/plans/`, `SPEC/tickets/`, `SPEC/archive/`;

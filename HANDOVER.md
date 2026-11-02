@@ -9,8 +9,8 @@ Sections 1-4 below are the validation run's record. Since then the handover work
 
 - **README and licence.** `README.md` is the human entry point and the single home for install,
   configuration, run and test commands; `LICENSE` is MIT. Section 4 keeps only what was last run.
-- **No second intro.** `INIT.md` at the root is the original request, kept unedited for provenance;
-  the README and `CONTEXT.md` say so. Current description: README, `CONTEXT.md`, this file.
+- **No second intro.** The original request (`SPEC/setup/INIT.md`) and the stack blueprint
+  (`SPEC/setup/rust-htmx-pocketbase-blueprint.md`) are archived unedited in `SPEC/setup/`; the README and `CONTEXT.md` say so. Current description: README, `CONTEXT.md`, this file.
 - **Docs point at the README.** `SPEC/WORKFLOW.md`, `e2e/README.md` and `AGENTS.md` no longer repeat
   commands; they describe behaviour and link to the README.
 - **Checklist state.** `docs` (README/setup) is recorded `pass` in `.gg-checklist.json`, as is

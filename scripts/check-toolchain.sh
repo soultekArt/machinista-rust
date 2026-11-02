@@ -32,7 +32,7 @@ else
   if [[ "$(uname -s)" == "Darwin" ]]; then
     actions+=("brew install podman podman-compose, then: podman machine init && podman machine start")
   else
-    actions+=("install podman and podman-compose (see rust_htmx_pocketbase_template_blueprint.md)")
+    actions+=("install podman and podman-compose (see SPEC/setup/rust-htmx-pocketbase-blueprint.md)")
   fi
 fi
 

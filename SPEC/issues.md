@@ -24,7 +24,11 @@ Reviewed 2026-11-02, after the template/demo split.
   Now `README.md` is the single home for them and `LICENSE` (MIT) exists; `HANDOVER.md`,
   `SPEC/WORKFLOW.md` and `e2e/README.md` point to the README.
 - `INIT.md` (original request): it duplicated the purpose text of `README.md`/`CONTEXT.md`. Decision:
-  kept at the root unedited, flagged as historical in the README "Where things live" and `CONTEXT.md`.
+  kept unedited, flagged as historical in the README "Where things live" and `CONTEXT.md`.
+- Setup-phase documents (`INIT.md`, the stack blueprint): both root files were artefacts of the
+  project's setup, not live specs, so they now live in `SPEC/setup/` unedited (blueprint renamed
+  `rust-htmx-pocketbase-blueprint.md`). Every reference - README, `CONTEXT.md`, `HANDOVER.md`,
+  `scripts/check-toolchain.sh` - points at the new paths.
 - Prototype directory: one home, `SPEC/html`; `SPEC_HTML_DIR` may list several folders with `:` and
   the first one holding the view wins. Pinned by
   `routes::tests::prototypes_default_to_the_projects_own_home_not_the_demo` and
