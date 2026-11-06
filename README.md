@@ -2,8 +2,8 @@
 
 An agent-driven template for building web apps: a design (jpeg, Canva, PSD) becomes an HTML
 prototype in `SPEC/html/`, a human reviews it live, then it is implemented in Rust (Axum + Maud)
-with HTMX on the client and PocketBase for persistence. The app ships as a container and can be
-installed as a PWA.
+with HTMX on the client and PocketBase for persistence. The app ships as a container and installs
+as a PWA (manifest, icons and a service worker that caches only static files).
 
 This file is the entry point for a human: setup, configuration and checks. The project is
 documented for agents first: `AGENTS.md` holds the rules, `CONTEXT.md` the project context and
@@ -79,7 +79,8 @@ cargo test -p server                      # production feature set
 cargo test -p server --features preview   # preview/review shell
 npm run lint                              # JS syntax + shellcheck/shfmt (needs both on PATH)
 ./scripts/check-skills.sh                 # skills, mirrors, AGENTS.md index, SPEC numbering
-./scripts/commit-gate.sh                  # all of the above except npm run check, in one command
+./scripts/commit-gate.sh                  # all of the above plus cargo audit, except npm run check
+cargo audit                               # RustSec advisories for Cargo.lock (cargo install cargo-audit)
 ./scripts/commit-gate.sh --full           # also npm run check (needs the stack on :3001)
 ```
 

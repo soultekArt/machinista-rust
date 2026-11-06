@@ -2,6 +2,7 @@
 # Pre-commit gate: the checks `review-change` lists, in one command. Run from the repo root.
 #   ./scripts/commit-gate.sh          # fmt, clippy, both test sets, toolchain, lint
 #   ./scripts/commit-gate.sh --full   # also `npm run check`, which needs the stack on :3001
+# cargo audit needs python3 to read its JSON; without either, the audit leg is skipped.
 # Exit 0: everything the gate covers passed. Exit 1: a check failed (its output is above).
 set -euo pipefail
 
@@ -28,6 +29,26 @@ run "cargo test (prod)" cargo test -p server
 run "cargo test (preview)" cargo test -p server --features preview
 run "toolchain + skills" ./scripts/check-toolchain.sh
 run "npm run lint" npm run lint
+
+# Dependency audit: fails on a vulnerable locked crate; unmaintained warnings are printed but do
+# not block (proc-macro-error arrives through maud's build macros today). `cargo audit` exits 1 for
+# warnings too, so the decision reads the `--json` vulnerability list, not the exit code.
+if cargo audit --version >/dev/null 2>&1; then
+  cargo audit || true
+  audit_json=$(cargo audit --json 2>/dev/null || true)
+  audit_vulns=$(printf '%s' "$audit_json" | python3 -c '
+import json, sys
+print(len(json.load(sys.stdin).get("vulnerabilities", {}).get("list", [])))
+' 2>/dev/null || echo error)
+  if [[ $audit_vulns == 0 ]]; then
+    echo "== cargo audit: no vulnerabilities (warnings above do not block)"
+  else
+    echo "commit gate: cargo audit found $audit_vulns vulnerable crate(s)" >&2
+    exit 1
+  fi
+else
+  echo "== cargo audit (skipped: cargo install cargo-audit --locked)" >&2
+fi
 
 # The browser checks need the running stack; without it they start their own server.
 if [[ $full == --full ]]; then

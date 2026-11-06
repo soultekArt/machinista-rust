@@ -24,6 +24,17 @@ else
   actions+=("install rustup (https://rustup.rs), then: rustup component add clippy rustfmt")
 fi
 
+# Dependency audit: `cargo audit` against the committed Cargo.lock. Advisory, like the shell lint:
+# a missing tool is reported as a skip, a finding is reported and does not fail the gate.
+if have cargo-audit; then
+  echo "ok   cargo-audit $(cargo audit --version | awk '{print $2}')"
+elif cargo audit --version >/dev/null 2>&1; then
+  echo "ok   cargo-audit $(cargo audit --version | awk '{print $2}')"
+else
+  echo "skip cargo-audit (not installed)" >&2
+  echo "     install: cargo install cargo-audit --locked" >&2
+fi
+
 # Containers: the review stack runs on podman.
 if have podman && have podman-compose; then
   echo "ok   podman + podman-compose"
