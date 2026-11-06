@@ -1,10 +1,8 @@
 use axum::{extract::Request, response::IntoResponse};
 use maud::html;
-use shared::{coming_soon_films, latest_films, PagePath};
+use shared::PagePath;
 
 use crate::routes::render;
-use crate::views::film_card::{coming_soon_card, released_card};
-use crate::views::section_heading::section_heading;
 
 const PAGE_TITLE: &str = "Documentary Filmmaker";
 
@@ -22,7 +20,7 @@ pub fn page() -> maud::Markup {
 }
 
 fn content() -> maud::Markup {
-    html! { (hero()) (latest_films_section()) (coming_soon_section()) }
+    html! { (hero()) }
 }
 
 fn hero() -> maud::Markup {
@@ -31,33 +29,7 @@ fn hero() -> maud::Markup {
             img src="/assets/hero-dust-road.png" alt="Dusty road at dusk with long shadows across the asphalt" class="w-full h-64 md:h-[420px] object-cover opacity-90" width="160" height="90";
             div class="absolute inset-0 flex flex-col justify-center gap-2 px-6 md:px-10 bg-gradient-to-r from-brut-canvas/70 to-transparent" {
                 h1 id="hero-name" class="text-4xl md:text-5xl font-extrabold tracking-tight" { (shared::PRODUCT_NAME) }
-                p class="font-mono text-xs md:text-sm uppercase tracking-widest text-brut-muted" { (shared::PRODUCT_TAGLINE) }
-            }
-        }
-    }
-}
-
-fn latest_films_section() -> maud::Markup {
-    html! {
-        section id="latest-films" data-proto="home.latest-films" aria-labelledby="latest-films-heading" class="py-16 md:py-24" {
-            (section_heading("Six films / field work", "Latest Films", "latest-films-heading"))
-            ul class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 list-none p-0 m-0" {
-                @for film in latest_films() {
-                    (released_card(&film.title, &film.poster, &film.alt))
-                }
-            }
-        }
-    }
-}
-
-fn coming_soon_section() -> maud::Markup {
-    html! {
-        section id="coming-soon" data-proto="home.coming-soon" aria-labelledby="coming-soon-heading" class="py-16 md:py-24 border-t border-brut-border" {
-            (section_heading("In production / 2026", "Coming Soon", "coming-soon-heading"))
-            ul class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 list-none p-0 m-0" {
-                @for film in coming_soon_films() {
-                    (coming_soon_card(&film.title, &film.poster, &film.alt, film.status.label()))
-                }
+                p id="hero-tagline" class="font-mono text-xs md:text-sm uppercase tracking-widest text-brut-muted" { (shared::PRODUCT_TAGLINE) }
             }
         }
     }
@@ -66,7 +38,7 @@ fn coming_soon_section() -> maud::Markup {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::routes::{about, dashboard};
+    use crate::routes::about;
 
     fn full_page() -> String {
         page().into_string()
@@ -81,8 +53,6 @@ mod tests {
             "main-content",
             "site-footer",
             "home-hero",
-            "latest-films",
-            "coming-soon",
             "follow-me",
             "subscribe-form",
         ] {
@@ -96,10 +66,8 @@ mod tests {
         let page = full_page();
         assert_eq!(shared::AUTHOR_NAME, "Robert Banziziki");
         assert!(page.contains("Robert Banziziki"));
-        assert!(
-            !page.contains("Julián Martínez"),
-            "the old name must be gone"
-        );
+        // The name is rendered from the constant, not written into the view.
+        assert!(!include_str!("home.rs").contains("Robert Banziziki\">"));
     }
 
     /// 0026: identity lives in `shared` only - the footer renders it, and no old identity survives.
@@ -109,40 +77,32 @@ mod tests {
         assert!(page.contains(&format!("mailto:{}", shared::CONTACT_EMAIL)));
         assert!(page.contains(&format!("tel:{}", shared::CONTACT_PHONE_HREF)));
         assert!(page.contains(shared::CONTACT_PHONE_DISPLAY));
-        // The phone itself is unchanged fact; what must be gone is the demo's identity around it.
-        for old in [
-            "info@julianmartinez.film",
-            "julianmartinez.films",
-            "jmartinezfilms",
-            "Julián Martínez",
-        ] {
-            assert!(!page.contains(old), "old identity left in the page: {old}");
-        }
         // The values come from exactly one place: `shared`.
         let source = include_str!("../views/layout.rs");
         assert!(source.contains("CONTACT_EMAIL") && source.contains("CONTACT_PHONE_DISPLAY"));
         assert!(!source.contains("@") || !source.contains("mailto:info@"));
     }
 
-    /// 0028: every released poster shows its caption on hover and on focus.
+    /// 0025: the film catalogue is gone; the starting example is the hero plus the layout.
     #[test]
-    fn released_posters_carry_a_caption_for_hover_and_focus() {
+    fn the_demo_film_sections_are_gone() {
         let page = full_page();
-        assert!(page.contains("data-proto=\"home.film-caption\""));
-        assert!(page.contains("group-focus-within:opacity-100"));
-        let cards = page.matches("data-proto=\"home.film-card\"").count();
-        let captions = page.matches("data-proto=\"home.film-caption\"").count();
-        assert!(
-            captions > 0 && captions <= cards,
-            "{captions} captions for {cards} cards"
-        );
+        for gone in [
+            "home.film-card",
+            "home.film-caption",
+            "home.latest-films",
+            "home.coming-soon",
+            "latest-films",
+            "coming-soon",
+        ] {
+            assert!(!page.contains(gone), "{gone} is demo content");
+        }
+        assert!(page.contains("id=\"home-hero\""));
     }
 
     #[test]
     fn data_proto_markers_count() {
         let page = full_page();
-        let cards = page.matches("data-proto=\"home.film-card\"").count();
-        assert_eq!(cards, 9, "6 latest + 3 coming soon");
         for marker in [
             "layout.header",
             "layout.nav",
@@ -152,8 +112,6 @@ mod tests {
             "footer.follow-me-newsletter",
             "footer.subscribe",
             "home.hero",
-            "home.latest-films",
-            "home.coming-soon",
         ] {
             assert_eq!(
                 page.matches(&format!("data-proto=\"{marker}\"")).count(),
@@ -182,7 +140,6 @@ mod tests {
         let layouts = [
             (shared::PagePath::Home, PROTOTYPE_NAME),
             (shared::PagePath::About, about::PROTOTYPE_NAME),
-            (dashboard::PATH, dashboard::PROTOTYPE_NAME),
         ];
         for (path, view) in layouts {
             // cargo test runs in the crate dir; prototypes are cwd-relative like `/assets`.
@@ -210,7 +167,6 @@ mod tests {
         };
         assert!(frame("/").contains("src=\"/?__preview_frame=1\""));
         assert!(frame("/about").contains("src=\"/about?__preview_frame=1\""));
-        assert!(frame("/dashboard").contains("src=\"/dashboard?__preview_frame=1\""));
         assert!(frame("/nowhere").contains("src=\"/?__preview_frame=1\""));
     }
 
@@ -219,20 +175,16 @@ mod tests {
     #[test]
     fn a_view_without_a_prototype_offers_no_toggle() {
         let shell =
-            crate::routes::preview::shell_markup("dashboard", "/dashboard", false).into_string();
+            crate::routes::preview::shell_markup("unwritten", "/unwritten", false).into_string();
         assert!(!shell.contains("data-preview-action=\"prototype\""));
         assert!(shell.contains("data-preview-action=\"inspect\""));
-        assert!(shell.contains("data-view=\"dashboard\""));
+        assert!(shell.contains("data-view=\"unwritten\""));
     }
 
     /// Both pages that share the footer render `#subscribe-form` once, ids unique.
     #[test]
     fn no_page_renders_a_duplicate_id() {
-        let pages = [
-            page().into_string(),
-            about::page().into_string(),
-            dashboard::page().into_string(),
-        ];
+        let pages = [page().into_string(), about::page().into_string()];
         for page in pages {
             assert_eq!(
                 page.matches("id=\"subscribe-form\"").count(),

@@ -1,6 +1,6 @@
 # Plan 0019 - Conclude the template
 
-Status: in progress
+Status: in progress (0021 and 0025 in progress, 2026-11-06)
 Date: 2026-11-02
 Source: `INIT.md`, `HANDOVER.md`, review of the state at commit `e3fe698`
 
@@ -93,3 +93,28 @@ wrapper's chrome; the reviewed page renders in one frame the wrapper owns.
 ## Out of scope
 
 Native app bundles (INIT.md: future step), CMS/admin UI, multi-tenant deploy, GitHub integration.
+
+## Decisions for 0021 and 0025 (2026-11-06)
+
+0021 (PWA) and 0025 (demo content) touch the same files (page head, `views/`, `shared`), so 0021
+lands first and 0025 builds on it.
+
+- **000s are the people, the 00s are the demo.** Every identity value already belongs to the repo's
+  owner (0026): `AUTHOR_NAME`, the contact e-mail/phone and the social handles stay. The demo
+  content is the *film catalogue*: `latest_films`, `coming_soon_films`, `FilmSummary`,
+  `FilmStatus`, `film_card`, `section_heading`, the film copy in the hero, and the prose that
+  still calls the project "Julián Martínez" (DESIGN.md sections 1, 3, 4, 7; mockup link).
+- **The final starting example is the home hero + subscribe form.** They are the two things a new
+  project always needs (an identity block, and the worked HTMX → PocketBase write of ticket 0024),
+  they own the two prototype ids the browser checks measure (`#home-hero`, `#hero-name`), and 0028
+  is filed against the film grid: that work stays in git history and `SPEC/archive/`.
+- **Dashboard: deleted, not emptied.** It exists only to say "Connected"; a new project gets the
+  honest empty case by not having a page it has not written yet.
+- **The mockup goes.** `SPEC/mockups/julian-martinez.jpeg` is the demo's design input; 0025's
+  acceptance test forbids the name, and `init-app` supplies the next project's mockup.
+- **0021 is tested in unit tests, not from a browser.** Chromium's installability probe is only
+  observable through CDP, and the offline proof needs the externally hosted CDN (fonts, Tailwind,
+  HTMX) which a test cannot own; the ticket's `e2e` line is replaced by unit tests that assert the
+  same facts (manifest served as `application/manifest+json` in both feature sets, head links,
+  registration present in prod and absent in preview). Why `@tailwindcss/browser` is not
+  precached is a comment on the cache list, not a test.

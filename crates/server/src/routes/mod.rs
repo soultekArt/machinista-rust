@@ -1,6 +1,6 @@
 pub mod about;
-pub mod dashboard;
 pub mod home;
+pub mod pwa;
 
 use axum::{
     extract::Request,
@@ -42,14 +42,11 @@ pub fn build() -> Router {
 
 #[cfg(feature = "preview")]
 pub fn build(spec_html_dir: &str) -> Router {
-    use axum::middleware::from_fn;
     let config = preview::PreviewConfig {
         html_dirs: spec_html_dir.split(':').map(Into::into).collect(),
         ..preview::PreviewConfig::from_env()
     };
-    base()
-        .merge(preview::router(config))
-        .layer(from_fn(mark_preview))
+    base().merge(preview::router(config))
 }
 
 /// Prod: the pages are the whole response, nothing wraps them.
@@ -58,8 +55,8 @@ fn base() -> Router {
     Router::new()
         .route("/", get(home::home_handler))
         .route("/about", get(about::about_handler))
-        .route("/dashboard", get(dashboard::dashboard_handler))
         .route("/__health", get(crate::health))
+        .route("/sw.js", get(service_worker))
         .nest_service("/assets", ServeDir::new("SPEC/assets"))
         .layer(TraceLayer::new_for_http())
 }
@@ -94,42 +91,32 @@ fn base() -> Router {
         preview::wrap_page(&uri, about::PROTOTYPE_NAME, inner).await
     }
 
-    async fn dashboard(req: Request) -> axum::response::Response {
-        if is_frame(&req) {
-            return frame_page(dashboard::dashboard_handler(req).await.into_response()).await;
-        }
-        let uri = req.uri().clone();
-        let inner = dashboard::dashboard_handler(req).await.into_response();
-        preview::wrap_page(&uri, dashboard::PROTOTYPE_NAME, inner).await
-    }
-
     Router::new()
         // The shell wraps each page, so the bar lives here and never inside the page document.
         .route("/", get(home))
         .route("/about", get(about))
-        .route("/dashboard", get(dashboard))
         .route("/__health", get(crate::health))
+        .route("/sw.js", get(service_worker))
         .nest_service("/assets", ServeDir::new("SPEC/assets"))
         .layer(TraceLayer::new_for_http())
 }
 
-#[cfg(feature = "preview")]
-async fn mark_preview(
-    mut req: axum::extract::Request,
-    next: axum::middleware::Next,
-) -> axum::response::Response {
-    req.extensions_mut().insert(preview::PreviewRequest);
-    next.run(req).await
-}
-
-/// The app document an iframe loads: the requested page when the app has it, else `/`. Unknown
-/// paths fall back to `/`; the shell then shows the app's own 404 inside the frame.
-#[cfg(feature = "preview")]
-pub fn frame_path(uri: &axum::http::Uri) -> String {
-    match uri.path() {
-        "/" | "/about" | "/dashboard" => uri.path().to_string(),
-        _ => "/".to_string(),
-    }
+/// The service worker: served from either binary, but only a page without review tooling registers
+/// it. `no-cache` so a new release's worker is fetched on the next visit, not a year later.
+async fn service_worker() -> axum::response::Response {
+    (
+        [
+            (header::CONTENT_TYPE, "text/javascript; charset=utf-8"),
+            (header::CACHE_CONTROL, "no-cache"),
+            // Without it a worker at the site root could not claim scopes below `/` it was given.
+            (
+                header::HeaderName::from_static("service-worker-allowed"),
+                "/",
+            ),
+        ],
+        pwa::service_worker(),
+    )
+        .into_response()
 }
 
 /// The shell's frame asks for the page without the shell: `?__preview_frame=1`.

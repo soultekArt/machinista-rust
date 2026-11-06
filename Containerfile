@@ -5,9 +5,9 @@ FROM docker.io/library/rust:1.99-alpine as builder
 
 ARG PREVIEW=false
 
-# musl-dev: libc headers for the musl target
-# pkgconfig + openssl-dev: required by reqwest's default TLS backend
-RUN apk add --no-cache musl-dev pkgconfig openssl-dev
+# musl-dev: libc headers for the musl target. No openssl: reqwest uses rustls (see Cargo.toml),
+# and the current alpine base no longer carries an openssl-dev package under that name.
+RUN apk add --no-cache musl-dev
 
 WORKDIR /app
 COPY . .

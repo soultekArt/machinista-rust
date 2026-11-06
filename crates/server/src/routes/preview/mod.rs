@@ -2,7 +2,6 @@
 
 use axum::{
     extract::Query,
-    extract::Request,
     extract::State,
     http::StatusCode,
     response::{Html, IntoResponse, Response},
@@ -80,7 +79,7 @@ fn is_safe_name(name: &str) -> bool {
 
 /// The raw prototype, with the picker and one shell notice. `?path=` is the page the shell returns
 /// to while the prototype is showing, because the review bar is that page's (its view is the
-/// prototype's name, not its route: the dashboard renders at `/dashboard`).
+/// prototype's name, not its route).
 async fn prototype(
     Query(query): Query<std::collections::HashMap<String, String>>,
     State(cfg): State<PreviewConfig>,
@@ -256,6 +255,17 @@ struct PocketBaseCall {
     body: Option<Value>,
 }
 
+impl PocketBaseCall {
+    /// What a log line names: the query or record path, or "the collection" for a write.
+    fn path_or_collection(&self) -> String {
+        if self.path.is_empty() {
+            format!("/{COLLECTION}")
+        } else {
+            self.path.clone()
+        }
+    }
+}
+
 async fn call(cfg: &PreviewConfig, call: PocketBaseCall) -> Result<Value, Box<Response>> {
     let token = cfg.pocketbase_token.as_deref().ok_or_else(|| {
         (
@@ -265,33 +275,54 @@ async fn call(cfg: &PreviewConfig, call: PocketBaseCall) -> Result<Value, Box<Re
             .into_response()
     })?;
 
+    let method = call.method.clone();
     let mut request = reqwest::Client::new()
         .request(
-            call.method,
+            method,
             format!(
                 "{}/api/collections/{COLLECTION}/records{}",
                 cfg.pocketbase_url, call.path
             ),
         )
         .bearer_auth(token);
-    if let Some(body) = call.body {
+    if let Some(body) = call.body.clone() {
         request = request.json(&body);
     }
     let response = request.send().await;
+    // Every failure below reaches the browser as the same 502, so the reason is logged here.
     let failed = |response: Response| Err(Box::new(response));
     match response {
         Ok(r) if r.status().is_success() => match r.json().await {
             Ok(value) => Ok(value),
-            Err(_) => Err(Box::new(StatusCode::BAD_GATEWAY.into_response())),
+            Err(err) => {
+                tracing::warn!("PocketBase answered with a body that is not JSON: {err}");
+                Err(Box::new(StatusCode::BAD_GATEWAY.into_response()))
+            }
         },
-        Ok(r) => failed(
-            (
-                StatusCode::BAD_GATEWAY,
-                format!("PocketBase returned {}", r.status()),
+        Ok(r) => {
+            let status = r.status();
+            tracing::warn!(
+                "PocketBase returned {} for {} {}",
+                status,
+                call.method,
+                call.path_or_collection()
+            );
+            failed(
+                (
+                    StatusCode::BAD_GATEWAY,
+                    format!("PocketBase returned {status}"),
+                )
+                    .into_response(),
             )
-                .into_response(),
-        ),
-        Err(_) => failed(StatusCode::BAD_GATEWAY.into_response()),
+        }
+        Err(err) => {
+            tracing::warn!(
+                "PocketBase request failed ({} {}): {err}",
+                call.method,
+                call.path_or_collection()
+            );
+            failed(StatusCode::BAD_GATEWAY.into_response())
+        }
     }
 }
 
@@ -387,9 +418,6 @@ async fn inspect_js() -> impl IntoResponse {
     )
 }
 
-/// Bar height: the shell lays the bar over the page and starts the frame right under it, so the
-/// CSS variable and the page's top padding read the same value.
-pub const BAR_HEIGHT: &str = "2.25rem";
 /// Styles of the review shell. The bar and the sidebar are the shell's chrome; the reviewed page is
 /// loaded inside a device frame with no review chrome, so switching content cannot move the wrapper.
 pub const SHELL_CSS: &str = r###"
@@ -603,8 +631,8 @@ pub async fn add_picker(inner: Response) -> Response {
 /// Wraps an app response in the review shell: the page's own document, with the shell's `<style>`
 /// added to its `<head>` and the bar placed before its `<body>`. The page itself keeps no review
 /// chrome, so the same document is what the app frame and the prototype frame show.
-/// The frame's URL is the request's own path (`app_path`), not a per-page argument: two routes can
-/// share a view (`layout.rs` `base_layout` names the home prototype for the dashboard's shape).
+/// The frame's URL is the request's own path (`app_path`), not a per-page argument: a route's view
+/// name and its route are separate facts (a view can be renamed without its URL moving).
 /// Fragments, errors and non-HTML bodies pass through untouched.
 pub async fn wrap_page(uri: &axum::http::Uri, view: &str, inner: Response) -> Response {
     let is_html = inner
@@ -639,12 +667,11 @@ pub async fn wrap_page(uri: &axum::http::Uri, view: &str, inner: Response) -> Re
     response
 }
 
-/// The page a shell wraps: the view's own route when known (the dashboard renders at `/dashboard`
-/// while sharing the home path), else the path the caller resolved.
+/// The page a shell wraps: its own route when the app has one, else the home route (an unknown path
+/// falls back to `/`, the shell then shows the app's own 404 inside the frame).
 pub fn app_path(uri: &axum::http::Uri) -> String {
     match uri.path() {
         "/about" => "/about".to_string(),
-        "/dashboard" => "/dashboard".to_string(),
         _ => "/".to_string(),
     }
 }
@@ -717,14 +744,6 @@ fn inject_shell(page: &str, shell: &str) -> String {
     }
     out
 }
-
-pub fn is_preview_request(req: &Request) -> bool {
-    req.extensions().get::<PreviewRequest>().is_some()
-}
-
-/// Marker inserted by the router when the server runs in preview mode.
-#[derive(Clone, Copy)]
-pub struct PreviewRequest;
 
 pub static INSPECT_JS: &str = include_str!("inspect.js");
 

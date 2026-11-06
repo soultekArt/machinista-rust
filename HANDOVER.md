@@ -56,24 +56,24 @@ npm run check                                        12/12 (three widths) and 26
 
 | Requirement | State | Evidence |
 | --- | --- | --- |
-| Mockup analysed, DESIGN.md reconciled | done | `SPEC/mockups/julian-martinez.jpeg`, DESIGN.md sections 1-2, 7 |
+| Mockup analysed, DESIGN.md reconciled | done | demo mockup (now in git history), `SPEC/demo/DESIGN.md`; template DESIGN.md sections 1-2, 7 |
 | Standalone prototype | done | `SPEC/html/index.html` opens directly in a browser |
 | Prototype served next to the implementation | done | review shell: bar + sidebar + one frame; **Prototype** swaps the frame to `GET /__preview/prototype/index`, the sidebar carries the width presets and the comment picking, and **Inspect** hovers over the frame without resizing it, pressed while open (ticket 0020) |
-| Same assets in prototype and app | done | `npm run check`: `prototype and app load the same assets - 10 images, 10 in prototype` |
+| Same assets in prototype and app | done | `npm run check`: `prototype loads its own images from /assets` |
 | Prototype is the only visual source | done | no HTML copy under `crates/`; assets only in `SPEC/assets/` |
-| `data-proto` ids join prototype ↔ Rust ↔ DESIGN.md | done | 20 markers, `npm run check` `components in the same order` |
-| Rust implementation of the home view | done | `crates/server`, 35 unit + 2 + 3 integration tests with `--features preview` |
+| `data-proto` ids join prototype ↔ Rust ↔ DESIGN.md | done | `npm run check` `components in the same order` |
+| Rust implementation of the home view | done | `crates/server`, unit + integration tests in both feature sets |
 | Review loop (comments → prototype → Rust) | done, used twice | PocketBase `prototype_comments`, tickets demo-0014/0015 |
 | Prod build without review tooling | done, code level | `--features preview` off in prod image; image build not run here |
-| Browser checks | done | `npm run check`: 12/12 (three widths) + 26/26 (preview shell) |
+| Browser checks | done | `npm run check`: 12/12 (three widths) + 27/27 (preview shell) |
+| PWA installed | done (0021) | manifest, icons and service worker in `SPEC/assets/`; prod pages register it, preview never does |
 | Toolchain + skills gates | done | `./scripts/check-toolchain.sh`, `./scripts/check-skills.sh` exit 0 |
 
 ## 3. Adjustments the next agent must make
 
-1. **Delete the demo content.** `crates/shared` still holds the demo's films, copy and nav, and the
-   routes are named after them (`routes/home.rs`, `views/film_card.rs`, `section_heading.rs`).
-   A real project replaces these with its own views; the preview only ever reads files, so no body
-   of the Rust app depends on the demo HTML.
+1. **The demo content is gone** (ticket 0025): no film catalogue, no poster assets, no stub
+   dashboard. Home is the hero plus the subscribe form; a real project replaces these with its own
+   views (prototype first).
 2. **One prototype per view, no duplicate.** When a view is promoted, edit `SPEC/html/<view>.html`
    first; `crates/server/src/views` mirrors it class for class. `e2e/checks.json` lists the measured
    ids and must be updated with them (`npm run check` fails loudly on a missing id).

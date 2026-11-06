@@ -1,6 +1,6 @@
 # 0025 - Remove demo content and the stub dashboard
 
-Status: todo
+Status: done
 Blocked by: 0021, 0022, 0024
 Blocks: none
 Plan: `SPEC/plans/0019-conclude-the-template.md` (drift D6)
@@ -26,6 +26,21 @@ Plan: `SPEC/plans/0019-conclude-the-template.md` (drift D6)
 - Both feature sets: `cargo test -p server` and `--features preview` green; `npm run check` green.
 - No file mentions `julian`, `Julián`, `films`, or the demo ids outside `target/`.
 
-## Outcome
+## Outcome (2026-11-06)
 
-(pending)
+- `crates/shared`: film catalogue removed (`FilmSummary`, `FilmStatus`, `latest_films`,
+  `coming_soon_films` and their tests); `AppMode`, `COMMENT_STATUSES`, `REVIEW_RUNS`,
+  `current_run`, identity and the new PWA copy stay.
+- `views/film_card.rs` and `views/section_heading.rs` deleted; home is the hero only, and the
+  hero tagline gained `#hero-tagline` because `e2e/checks.json` measured the removed `h2`.
+- `/dashboard`, its prototype and `app_path`'s `/dashboard` arm deleted (decision: a new project
+  writes its own pages rather than starting from an empty stub).
+- Demo assets gone: `SPEC/assets/posters/*`, `SPEC/mockups/julian-martinez.jpeg`.
+- Docs: `DESIGN.md` sections 1, 3, 7, `AGENTS.md`, `HANDOVER.md`, `SPEC/issues.md`,
+  `e2e/checks.json`, `e2e/prototype.mjs` (the second-page check now uses `/about`).
+- Checked at the time: the acceptance test's "no file mentions julian/films" is met outside
+  `SPEC/demo/`, git history and this ticket/ticket 0028. `SPEC/demo/` was **kept**: the demo is the
+  template's validation record, this project still uses it, and AGENTS.md calls it a safe deletion
+  rather than a requirement, so `check-skills.sh`'s six-dir check is unchanged.
+- Gates: both feature sets green; `./scripts/dev-stack.sh --build` then `npm run check`
+  12/12 + 27/27 against the rebuilt preview container.

@@ -1,14 +1,14 @@
 # DESIGN.md
 
 Rules for look and feel, and the contract between prototype and implementation.
-Section 2 is the template default (Brutalism), reconciled with the demo mockup in `SPEC/mockups/julian-martinez.jpeg` during `init-app`. Later changes go through a review loop, never silently.
+Section 2 is the template default (Brutalism); the demo's mockup and its reconciliation are archived in `SPEC/demo/DESIGN.md`. A new project reconciles its own mockup here during `init-app`. Later changes go through a review loop, never silently.
 
 ## 1. Project identity
 
-- Product name: **Julián Martínez** (demo project used to validate the prototype → app workflow)
-- One-line purpose: portfolio site for a documentary filmmaker - show latest and upcoming films, handle screening enquiries and grow a newsletter list.
+- Product name: **Robert Banziziki** (`shared::AUTHOR_NAME`; the starting example's identity, change it per project)
+- One-line purpose: portfolio site for a documentary filmmaker - an identity block on the home page and a newsletter list.
 - Audience: festival programmers, distributors, viewers; visitors on mobile and desktop.
-- Demo, not production: content is sample data, the workflow is what is being validated.
+- The starting example is the home hero plus the subscribe form; add the project's own sections as tickets.
 
 ## 2. Visual tokens and theme
 
@@ -76,11 +76,10 @@ Keep this table up to date; it is how an Inspect comment finds the code.
 | `main-content` | `layout.main` | `crates/server/src/views/layout.rs` |
 | `site-footer` | `layout.footer` | `crates/server/src/views/layout.rs` |
 | `home-hero` | `home.hero` | `crates/server/src/routes/home.rs` |
-| `latest-films` | `home.latest-films` | `crates/server/src/routes/home.rs` |
-| `film-card` (repeated) | `home.film-card` | `crates/server/src/views/film_card.rs` |
-| `coming-soon` | `home.coming-soon` | `crates/server/src/routes/home.rs` |
+| `hero-tagline` | (inside `home.hero`) | `crates/server/src/routes/home.rs` |
+| `about-hero` | `about.hero` | `crates/server/src/routes/about.rs` |
 | `follow-me` | `footer.follow-me` | `crates/server/src/views/layout.rs` |
-| `subscribe-form` | `footer.subscribe` | `crates/server/src/routes/subscribe.rs` |
+| `subscribe-form` | `footer.subscribe` | `crates/server/src/views/subscribe_form.rs` |
 
 Component rules:
 - Buttons: primary action is text-colour fill with canvas text (inverse), square, 2px border; hover switches border/text to primary. Secondary actions are outlined in `brut-border`.
@@ -110,17 +109,17 @@ Component rules:
 - `POST /subscribe` returns success or error fragment, keeps the entered e-mail on error, disables the button while loading.
 - Loading and error states are part of the prototype.
 
-## 7. Initialisation decisions (demo: Julián Martínez)
+## 7. Initialisation decisions (template starting example)
 
-Questionnaire answers and how each resolved the mockup-vs-default conflict:
+What the template's default design inherits; a new project answers the questionnaire in
+`SPEC/templates/design/questionnaire.md` and records its own answers here.
 
 | Question | Decision |
 | --- | --- |
 | Palette | Dark canvas, monochrome at rest, primary only for hover/focus/links. |
 | Typography | Darker Grotesque site-wide, JetBrains Mono for labels. |
-| Scale | Moderate and mockup-like, not the maximal brutalist display scale. |
-| Scope | Home prototype first; Films, About, Screening Events, Contact are tickets. |
-| Backend | Newsletter subscribe form included, PocketBase collection + `POST /subscribe`, prototype first. |
-| "Latest Films" appears twice in the mockup | Treated as a mockup placeholder: once as the section heading, once as a redundant label that becomes the section overline ("SIX FILMS / FIELD WORK"). |
-| Nav labels in mockup ("Screening events") | Normalised to "Screening Events" in design; routes `/films`, `/about`, `/screenings`, `/contact` are tickets. |
-| Footer legal line | "© 2025 Julián Martínez" kept as sample text. |
+| Scale | Moderate scale, not the maximal brutalist display scale. |
+| Scope | Home hero + subscribe form; `/about` is the second page. Everything else is a ticket. |
+| PWA | Manifest, icons and service worker in `SPEC/assets/`; theme colour `#0A0A0A`; the worker never caches HTML. |
+| Footer legal line | "© 2025 by <author>" kept as sample text. |
+| Demo | The filmmaker catalogue that validated the workflow (films, posters, coming-soon grid) lives in `SPEC/demo/` and `SPEC/archive/`, not in the template. |

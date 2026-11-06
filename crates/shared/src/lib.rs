@@ -1,12 +1,5 @@
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct UserProfile {
-    pub id: String,
-    pub username: String,
-    pub email: String,
-}
-
 /// Which set of runtime features the server exposes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -96,102 +89,6 @@ pub fn comment_status_label(key: &str) -> &str {
         .unwrap_or(key)
 }
 
-/// A film shown on the home page. `slug` is the film's stable key: it names its poster in
-/// `SPEC/assets/posters/` and stays the same if the title changes.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct FilmSummary {
-    pub slug: String,
-    pub title: String,
-    pub poster: String,
-    pub alt: String,
-    pub status: FilmStatus,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum FilmStatus {
-    Released,
-    InProduction,
-    PostProduction,
-    Premiere,
-}
-
-impl FilmStatus {
-    /// Label shown over coming-soon posters.
-    pub fn label(self) -> &'static str {
-        match self {
-            FilmStatus::Released => "Released",
-            FilmStatus::InProduction => "In production",
-            FilmStatus::PostProduction => "Post-production",
-            FilmStatus::Premiere => "Premiere autumn 2026",
-        }
-    }
-}
-
-pub fn latest_films() -> Vec<FilmSummary> {
-    [
-        (
-            "meet-meat",
-            "Meet Meat",
-            "A cow looking at camera on a pale ground",
-        ),
-        ("pray-for-peace", "Pray for Peace", "Pray for Peace poster"),
-        ("a-star-is-gone", "A Star Is Gone", "A Star Is Gone poster"),
-        ("the-new-wetoo", "The New #wetoo", "The New #wetoo poster"),
-        (
-            "when-in-doubt",
-            "When in Doubt",
-            "An aerial view of abandoned cars",
-        ),
-        (
-            "they-are-watching",
-            "They Are Watching You",
-            "A surveillance camera on a wall",
-        ),
-    ]
-    .into_iter()
-    .map(|(slug, title, alt)| FilmSummary {
-        slug: slug.to_string(),
-        title: title.to_string(),
-        poster: format!("posters/{slug}.png"),
-        alt: alt.to_string(),
-        status: FilmStatus::Released,
-    })
-    .collect()
-}
-
-pub fn coming_soon_films() -> Vec<FilmSummary> {
-    [
-        (
-            "we-are-here",
-            "We Are Here",
-            "A child with open arms under a blue sky",
-            FilmStatus::Premiere,
-        ),
-        (
-            "love-story",
-            "Bilingual Love Story",
-            "Bilingual Love Story poster",
-            FilmStatus::PostProduction,
-        ),
-        (
-            "the-after-life",
-            "The After Life",
-            "An empty football goal in a pale field",
-            FilmStatus::InProduction,
-        ),
-    ]
-    .into_iter()
-    .map(|(slug, title, alt, status)| FilmSummary {
-        slug: slug.to_string(),
-        title: title.to_string(),
-        poster: format!("posters/{slug}.png"),
-        alt: alt.to_string(),
-        status,
-    })
-    .collect()
-}
-
 /// The author's identity, in one place: hero, header, title, copyright and the footer contact all
 /// read these (review ticket 0026). Change the author by editing this block, nothing else.
 pub const AUTHOR_NAME: &str = "Robert Banziziki";
@@ -202,6 +99,12 @@ pub const PRODUCT_TAGLINE: &str = "Documentary Filmmaker";
 pub const CONTACT_EMAIL: &str = "soul.tek.music@gmail.com";
 pub const CONTACT_PHONE_DISPLAY: &str = "+33 6 12 34 56 78";
 pub const CONTACT_PHONE_HREF: &str = "+33612345678";
+
+/// What the web app manifest says about the installed app. Fixed copy, not demo content: rename the
+/// product here and the installed name follows (`SPEC/assets/manifest.webmanifest` is the prototype's
+/// copy and is checked against this by the server tests).
+pub const PWA_DESCRIPTION: &str = "Documentary filmmaker portfolio and newsletter.";
+pub const PWA_SHORT_NAME: &str = "Robert Banziziki";
 
 /// Social profiles: the author's own accounts, not the demo's (review ticket 0026).
 pub const SOCIAL_LINKS: [(&str, &str); 5] = [
@@ -234,29 +137,6 @@ impl PagePath {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn home_collections_match_the_prototype() {
-        let latest: Vec<_> = latest_films().into_iter().map(|f| f.slug).collect();
-        assert_eq!(latest.len(), 6);
-        assert_eq!(latest[2], "a-star-is-gone");
-        let soon: Vec<_> = coming_soon_films().into_iter().map(|f| f.status).collect();
-        assert_eq!(
-            soon,
-            vec![
-                FilmStatus::Premiere,
-                FilmStatus::PostProduction,
-                FilmStatus::InProduction
-            ]
-        );
-    }
-
-    #[test]
-    fn poster_paths_are_relative_to_the_assets_dir() {
-        assert!(latest_films()
-            .iter()
-            .all(|f| f.poster.starts_with("posters/") && f.poster.ends_with(".png")));
-    }
 
     #[test]
     fn app_mode_parses_and_rejects_unknown_values() {
@@ -310,9 +190,13 @@ mod tests {
         assert_eq!(super::PRODUCT_NAME, super::AUTHOR_NAME);
     }
 
+    /// 0025: the demo film catalogue is gone; identity and vocabulary are what remains.
     #[test]
-    fn status_labels_are_sentence_case() {
-        assert_eq!(FilmStatus::Released.label(), "Released");
-        assert_eq!(FilmStatus::PostProduction.label(), "Post-production");
+    fn the_pwa_copy_is_the_products_identity() {
+        assert_eq!(PWA_SHORT_NAME, PRODUCT_NAME);
+        assert_eq!(
+            PWA_DESCRIPTION,
+            "Documentary filmmaker portfolio and newsletter."
+        );
     }
 }

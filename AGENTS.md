@@ -55,14 +55,16 @@ Start a feature with `cat .claude/skills/feature/SKILL.md`; it points at the res
 
 **What it is.** An agent-driven template for shipping web apps: a design becomes an HTML prototype in
 `SPEC/html/`, a human reviews it live, then it is implemented in Rust (Axum + Maud) + HTMX with
-PocketBase for persistence/auth and shipped as a container. The current content (a filmmaker
-portfolio) is demo data to replace.
+PocketBase for persistence/auth and shipped as a container, installable as a PWA. Its starting
+example is the home hero (an identity block) plus the subscribe form; a new project writes its own
+views.
 
-**Parts.** `crates/server` owns routing, Maud views, `/assets` serving and the compile-time `preview`
-feature; `crates/shared` owns data only (nav, films, identity constants, `COMMENT_STATUSES`,
-`REVIEW_RUNS`, `current_run`). Routes: `GET /`, `GET /dashboard`, `/assets/*` in both modes, plus
-`/__preview/*` (prototype, comments, run, inspect.js) only with the `preview` feature.
-`pocketbase/pb_migrations/` is the comment schema; `e2e/` holds the browser checks.
+**Parts.** `crates/server` owns routing, Maud views, `/assets` serving, `/sw.js` (the service worker)
+and the compile-time `preview` feature; `crates/shared` owns data only (nav, identity constants, PWA
+copy, `COMMENT_STATUSES`, `REVIEW_RUNS`, `current_run`). Routes: `GET /`, `GET /about`, `/assets/*`
+and `/sw.js` in both modes, plus `/__preview/*` (prototype, comments, run, inspect.js) only with the
+`preview` feature. `pocketbase/pb_migrations/` is the comment schema; `e2e/` holds the browser
+checks.
 
 ## The review shell (preview mode only)
 
@@ -99,6 +101,9 @@ The bar and the Inspect sidebar are the **shell's** chrome; the page is what a *
   be added to an existing collection (1750000201 rebuilds by copy-and-rename); `sort=created` in a
   filter returns 400. Migrations run on container start; several `down`s are destructive and the
   chain is irreversible - never wipe `pb_data` to "fix" a migration.
+- The service worker caches `/assets/*` and the CDN origins only; documents and `/__preview/*` are
+  never cached. Only a build without `preview` registers it (`layout.rs`), and
+  `crates/server/src/routes/pwa.rs` keeps its precache list equal to `SPEC/assets/sw.js`.
 - `DEFAULT_HIDDEN_STATUSES` must list every status except `open` (and `archived` in all scopes);
   adding to `COMMENT_STATUSES` without it leaks into "This run". Consequence worth knowing:
   `in_progress`, `prototype_ready` and `implemented` are hidden from *every* sidebar scope, so

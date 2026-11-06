@@ -4,14 +4,14 @@
 
 **One visual source.** `SPEC/html/<view>.html` is the prototype; Rust views translate it and are promoted to prod as features validate. There is no intermediate HTML copy and no separate demo view: the preview serves `SPEC/html` raw and the app serves `/assets` from `SPEC/assets`, so prototype and app load the same images.
 
-**Mockups** live in `SPEC/mockups/` (reference only, never served).
+**Mockups** live in `SPEC/mockups/` (reference only, never served); a new project adds its own.
 
 **Template vs demo.** The template home is `SPEC/` (`DESIGN.md`, `WORKFLOW.md`, `NUMBERING.md`, `issues.md`, `html/`, `assets/`, `plans/ tickets/ archive/`, `templates/`). `README.md` is the human entry point (setup, config, checks); the setup phase's artefacts (`INIT.md`, `SPEC/setup/rust-htmx-pocketbase-blueprint.md`) are archived unedited in `SPEC/setup/` for provenance. The validation run's own history stays in `SPEC/demo/` (design, `demo-` prefixed plans/tickets/archive).
 
 **Stack.** Rust (Axum) + Maud for type-safe HTML, HTMX on the client, PocketBase for persistence and auth, Podman/Docker Compose. Configuration lives in `Cargo.toml`, `compose.yaml`, `Containerfile` - those files are the first source of truth for technical detail.
 
 **Where things live.**
-- `crates/server` - axum app as a lib (`src/lib.rs`) plus a thin `src/main.rs`; routes in `src/routes`, Maud views in `src/views`; `/assets` is served from `SPEC/assets`.
+- `crates/server` - axum app as a lib (`src/lib.rs`) plus a thin `src/main.rs`; routes in `src/routes` (the service worker at `/sw.js` and the PWA head live in `routes/pwa.rs`), Maud views in `src/views`; `/assets` is served from `SPEC/assets`.
 - `crates/shared` - types shared between crates.
 - `SPEC/` - template scaffolding: `DESIGN.md`, `WORKFLOW.md`, `NUMBERING.md`, `issues.md`, `templates/`, and the versioned history of your project in `plans/`, `tickets/`, `archive/`, `html/`.
 - `SPEC/html/` + `SPEC/assets/` - prototypes and the images they (and the app) load.
@@ -36,7 +36,7 @@ Backend changes go through the same loop: the prototype is updated first.
 - Prototype element ids (`id="..."`) are the join key between comments, prototype HTML and Rust source.
 - Preview mode is a cargo feature (`preview`); prod builds do not ship review code.
 
-Visual identity is the template's Brutalism design system reconciled with the demo mockup (see `SPEC/DESIGN.md` sections 2 and 7): `brut-*` token classes, dark canvas `#0A0A0A`, primary `#DD614C` only as an interaction signal, square shapes, Darker Grotesque + JetBrains Mono, moderate type scale.
+Visual identity is the template's Brutalism design system (see `SPEC/DESIGN.md` sections 2 and 7; the demo's reconciliation is in `SPEC/demo/DESIGN.md`): `brut-*` token classes, dark canvas `#0A0A0A`, primary `#DD614C` only as an interaction signal, square shapes, Darker Grotesque + JetBrains Mono, moderate type scale.
 
 Numbering: next plan/ticket id = highest 4-digit id + 1 across `SPEC/*` and `SPEC/demo/*` (`SPEC/NUMBERING.md`).
 
@@ -49,6 +49,8 @@ See `SPEC/DESIGN.md` for design rules and `SPEC/WORKFLOW.md` for the enforceable
 
 Newest first. One entry per committed change: date, what changed, which `SPEC/` documents it produced.
 
+- **2026-11-06** - Tickets 0021 and 0025: PWA baseline (manifest, maskable icons, `theme-color` and a versioned service worker in `SPEC/assets/`, served and precached from `routes/pwa.rs`; only a build without `preview` registers it, and documents or `/__preview/*` are never cached) and the demo content removed (film catalogue, poster assets, `film_card`/`section_heading`, the mockup and the stub `/dashboard`); the starting example is the hero + subscribe form, with `/about` as the second page. Docs reconciled: DESIGN.md sections 1, 3 and 7, `AGENTS.md`, `HANDOVER.md`, `SPEC/issues.md`.
+- **2026-11-02** - Dependency audit wired in: `scripts/commit-gate.sh` runs `cargo audit` (blocks on a vulnerable locked crate, prints unmaintained warnings without failing) and `check-toolchain.sh` reports whether cargo-audit is installed; README lists the command.
 - **2026-11-02** - Setup artefacts archived: `INIT.md` and the stack blueprint moved from the root to `SPEC/setup/` (blueprint renamed `rust-htmx-pocketbase-blueprint.md`), unedited, as history; README, `CONTEXT.md`, `HANDOVER.md`, `SPEC/issues.md` and `scripts/check-toolchain.sh` point at the new paths.
 - **2026-11-02** - Check tooling and commit gate: `scripts/commit-gate.sh` runs fmt, clippy, both test sets, the toolchain/skills check and `npm run lint` (`--full` adds `npm run check`); `check-toolchain.sh`'s shell leg now runs the real shellcheck+shfmt and adds `shell` to `missing` when it finds something; `/commit` (`.gg/commands/commit.md`, mirrored in `.claude/commands/`) runs the gate then the `review-change` walk before committing; `frame_notice` escapes `<` so a crafted `?path=` cannot close its script (pinned by `the_frame_notice_cannot_close_its_script`).
 - **2026-11-02** - Shared-vocabulary follow-up: the dashboard has its own prototype (`SPEC/html/dashboard.html`), so every route names a real one; the shell opens the frame on the page's own route (`app_path`), offers Prototype only when the file exists, and returns to that route after a prototype (`?path=`, reported by a notice the prototype viewer appends); `inspect.js` is served with a content hash so a rebuilt shell is never a cached one; the footer rendered `#subscribe-form` twice (layout wrapper + `subscribe_form::markup`), fixed and pinned by `no_page_renders_a_duplicate_id`.

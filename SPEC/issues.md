@@ -2,9 +2,9 @@
 
 Reviewed 2026-11-02, after the template/demo split.
 
-1. **Demo content is still the app's content.** `Containerfile` copies `SPEC/assets` and the router
-   serves `/assets` from it, which is now the prototype's asset home; the home view still renders the
-   demo's films from `crates/shared`. Replacing that content is a per-project change.
+1. **The starting example is a slice, not a site.** Home is the hero plus the subscribe form and
+   `/about` is the second page (ticket 0025). A new project writes its own views, starting from
+   `SPEC/DESIGN.md` and its mockup; there is no demo catalogue left to delete.
 2. **Auth token expiry.** `POCKETBASE_ADMIN_TOKEN` is captured when the preview container starts and
    expires on its own; run `./scripts/dev-stack.sh` again to refresh it.
 3. **Re-measured elements.** When a project changes a measured id, edit `e2e/checks.json`; the
@@ -15,7 +15,8 @@ Reviewed 2026-11-02, after the template/demo split.
 - Prototype served as a standalone page: `GET /__preview/prototype/<view>` returns the raw
   `SPEC/html/<view>.html` (relative `/assets/...` references work because the app serves them), and
   the preview bar's **Prototype** button toggles the view to it (pressed while showing).
-- Mockup: `SPEC/mockups/julian-martinez.jpeg` (was lost with the demo assets).
+- Mockup: a new project puts its own design in `SPEC/mockups/`; 0025 removed the demo's, which stays
+  in git history and in `SPEC/demo/DESIGN.md`.
 
 ## Resolved 2026-11-02
 

@@ -18,8 +18,9 @@ maud = { version = "0.26", features = ["axum"] }
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 serde = { version = "1.0", features = ["derive"] }
 tower-http = { version = "0.5", features = ["trace", "fs"] }
-tracing = "0.1"
-tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+# `log`: TraceLayer logs through `log`, tracing only sees it with this bridge.
+tracing = { version = "0.1", features = ["log"] }
+tracing-subscriber = { version = "0.3", features = ["env-filter", "tracing-log"] }
 shared = { path = "../shared" }
 serde_json = "1.0"
 

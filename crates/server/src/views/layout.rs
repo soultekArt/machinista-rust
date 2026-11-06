@@ -35,12 +35,18 @@ pub fn base_layout_in(title: &str, page: PagePath, _view: Option<&str>, content:
             head {
                 meta charset="UTF-8";
                 meta name="viewport" content="width=device-width, initial-scale=1.0";
+                // 0021: manifest, theme colour and icons, identical in the prototype and here.
+                (crate::routes::pwa::head_links())
                 title { (shared::PRODUCT_NAME) " | " (title) }
                 link rel="preconnect" href="https://fonts.googleapis.com";
                 link rel="preconnect" href="https://fonts.gstatic.com" crossorigin;
                 link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Darker+Grotesque:wght@500;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap";
                 script src="https://unpkg.com/htmx.org@2.0.4" {}
                 script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4" {}
+                // Prod only: a cached page could resurrect the review shell.
+                @if cfg!(not(feature = "preview")) {
+                    (crate::routes::pwa::registration())
+                }
                 // @import makes tailwindcss-browser fetch the package to polyfill preflight, so it 404s;
                 // preflight comes from Tailwind's own preflight; @import would 404 on the CDN build.
                 style type="text/tailwindcss" {
@@ -159,6 +165,40 @@ mod prod_tests {
         let (status, body) = crate::routes::tests::get("/").await;
         assert_eq!(status, axum::http::StatusCode::OK);
         assert!(!body.contains("preview-bar"));
+    }
+}
+
+#[cfg(test)]
+mod pwa_tests {
+    use shared::PagePath;
+
+    fn page() -> String {
+        super::base_layout_in(
+            "Home",
+            PagePath::Home,
+            Some("index"),
+            maud::Markup::default(),
+        )
+        .into_string()
+    }
+
+    #[test]
+    fn every_page_declares_the_manifest_and_the_theme_colour() {
+        let page = page();
+        assert!(page.contains("rel=\"manifest\" href=\"/assets/manifest.webmanifest\""));
+        assert!(page.contains("name=\"theme-color\" content=\"#0A0A0A\""));
+        assert!(page.contains("rel=\"apple-touch-icon\" href=\"/assets/icons/icon-192.png\""));
+    }
+
+    /// 0021: the review shell must never be served from a cache, so preview never registers.
+    #[test]
+    fn only_a_prod_build_registers_the_service_worker() {
+        let page = page();
+        if cfg!(feature = "preview") {
+            assert!(!page.contains("serviceWorker.register"));
+        } else {
+            assert!(page.contains("serviceWorker.register('/sw.js')"));
+        }
     }
 }
 

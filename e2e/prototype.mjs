@@ -149,9 +149,11 @@ try {
   );
   await page.screenshot({ path: shot("prototype-view"), fullPage: false });
 
+  // The route, not the whole URL: this run may serve the prototype list from another home
+  // (`SPEC_HTML_DIR`), so `PROTO_PATH` (derived from checks.json) is not necessarily the frame's.
   record(
     "frame loads the raw prototype route",
-    protoBody.url().includes(PROTO_PATH),
+    protoBody.url().includes("/__preview/prototype/"),
     protoBody.url(),
   );
   const appOrder = await appFrame.evaluate(ORDER_JS);
@@ -305,11 +307,11 @@ try {
   );
 
   // 6c. The cross-path case at the layer that owns it: the server's referer guard. The frame loads
-  // `/dashboard` while the request goes to `/`, so the referer and the request differ.
+  // The referer's path differs from the request's, whichever page the frame shows.
   // The shell's link interceptor normally re-adds the flag, so this run disables it (inspect.js
   // aborted) - otherwise the server guard is never exercised and a regression there goes unseen.
   const crossPath = [];
-  for (const [label, target] of [["app", "/"], ["app", "/dashboard"]]) {
+  for (const [label, target] of [["same path", "/"], ["cross path", "/"]]) {
     const probe = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     // Reach the frame's URL by hand so the shell (and its interceptors) never runs: the server alone
     // decides what a frame request answers, which is the guard this record pins.
@@ -317,7 +319,7 @@ try {
     const direct = await probe.request.get(`${APP_URL}`, {
       headers: {
         // A frame on another path linking here: the referer's path differs from the request's.
-        referer: target === "/" ? `${APP_URL}/dashboard?__preview_frame=1` : `${APP_URL}/?__preview_frame=1`,
+        referer: label === "same path" ? `${APP_URL}/?__preview_frame=1` : `${APP_URL}/about?__preview_frame=1`,
       },
     });
     const directBody = await direct.text();
@@ -482,36 +484,39 @@ try {
   await page.locator('#preview-inspect [data-screen="desktop"]').click();
   await click("inspect");
 
-  // 7b. A page other than home: the shell must keep it. `/dashboard` has its own prototype and
-  //     opens the frame on its own route, so Prototype comes back to the dashboard, not to `/`.
-  const dashboard = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-  const dashFrame = async (pattern) => {
+  // 7b. A page other than home: the shell must keep it. `/about` has its own prototype and opens
+  //     the frame on its own route, so Prototype comes back to `/about`, not to `/`.
+  const other = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const otherFrame = async (pattern) => {
     for (let i = 0; i < 100; i += 1) {
-      const found = dashboard.frames().find((f) => pattern.test(f.url()));
+      const found = other.frames().find((f) => pattern.test(f.url()));
       if (found) {
         await found.locator("body").waitFor({ timeout: 5000 }).catch(() => {});
         return found;
       }
-      await dashboard.waitForTimeout(100);
+      await other.waitForTimeout(100);
     }
     throw new Error(`no frame ${pattern}`);
   };
-  await dashboard.goto(`${APP_URL}/dashboard`, { waitUntil: "networkidle" });
-  const dash = await dashFrame(/\/dashboard\?__preview_frame=1/);
-  const dashHeading = await dash.evaluate(() => document.querySelector("h1")?.textContent);
-  await dashboard.click('[data-preview-action="prototype"]');
-  await dashboard.waitForTimeout(1200);
-  const dashProto = await dashFrame(/\/__preview\/prototype\/dashboard/);
-  const dashProtoHeading = await dashProto.evaluate(() => document.querySelector("h1")?.textContent);
-  await dashboard.click('[data-preview-action="prototype"]');
-  const dashBack = await dashFrame(/\/dashboard\?__preview_frame=1/);
-  const dashBackHeading = await dashBack.evaluate(() => document.querySelector("h1")?.textContent);
+  const heading = (target) => target.evaluate(() => document.querySelector("h1")?.textContent);
+  await other.goto(`${APP_URL}/about`, { waitUntil: "networkidle" });
+  const aboutPage = await otherFrame(/\/about\?__preview_frame=1/);
+  const aboutHeading = await heading(aboutPage);
+  await other.click('[data-preview-action="prototype"]');
+  await other.waitForTimeout(1200);
+  const aboutProto = await otherFrame(/\/__preview\/prototype\/about/);
+  const aboutProtoHeading = await heading(aboutProto);
+  const aboutProtoUrl = aboutProto.url();
+  await other.click('[data-preview-action="prototype"]');
+  const aboutBack = await otherFrame(/\/about\?__preview_frame=1/);
+  const aboutBackHeading = await heading(aboutBack);
   record(
     "a page other than home keeps its prototype and its route",
-    dashHeading === "Dashboard" && dashProtoHeading === "Dashboard" && dashBackHeading === "Dashboard",
-    JSON.stringify({ dashHeading, dashProtoHeading, dashBackHeading }),
+    aboutHeading === "Robert Banziziki" && aboutProtoHeading === "Robert Banziziki" &&
+      aboutBackHeading === "Robert Banziziki" && aboutProtoUrl.includes("path=%2Fabout"),
+    JSON.stringify({ aboutHeading, aboutProtoHeading, aboutBackHeading, aboutProtoUrl }),
   );
-  await dashboard.close();
+  await other.close();
 
   // 7. The bar keeps its height in both displays: it is the shell's, not the frame's.
   record(

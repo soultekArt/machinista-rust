@@ -58,10 +58,10 @@
     }, true);
   });
   // The frame's clean URL (it keeps `?__preview_frame=1`): the app without the shell. It is the
-  // page that was wrapped, not always `/`: the dashboard opens on `/dashboard`.
+  // page that was wrapped, not always `/`: `/about` opens on `/about`.
   const appSrc = frame.getAttribute("src") ?? "/?__preview_frame=1";
   // The page to return to after a prototype: the server names its path on the frame (`data-path`),
-  // because the view name alone does not say which route owns it (the dashboard shares `home`'s path).
+  // because the view name alone does not say which route owns it.
   let pagePath = frame.dataset.path || "/";
   let picked = { id: "", proto: "" };
   // Current run, handled comments out of the way by default.
