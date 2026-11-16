@@ -25,8 +25,8 @@ run() { # label command...
 
 run "cargo fmt --check" cargo fmt --check
 run "cargo clippy" cargo clippy --all-targets --all-features -- -D warnings
-run "cargo test (prod)" cargo test -p server
-run "cargo test (preview)" cargo test -p server --features preview
+run "cargo test (prod)" cargo test -p web --no-default-features --features server
+run "cargo test (preview)" cargo test -p web --all-features
 run "toolchain + skills" ./scripts/check-toolchain.sh
 run "npm run lint" npm run lint
 

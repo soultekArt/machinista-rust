@@ -75,25 +75,31 @@ export async function ensureServer() {
   if (await reachable(APP_URL)) return { stop: null, started: false };
   if (process.env.SKIP_SPAWN) throw new Error(`nothing answers at ${APP_URL} and SKIP_SPAWN is set`);
 
+  // The Dioxus server needs both halves: the wasm bundle (dx) and the compiled stylesheet. Build
+  // them rather than checking against a stale public dir.
+  const css = await run("npm", ["run", "css"]);
+  if (css !== 0) throw new Error("cannot build the stylesheet (npm run css)");
+  // The cargo-installed CLI, not npm's unrelated `dx` package.
+  const client = await run(process.env.DX ?? "dx", ["build", "--web"], join(ROOT, "crates", "web"));
+  if (client !== 0) throw new Error("cannot build the wasm client (dx build --web)");
+
   const url = new URL(APP_URL);
-  const child = spawn(
-    join(ROOT, "target/debug/server"),
-    [],
-    {
-      cwd: ROOT,
-      env: {
-        ...process.env,
-        PORT: url.port || "3000",
-        APP_MODE: "preview",
-        // Prototypes live in SPEC/html.
-        SPEC_HTML_DIR: PROTOTYPE_DIR,
-        POCKETBASE_URL: process.env.POCKETBASE_URL ?? "http://127.0.0.1:8090",
-      },
-      stdio: ["ignore", "pipe", "pipe"],
+  const child = spawn(join(ROOT, "target/debug/web"), [], {
+    cwd: ROOT,
+    env: {
+      ...process.env,
+      PORT: url.port || "3000",
+      APP_MODE: "preview",
+      // Prototypes live in SPEC/html.
+      SPEC_HTML_DIR: PROTOTYPE_DIR,
+      POCKETBASE_URL: process.env.POCKETBASE_URL ?? "http://127.0.0.1:8090",
+      // Where `dx build --web` put the wasm bundle and its index.html.
+      DIOXUS_PUBLIC_PATH: join(ROOT, "target/dx/web/debug/web/public"),
     },
-  );
+    stdio: ["ignore", "pipe", "pipe"],
+  });
   child.on("error", (err) => {
-    throw new Error(`cannot start target/debug/server (${err.message}); run ./scripts/dev-stack.sh`);
+    throw new Error(`cannot start target/debug/web (${err.message}); run ./scripts/dev-stack.sh`);
   });
   child.stderr.on("data", (chunk) => process.stderr.write(chunk));
 
@@ -112,16 +118,21 @@ export function defaultPrototypeDir() {
   return join(ROOT, "SPEC", "html");
 }
 
-function run(cmd, args) {
+function run(cmd, args, cwd = ROOT) {
   return new Promise((resolve) => {
-    const child = spawn(cmd, args, { cwd: ROOT, stdio: "inherit" });
+    const child = spawn(cmd, args, { cwd, stdio: "inherit" });
     child.on("exit", (code) => resolve(code ?? 1));
   });
 }
 
-// Builds the preview binary; returns false instead of falling back to prod.
+// Builds the preview server; returns false instead of falling back to prod. The Dioxus binary also
+// needs its wasm bundle, which `dx build --web` produces.
 export async function buildPreview() {
-  return (await run("cargo", ["build", "-q", "-p", "server", "--features", "preview"])) === 0;
+  const css = await run("npm", ["run", "css"]);
+  if (css !== 0) return false;
+  const client = await run(process.env.DX ?? "dx", ["build", "--web"], join(ROOT, "crates", "web"));
+  if (client !== 0) return false;
+  return (await run("cargo", ["build", "-q", "-p", "web", "--features", "preview"])) === 0;
 }
 
 // Measurements that must match between app and prototype. Returns the values plus the

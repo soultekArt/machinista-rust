@@ -58,16 +58,22 @@ pub fn main() {
 /// The Dioxus app router plus what it does not own: the health probe, the service worker and the
 /// shared asset folder.
 pub fn router() -> axum::Router {
-    // `/assets` belongs to SPEC/assets (ADR 0003). Dioxus registers `/assets` itself when its
-    // bundle carries an `assets/` folder, and Axum panics on the duplicate, so refuse early with
-    // the reason instead: this app uses no `asset!` and the folder should never exist.
+    // `/assets` belongs to SPEC/assets (ADR 0003). Dioxus registers `/assets` itself for a bundle
+    // `assets/` folder, and Axum panics on the duplicate. `dx` always creates it, empty, because
+    // this app uses no `asset!`; drop it when empty, and refuse when something really is in it.
     let public = dioxus_public_path();
-    if public.join("assets").is_dir() {
-        tracing::error!(
-            "{} exists; /assets is SPEC/assets. Remove it (this app uses no asset!).",
-            public.join("assets").display()
-        );
-        std::process::exit(2);
+    let bundled = public.join("assets");
+    if bundled.is_dir() {
+        let empty = std::fs::read_dir(&bundled).is_ok_and(|mut dir| dir.next().is_none());
+        if empty {
+            let _ = std::fs::remove_dir(&bundled);
+        } else {
+            tracing::error!(
+                "{} holds bundle assets; /assets is SPEC/assets. Copy them elsewhere or serve a different path.",
+                bundled.display()
+            );
+            std::process::exit(2);
+        }
     }
 
     let app = dioxus::server::router(App)

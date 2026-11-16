@@ -6,11 +6,11 @@ use dioxus::prelude::*;
 use serde::{Deserialize, Serialize};
 
 /// PocketBase collection the e-mail is written to (`pocketbase/pb_migrations/1750000300_newsletter.js`).
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(any(feature = "server", test))]
 pub const COLLECTION: &str = "newsletter";
 
 /// RFC 5321 caps the path at 64 and the whole address at 254; the field adds no stricter rule.
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(any(feature = "server", test))]
 pub const MAX_EMAIL_LEN: usize = 254;
 
 pub const INVALID_EMAIL: &str = "Enter an email address like name@example.com.";
@@ -65,7 +65,7 @@ impl Outcome {
 }
 
 /// Trimmed address, or the reason it is refused.
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(any(feature = "server", test))]
 pub fn validate(email: &str) -> Result<String, String> {
     let email = email.trim();
     if email.is_empty() || email.len() > MAX_EMAIL_LEN {
@@ -91,7 +91,7 @@ pub fn validate(email: &str) -> Result<String, String> {
 }
 
 /// What PocketBase receives. `consent` is recorded with its timestamp so the opt-in can be shown.
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(any(feature = "server", test))]
 pub fn payload(email: &str) -> serde_json::Value {
     serde_json::json!({
         "email": email,
@@ -101,7 +101,7 @@ pub fn payload(email: &str) -> serde_json::Value {
     })
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(any(feature = "server", test))]
 fn iso8601_now() -> String {
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -110,7 +110,7 @@ fn iso8601_now() -> String {
 }
 
 /// Civil date from Unix seconds (Howard Hinnant's days-to-civil), so no date crate is needed.
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(any(feature = "server", test))]
 fn iso8601(secs: u64) -> String {
     let days = (secs / 86_400) as i64;
     let rem = secs % 86_400;
@@ -132,7 +132,7 @@ fn iso8601(secs: u64) -> String {
 }
 
 /// The write itself, against `base` so a test can point it at a stand-in.
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(feature = "server")]
 pub async fn accept(email: &str, consent: bool, base: &str) -> Outcome {
     let typed = email.to_string();
     let Ok(email) = validate(&typed) else {
@@ -157,7 +157,7 @@ pub async fn accept(email: &str, consent: bool, base: &str) -> Outcome {
 
 /// POST one record. The collection's create rule allows a public create and nothing else, so no
 /// admin token is involved and the browser never sees a credential.
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(feature = "server")]
 async fn post_record(base: &str, email: &str) -> Result<(), u16> {
     let response = reqwest::Client::new()
         .post(format!("{base}/api/collections/{COLLECTION}/records"))
@@ -176,7 +176,7 @@ async fn post_record(base: &str, email: &str) -> Result<(), u16> {
 }
 
 /// The address the write goes to; env, so a deploy sets it once.
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(feature = "server")]
 fn pocketbase_base() -> String {
     std::env::var("POCKETBASE_URL").unwrap_or_else(|_| "http://pocketbase:8090".into())
 }

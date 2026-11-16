@@ -71,33 +71,40 @@ Keep this table up to date; it is how an Inspect comment finds the code.
 
 | Prototype id | `data-proto` | Rust location |
 | --- | --- | --- |
-| `app-header` | `layout.header` | `crates/server/src/views/layout.rs` |
-| `site-nav` | `layout.nav` | `crates/server/src/views/layout.rs` |
-| `main-content` | `layout.main` | `crates/server/src/views/layout.rs` |
-| `site-footer` | `layout.footer` | `crates/server/src/views/layout.rs` |
-| `home-hero` | `home.hero` | `crates/server/src/routes/home.rs` |
-| `hero-tagline` | (inside `home.hero`) | `crates/server/src/routes/home.rs` |
-| `about-hero` | `about.hero` | `crates/server/src/routes/about.rs` |
-| `follow-me` | `footer.follow-me` | `crates/server/src/views/layout.rs` |
-| `subscribe-form` | `footer.subscribe` | `crates/server/src/views/subscribe_form.rs` |
-| `subscribe-success` | `footer.subscribe-success` | `crates/server/src/views/subscribe_form.rs` |
-| `subscribe-error` | `footer.subscribe-error` | `crates/server/src/views/subscribe_form.rs` |
-| `subscribe-unavailable` | `footer.subscribe-unavailable` | `crates/server/src/views/subscribe_form.rs` |
+| `app-header` | `layout.header` | `crates/web/src/layout.rs` |
+| `site-nav` | `layout.nav` | `crates/web/src/layout.rs` |
+| `main-content` | `layout.main` | `crates/web/src/layout.rs` |
+| `site-footer` | `layout.footer` | `crates/web/src/layout.rs` |
+| `home-hero` | `home.hero` | `crates/web/src/pages/home.rs` |
+| `hero-tagline` | (inside `home.hero`) | `crates/web/src/pages/home.rs` |
+| `about-hero` | `about.hero` | `crates/web/src/pages/about.rs` |
+| `follow-me` | `footer.follow-me` | `crates/web/src/layout.rs` |
+| `subscribe-form` | `footer.subscribe` | `crates/web/src/subscribe.rs` |
+| `subscribe-success` | `footer.subscribe-success` | `crates/web/src/subscribe.rs` |
+| `subscribe-error` | `footer.subscribe-error` | `crates/web/src/subscribe.rs` |
+| `subscribe-unavailable` | `footer.subscribe-unavailable` | `crates/web/src/subscribe.rs` |
 
 Component rules:
 - Buttons: primary action is text-colour fill with canvas text (inverse), square, 2px border; hover switches border/text to primary. Secondary actions are outlined in `brut-border`.
 - Inputs: visible label (mono overline), 2px `brut-border`, `brut-surface` fill; focus-visible primary ring; error message in danger linked with `aria-describedby`.
 - Cards/sections: square, no padding inside poster cards - the still fills the tile.
 - Film poster title overlays are part of the still image in the prototype (not re-typeset in HTML) until real assets exist.
-- The subscribe form's three states live under `subscribe-states-heading` in the prototype and swap
-  the whole `#subscribe-form` section on POST; the state ids above are the join keys for comments.
+- The subscribe form's three states share the `#subscribe-form` section id and are distinguished by
+  `data-proto`; the state ids above are the join keys for comments.
+- rust-ui components are copied into `crates/web/src/ui/` (source commit in the file header) and
+  use their own variant sets. Tailwind maps their semantic names (`primary`, `border`, `ring`) onto
+  the `brut-*` tokens, and every radius is zero, so a rust-ui component keeps the template's look.
+  A component's layout may change a rule here; that change is recorded in this file first.
 
 ## 4. Prototype rules
 
 - One file per view: `SPEC/html/index.html` (home). Other routes are tickets.
-- Standalone: fonts, HTMX and Tailwind from CDN (tokens via `@theme`), no build step, opens in a browser as-is.
+- Standalone: fonts from Google, and the stylesheet at `/assets/tailwind.css`, which is the Tailwind
+  v4 build of `crates/web/tailwind.css` (`npm run css`). No htmx, no browser CDN: the prototype and
+  the app load the same compiled file, so a token change lands in both at once.
 - Every commentable element has a stable `id` from section 3. kebab-case, never reused, renamed only with this table.
-- Same classes in prototype and Maud - copy the class string. Token classes (`brut-*`) must also exist in `tailwind.config.js` so both render identically.
+- Same classes in prototype and Dioxus - copy the class string. The `brut-*` tokens live once, in
+  `crates/web/tailwind.css` under `@theme`, and both sides consume that one file.
 - Poster and hero images: local placeholder files in `SPEC/assets/` referenced by relative path; no hotlinks.
 - Content is realistic sample data.
 
@@ -109,10 +116,14 @@ Component rules:
 
 ## 6. Interaction rules
 
-- Navigation uses `hx-boost` with `hx-target="#main-content"`.
-- Every HTMX request returns a fragment; full page only on first load.
-- `POST /subscribe` returns success or error fragment, keeps the entered e-mail on error, disables the button while loading.
+- Navigation is Dioxus routing (client-side links, server-rendered first paint). No htmx, no
+  fragment-versus-full-page branch: every route returns a complete document.
+- The subscribe form calls a Dioxus server function. It keeps the entered e-mail on error, disables
+  the button while pending, and reports one of the three prototype states.
 - Loading and error states are part of the prototype.
+- Rationale for the change (plan 0029): htmx and Maud are replaced by Dioxus 0.7 fullstack so the
+  rust-ui component registry and Tailwind v4 can be used (ADR 0004). The prototype stays the visual
+  source; only the markup technology moved.
 
 ## 7. Initialisation decisions (template starting example)
 

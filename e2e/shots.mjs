@@ -43,7 +43,7 @@ if (problems.length > 0) {
 }
 
 if (!(await buildPreview())) {
-  console.error("FAIL preview build - `cargo build -p server --features preview` failed; the prototype leg cannot run");
+  console.error("FAIL preview build - `cargo build -p web --features preview` failed; the prototype leg cannot run");
   process.exit(1);
 }
 

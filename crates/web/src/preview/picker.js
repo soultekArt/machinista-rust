@@ -37,3 +37,24 @@
     parent.postMessage({ type: 'preview-pick', id, proto: hit.dataset.proto }, location.origin);
   }, true);
 })();
+
+// Keep the frame flag on client-side navigations. The Dioxus router changes the URL without a
+// document load, so a route change would drop `__preview_frame=1`; the shell identifies its frame
+// by that URL, and a request without the flag is answered as a shell.
+if (new URLSearchParams(location.search).get('__preview_frame') === '1') {
+  const keep = () => {
+    const url = new URL(location.href);
+    if (url.searchParams.get('__preview_frame') === '1') return;
+    url.searchParams.set('__preview_frame', '1');
+    history.replaceState(history.state, '', url);
+  };
+  for (const method of ['pushState', 'replaceState']) {
+    const original = history[method].bind(history);
+    history[method] = (state, title, url) => {
+      original(state, title, url);
+      keep();
+    };
+  }
+  addEventListener('popstate', keep);
+}
+

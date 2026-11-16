@@ -8,10 +8,10 @@
 
 **Template vs demo.** The template home is `SPEC/` (`DESIGN.md`, `WORKFLOW.md`, `NUMBERING.md`, `issues.md`, `html/`, `assets/`, `plans/ tickets/ archive/`, `templates/`). `README.md` is the human entry point (setup, config, checks); the setup phase's artefacts (`INIT.md`, `SPEC/setup/rust-htmx-pocketbase-blueprint.md`) are archived unedited in `SPEC/setup/` for provenance. The validation run's own history stays in `SPEC/demo/` (design, `demo-` prefixed plans/tickets/archive).
 
-**Stack.** Rust (Axum) + Maud for type-safe HTML, HTMX on the client, PocketBase for persistence and auth, Podman/Docker Compose. Configuration lives in `Cargo.toml`, `compose.yaml`, `Containerfile` - those files are the first source of truth for technical detail.
+**Stack.** Rust with Dioxus 0.7 fullstack (server-rendered RSX plus a wasm client), components copied from the rust-ui registry, Tailwind v4 compiled by the CLI, PocketBase for persistence and auth, Podman/Docker Compose. No htmx. Configuration lives in `Cargo.toml`, `compose.yaml`, `Containerfile` - those files are the first source of truth for technical detail.
 
 **Where things live.**
-- `crates/server` - axum app as a lib (`src/lib.rs`) plus a thin `src/main.rs`; routes in `src/routes` (the service worker at `/sw.js` and the PWA head live in `routes/pwa.rs`), Maud views in `src/views`; `/assets` is served from `SPEC/assets`.
+- `crates/web` - the Dioxus app: `src/app.rs` (routes + document head), `src/layout.rs` (header/footer), `src/pages/` (one module per view), `src/subscribe.rs` (server function + form), `src/ui/` (rust-ui components, vendored with their source commit), `src/serve.rs` (Axum extras: `/assets` from `SPEC/assets`, `/sw.js`, `/__health`), `src/preview/` (review shell, raw prototype, comments; `preview` feature only), `tailwind.css` (the token source).
 - `crates/shared` - types shared between crates.
 - `SPEC/` - template scaffolding: `DESIGN.md`, `WORKFLOW.md`, `NUMBERING.md`, `issues.md`, `templates/`, and the versioned history of your project in `plans/`, `tickets/`, `archive/`, `html/`.
 - `SPEC/html/` + `SPEC/assets/` - prototypes and the images they (and the app) load.
@@ -24,9 +24,9 @@
 
 **The loop (never skipped).**
 1. Analyse the request in `SPEC/` (plan in `SPEC/plans`, tickets in `SPEC/tickets`).
-2. Prototype the HTML in `SPEC/html/`.
+2. Prototype the HTML in `SPEC/html/` (phase 1 tickets).
 3. Human review in preview mode (comment on elements).
-4. Implement in Rust, keeping `data-proto` ids.
+4. Implement in Dioxus, keeping `data-proto` ids (phase 2 tickets).
 5. Compare app against prototype in preview mode, review, validate.
 
 Backend changes go through the same loop: the prototype is updated first.

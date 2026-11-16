@@ -22,7 +22,7 @@ ticket at a time. The scope is strictly the pending issues of the run. A ticket 
    failing Rust test (route, server function or component) first, then the fix, then:
    - `cargo clippy --all-targets --all-features -- -D warnings`
    - `cargo fmt --check`
-   - `cargo test -p server` and `cargo test -p server --features preview`
+   - `cargo test -p web --no-default-features --features server` and `cargo test -p web --all-features`
    The Dioxus port keeps every `data-proto` value from DESIGN.md section 3 and every prototype `id`.
    Set the ticket `in-progress`, then `review` when its tests pass.
 4. **Backend work carries its migration.** A PocketBase collection change is a migration in

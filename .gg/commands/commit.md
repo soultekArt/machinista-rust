@@ -10,7 +10,7 @@ skill is the review half (screenshots and prototype drift). A commit needs both.
 ## Steps
 
 1. Run `./scripts/commit-gate.sh --full`. It runs `cargo fmt --check`, clippy with
-   `-D warnings`, `cargo test -p server` and `cargo test -p server --features preview`,
+   `-D warnings`, `cargo test -p web --no-default-features --features server` and `cargo test -p web --all-features`,
    `./scripts/check-toolchain.sh` (which runs `./scripts/check-skills.sh`), `npm run lint`, then
    `npm run check`. Any failure stops it; fix the cause, never weaken the check.
 2. `npm run check` reuses whatever answers on :3001, and the preview container is stale after

@@ -1,6 +1,5 @@
 [workspace]
 members = [
-    "crates/server",
     "crates/shared",
     "crates/web",
 ]

@@ -53,5 +53,8 @@ pub fn App() -> Element {
     rsx! {
         Head {}
         Router::<Route> {}
+        // Only a build without review tooling registers the worker: a cached page could
+        // resurrect the review shell (0021).
+        script { dangerous_inner_html: crate::pwa::REGISTER_JS }
     }
 }

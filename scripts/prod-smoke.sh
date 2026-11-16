@@ -85,7 +85,7 @@ scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 binary=$scratch/prod-smoke-server
 strings_file=$scratch/prod-smoke-strings
-podman cp "$service_id:/app/server" "$binary"
+podman cp "$service_id:/app/web" "$binary"
 strings "$binary" >"$strings_file"
 # An empty or truncated binary would make every grep below count 0 and pass: fail loudly instead.
 check "binary lifted and non-empty" 1 "$([[ $(wc -c <"$binary") -gt 1000000 ]] && echo 1 || echo 0)"

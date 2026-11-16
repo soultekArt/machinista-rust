@@ -1,8 +1,9 @@
 # web-app-rust
 
 An agent-driven template for building web apps: a design (jpeg, Canva, PSD) becomes an HTML
-prototype in `SPEC/html/`, a human reviews it live, then it is implemented in Rust (Axum + Maud)
-with HTMX on the client and PocketBase for persistence. The app ships as a container and installs
+prototype in `SPEC/html/`, a human reviews it live, then it is implemented in Rust with Dioxus 0.7
+fullstack (components copied from the rust-ui registry, Tailwind v4) and PocketBase for persistence.
+The app ships as a container and installs
 as a PWA (manifest, icons and a service worker that caches only static files).
 
 This file is the entry point for a human: setup, configuration and checks. The project is
@@ -39,8 +40,10 @@ stops the stack. Run it from the repo root: `/assets` and the prototypes are cwd
 App without containers (preview feature built locally):
 
 ```bash
+npm run css                                                      # build the stylesheet
+npm exec dx build --web                                           # build the wasm client
 APP_MODE=preview POCKETBASE_URL=http://127.0.0.1:8090 POCKETBASE_ADMIN_TOKEN=<token> \
-  cargo run -p server --features preview
+  cargo run -p web --features preview
 ```
 
 Production image (the `prod` profile drops the review tooling):
@@ -87,8 +90,9 @@ npm run setup                              # once: installs Playwright's Chromiu
 npm run check                              # browser checks (needs the app on :3001)
 cargo fmt --check
 cargo clippy --all-targets --all-features -- -D warnings
-cargo test -p server                      # production feature set
-cargo test -p server --features preview   # preview/review shell
+cargo test -p web --no-default-features --features server   # production feature set
+cargo test -p web --all-features                            # preview/review shell
+npm run css:check                          # built CSS matches the token source
 npm run lint                              # JS syntax + shellcheck/shfmt (needs both on PATH)
 ./scripts/check-skills.sh                 # skills, mirrors, AGENTS.md index, SPEC numbering
 ./scripts/commit-gate.sh                  # all of the above plus cargo audit, except npm run check
@@ -135,7 +139,8 @@ service up for a manual look and `--expect-fail` is its self-test.
   only section 2, platform install notes, is still consulted)
 - `SPEC/setup/INIT.md` - the original request that started the template (historical, unedited);
   together with the blueprint these are the setup phase's artefacts stored in `SPEC/setup/`
-- `crates/server` - Axum app and Maud views; `crates/shared` - shared data types
+- `crates/web` - Dioxus app (routes, pages, vendored rust-ui components, review shell);
+  `crates/shared` - shared data types
 - `SPEC/html/` - prototypes (the single visual source); `SPEC/assets/` - images, served at `/assets`
 - `SPEC/DESIGN.md`, `SPEC/WORKFLOW.md`, `SPEC/plans/`, `SPEC/tickets/`, `SPEC/archive/`;
   `SPEC/issues.md` lists the open template items
