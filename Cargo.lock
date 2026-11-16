@@ -3748,6 +3748,8 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "tw_merge",
+ "wasm-bindgen",
+ "web-sys",
 ]
 
 [[package]]

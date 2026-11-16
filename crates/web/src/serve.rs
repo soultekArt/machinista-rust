@@ -58,28 +58,12 @@ pub fn main() {
 /// The Dioxus app router plus what it does not own: the health probe, the service worker and the
 /// shared asset folder.
 pub fn router() -> axum::Router {
-    // `/assets` belongs to SPEC/assets (ADR 0003). Dioxus registers `/assets` itself for a bundle
-    // `assets/` folder, and Axum panics on the duplicate. `dx` always creates it, empty, because
-    // this app uses no `asset!`; drop it when empty, and refuse when something really is in it.
-    let public = dioxus_public_path();
-    let bundled = public.join("assets");
-    if bundled.is_dir() {
-        let empty = std::fs::read_dir(&bundled).is_ok_and(|mut dir| dir.next().is_none());
-        if empty {
-            let _ = std::fs::remove_dir(&bundled);
-        } else {
-            tracing::error!(
-                "{} holds bundle assets; /assets is SPEC/assets. Copy them elsewhere or serve a different path.",
-                bundled.display()
-            );
-            std::process::exit(2);
-        }
-    }
-
+    // SPEC/assets is served at `/static`, not `/assets`: Dioxus puts its own wasm bundle under
+    // `/assets` in release builds, and Axum panics when two services claim one path.
     let app = dioxus::server::router(App)
         .route("/__health", get(health))
         .route("/sw.js", get(service_worker))
-        .nest_service("/assets", ServeDir::new("SPEC/assets"))
+        .nest_service("/static", ServeDir::new("SPEC/assets"))
         .layer(TraceLayer::new_for_http());
 
     #[cfg(feature = "preview")]
@@ -91,18 +75,6 @@ pub fn router() -> axum::Router {
 /// The server is up, and whether this binary carries the review tooling.
 async fn health() -> axum::Json<serde_json::Value> {
     axum::Json(serde_json::json!({ "status": "ok", "preview": PREVIEW_COMPILED }))
-}
-
-/// Where Dioxus finds its client bundle: the same rule dioxus-server uses (`DIOXUS_PUBLIC_PATH`,
-/// else `public` beside the executable).
-fn dioxus_public_path() -> std::path::PathBuf {
-    if let Ok(path) = std::env::var("DIOXUS_PUBLIC_PATH") {
-        return std::path::PathBuf::from(path);
-    }
-    std::env::current_exe()
-        .ok()
-        .and_then(|exe| exe.parent().map(|dir| dir.join("public")))
-        .unwrap_or_else(|| std::path::PathBuf::from("public"))
 }
 
 /// The service worker: served from either binary, but only a page without review tooling registers

@@ -32,7 +32,7 @@ Local binary without containers: the `cargo run` command is in `README.md` (quic
 ## Prototype and app are one
 
 - `SPEC/html/<view>.html` is the visual source; `crates/server/src/views` translates it, never copies it.
-- Images live in `SPEC/assets/` and are referenced as `/assets/...`: the app serves that folder in
+- Images live in `SPEC/assets/` and are referenced as `/static/...`: the app serves that folder in
   prod and preview, so the prototype and the live view load the same files; `SPEC/html` is served
   raw at `/__preview/prototype/<view>`; the shell's frame loads it on **Prototype**, and the app's
   own clean document (`?__preview_frame=1`) otherwise.

@@ -5,16 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <!-- PWA head: same tokens as @theme below; the manifest and icons are served from /assets. -->
   <meta name="theme-color" content="#0A0A0A">
-  <link rel="manifest" href="/assets/manifest.webmanifest">
-  <link rel="icon" href="/assets/icons/favicon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="/assets/icons/icon-192.png">
+  <link rel="manifest" href="/static/manifest.webmanifest">
+  <link rel="icon" href="/static/icons/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
   <title>Robert Banziziki | Documentary Filmmaker</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Darker+Grotesque:wght@500;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <!-- One stylesheet for prototype and app: Tailwind v4 built from crates/web/tailwind.css into
        SPEC/assets, served at /assets by the app in both modes (DESIGN.md section 4). -->
-  <link rel="stylesheet" href="/assets/tailwind.css">
+  <link rel="stylesheet" href="/static/tailwind.css">
 </head>
 <body class="font-sans bg-brut-canvas text-brut-text antialiased flex flex-col min-h-screen">
 
@@ -31,7 +31,7 @@
   <main id="main-content" data-proto="layout.main" class="flex-1 max-w-6xl w-full mx-auto px-4 md:px-8">
 
     <section id="home-hero" data-proto="home.hero" aria-labelledby="hero-name" class="relative mt-6 md:mt-8 border border-brut-border overflow-hidden">
-      <img src="/assets/hero-dust-road.png" alt="Dusty road at dusk with long shadows across the asphalt" class="w-full h-64 md:h-[420px] object-cover opacity-90" width="160" height="90">
+      <img src="/static/hero-dust-road.png" alt="Dusty road at dusk with long shadows across the asphalt" class="w-full h-64 md:h-[420px] object-cover opacity-90" width="160" height="90">
       <div class="absolute inset-0 flex flex-col justify-center gap-2 px-6 md:px-10 bg-gradient-to-r from-brut-canvas/70 to-transparent">
         <h1 id="hero-name" class="text-4xl md:text-5xl font-extrabold tracking-tight">Robert Banziziki</h1>
         <p id="hero-tagline" class="font-mono text-xs md:text-sm uppercase tracking-widest text-brut-muted">Documentary Filmmaker</p>

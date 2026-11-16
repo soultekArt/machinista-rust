@@ -163,7 +163,7 @@ try {
   const protoImages = await images(protoBody);
   record(
     "prototype loads its own images from /assets",
-    protoImages.length > 0 && protoImages.every((i) => i.src.startsWith("/assets/") && i.ok),
+    protoImages.length > 0 && protoImages.every((i) => i.src.startsWith("/static/") && i.ok),
     `${protoImages.length} images`,
   );
 

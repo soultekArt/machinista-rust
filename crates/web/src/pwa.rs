@@ -10,13 +10,13 @@ pub const REGISTER_JS: &str =
 /// keeps the two equal, so a new asset cannot ship un-precached.
 #[cfg(test)]
 pub const PRECACHE: &[&str] = &[
-    "/assets/tailwind.css",
-    "/assets/manifest.webmanifest",
-    "/assets/icons/favicon.svg",
-    "/assets/icons/icon-192.png",
-    "/assets/icons/icon-512.png",
-    "/assets/icons/icon-maskable-512.png",
-    "/assets/hero-dust-road.png",
+    "/static/tailwind.css",
+    "/static/manifest.webmanifest",
+    "/static/icons/favicon.svg",
+    "/static/icons/icon-192.png",
+    "/static/icons/icon-512.png",
+    "/static/icons/icon-maskable-512.png",
+    "/static/hero-dust-road.png",
 ];
 
 #[cfg(test)]

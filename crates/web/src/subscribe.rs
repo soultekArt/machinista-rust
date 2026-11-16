@@ -43,16 +43,6 @@ impl Outcome {
         }
     }
 
-    fn email(&self) -> &str {
-        match self {
-            Outcome::Success { email }
-            | Outcome::Invalid { email }
-            | Outcome::Unconfirmed { email }
-            | Outcome::Refused { email }
-            | Outcome::Unavailable { email } => email,
-        }
-    }
-
     fn message(&self) -> Option<&'static str> {
         match self {
             Outcome::Success { .. } => None,
@@ -186,6 +176,29 @@ pub async fn subscribe(email: String, consent: bool) -> Result<Outcome, ServerFn
     Ok(accept(&email, consent, &pocketbase_base()).await)
 }
 
+/// The form's two fields, as the browser holds them.
+#[cfg(target_arch = "wasm32")]
+fn read_fields() -> (String, bool) {
+    use wasm_bindgen::JsCast;
+    let Some(doc) = web_sys::window().and_then(|w| w.document()) else {
+        return (String::new(), false);
+    };
+    let field = |id: &str| {
+        doc.get_element_by_id(id)
+            .and_then(|el| el.dyn_into::<web_sys::HtmlInputElement>().ok())
+    };
+    let email = field("subscribe-email")
+        .map(|input| input.value())
+        .unwrap_or_default();
+    let consent = field("subscribe-consent").is_some_and(|input| input.checked());
+    (email, consent)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn read_fields() -> (String, bool) {
+    (String::new(), false)
+}
+
 const INPUT_CLASS: &str = "bg-brut-surface border-2 border-brut-border px-3 py-2 text-base text-brut-text placeholder:text-brut-muted focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary";
 const BUTTON_CLASS: &str = "self-start bg-brut-text text-brut-canvas font-mono text-sm uppercase tracking-widest border-2 border-brut-text px-6 py-2 hover:border-brut-primary hover:text-brut-primary hover:bg-transparent focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150 disabled:opacity-50";
 
@@ -197,8 +210,8 @@ pub fn SubscribeForm() -> Element {
         email: String::new(),
     });
     let mut pending = use_signal(|| false);
-    let mut typed = use_signal(String::new);
-    let mut consent = use_signal(|| false);
+    // Nothing binds to the fields while the visitor types: a re-render would rewrite the input's
+    // value and clear it. The submit event carries the values instead (`event.get_first`).
 
     let submitted = matches!(&*state.read(), Outcome::Success { email } if email.is_empty());
     let marker = if submitted {
@@ -212,7 +225,13 @@ pub fn SubscribeForm() -> Element {
         state.read().message()
     };
     let succeeded = !submitted && matches!(&*state.read(), Outcome::Success { .. });
-    let entered = state.read().email().to_string();
+    let entered = match &*state.read() {
+        Outcome::Success { email }
+        | Outcome::Invalid { email }
+        | Outcome::Unconfirmed { email }
+        | Outcome::Refused { email }
+        | Outcome::Unavailable { email } => email.clone(),
+    };
 
     rsx! {
         section {
@@ -231,13 +250,16 @@ pub fn SubscribeForm() -> Element {
                     class: "max-w-md flex flex-col gap-4",
                     onsubmit: move |event| {
                         event.prevent_default();
-                        let email = typed();
-                        let ok = consent();
+                        // Read the two fields from the DOM: the submit event does not carry the
+                        // current values, and a bound input clears itself on every keystroke.
+                        let (email, ok) = read_fields();
+                        // The async block owns its copy; it must not borrow the field's holder.
+                        let submitted = email.clone();
                         pending.set(true);
                         spawn(async move {
                             match subscribe(email, ok).await {
                                 Ok(outcome) => state.set(outcome),
-                                Err(_) => state.set(Outcome::Unavailable { email: typed() }),
+                                Err(_) => state.set(Outcome::Unavailable { email: submitted }),
                             }
                             pending.set(false);
                         });
@@ -252,14 +274,13 @@ pub fn SubscribeForm() -> Element {
                             r#type: "email",
                             required: true,
                             autocomplete: "email",
-                            value: "{entered}",
+                            // No input handler, so this value is only written when the section
+                            // re-renders (after a submit), which is when the address must persist.
+                            value: entered.clone(),
                             "aria-invalid": message.map(|_| "true"),
                             "aria-describedby": message.map(|_| "subscribe-error"),
                             class: INPUT_CLASS,
-                            oninput: move |event| {
-                                typed.set(event.value());
-                                state.set(Outcome::Success { email: String::new() });
-                            },
+
                         }
                         if let Some(message) = message {
                             p { id: "subscribe-error", role: "alert", class: "text-sm text-brut-danger", {message} }
@@ -272,7 +293,7 @@ pub fn SubscribeForm() -> Element {
                             r#type: "checkbox",
                             required: true,
                             class: "mt-1 size-4 bg-brut-surface border-2 border-brut-border accent-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary",
-                            onchange: move |event| consent.set(event.checked()),
+
                         }
                         label { r#for: "subscribe-consent", class: "text-sm text-brut-muted font-mono",
                             "Yes, subscribe me to your newsletter. " span { "aria-hidden": "true", "*" }

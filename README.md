@@ -35,7 +35,7 @@ Desktop/Tablet/Mobile) and the PocketBase dashboard at `http://127.0.0.1:8090/_/
 run creates `.env` from `.env.example` for you. Checks are in [Tests](#tests).
 Rebuild the preview image after Rust changes with `./scripts/dev-stack.sh --build`;
 `./scripts/dev-stack.sh --status` shows the state and `podman-compose --profile preview down`
-stops the stack. Run it from the repo root: `/assets` and the prototypes are cwd-relative.
+stops the stack. Run it from the repo root: `/static` and the prototypes are cwd-relative.
 
 App without containers (preview feature built locally):
 
@@ -55,7 +55,7 @@ podman-compose --profile prod build app    # build only
 ```
 
 What a host must provide (see [Deploying](#deploying)); `prod-smoke.sh` asserts the split:
-`/`, `/about`, `/assets/*` and `/sw.js` answer 200, every `/__preview/*` path answers 404, no
+`/`, `/about`, `/static/*` and `/sw.js` answer 200, every `/__preview/*` path answers 404, no
 response and no stored string in the binary carries review chrome.
 
 A fresh clone must recreate the empty history folders that git does not track:
@@ -116,7 +116,7 @@ and mounts the assets.
 
 - **Working directory is the deploy root.** The binary resolves `SPEC/assets` (and, in a review
   build, `SPEC/html`) relative to its cwd, so run it from `/app` (the image's workdir) or from a
-  directory that holds the same folders. A wrong cwd returns 404 for `/assets/*`, not an error.
+  directory that holds the same folders. A wrong cwd returns 404 for `/static/*`, not an error.
 - **Environment:** `PORT` (default 3000), `POCKETBASE_URL` (the app's PocketBase), `APP_MODE=prod`
   (a review build set to `prod` starts in review mode; a prod build refuses `preview` and exits 2).
   Review-only settings (`POCKETBASE_ADMIN_TOKEN`, `SPEC_HTML_DIR`) are ignored by the prod image.
@@ -127,7 +127,7 @@ and mounts the assets.
   from `PB_ADMIN_EMAIL` / `PB_ADMIN_PASSWORD` - for a host, create it out of band and never ship
   a token in the image (the prod image takes none).
 - **Reverse proxy:** terminate TLS in front of the container; the app speaks plain HTTP on `PORT`
-  and sets no `Host` allowlist. The service worker only caches `/assets/*`, so proxy caching of
+  and sets no `Host` allowlist. The service worker only caches `/static/*`, so proxy caching of
   documents is safe but not required.
 
 `./scripts/prod-smoke.sh` is the check to run before promoting an image; `--keep` leaves the
@@ -141,7 +141,7 @@ service up for a manual look and `--expect-fail` is its self-test.
   together with the blueprint these are the setup phase's artefacts stored in `SPEC/setup/`
 - `crates/web` - Dioxus app (routes, pages, vendored rust-ui components, review shell);
   `crates/shared` - shared data types
-- `SPEC/html/` - prototypes (the single visual source); `SPEC/assets/` - images, served at `/assets`
+- `SPEC/html/` - prototypes (the single visual source); `SPEC/assets/` - images, served at `/static`
 - `SPEC/DESIGN.md`, `SPEC/WORKFLOW.md`, `SPEC/plans/`, `SPEC/tickets/`, `SPEC/archive/`;
   `SPEC/issues.md` lists the open template items
 - `HANDOVER.md` - where the template stands and what the next agent must adjust

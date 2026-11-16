@@ -99,9 +99,11 @@ Component rules:
 ## 4. Prototype rules
 
 - One file per view: `SPEC/html/index.html` (home). Other routes are tickets.
-- Standalone: fonts from Google, and the stylesheet at `/assets/tailwind.css`, which is the Tailwind
+- Standalone: fonts from Google, and the stylesheet at `/static/tailwind.css`, which is the Tailwind
   v4 build of `crates/web/tailwind.css` (`npm run css`). No htmx, no browser CDN: the prototype and
   the app load the same compiled file, so a token change lands in both at once.
+- Shared files are served at `/static/*`, not `/assets/*`: Dioxus ships its wasm bundle under
+  `/assets` in release builds and owns that path. The folder on disk is still `SPEC/assets/`.
 - Every commentable element has a stable `id` from section 3. kebab-case, never reused, renamed only with this table.
 - Same classes in prototype and Dioxus - copy the class string. The `brut-*` tokens live once, in
   `crates/web/tailwind.css` under `@theme`, and both sides consume that one file.

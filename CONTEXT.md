@@ -2,7 +2,7 @@
 
 **Purpose.** This repository is an agent-driven template for web apps: a design (jpeg, Canva or PSD) becomes an HTML prototype, the prototype is reviewed by a human, then implemented in Rust + HTMX on the server crate and shipped in a container as a PWA-capable web app.
 
-**One visual source.** `SPEC/html/<view>.html` is the prototype; Rust views translate it and are promoted to prod as features validate. There is no intermediate HTML copy and no separate demo view: the preview serves `SPEC/html` raw and the app serves `/assets` from `SPEC/assets`, so prototype and app load the same images.
+**One visual source.** `SPEC/html/<view>.html` is the prototype; Rust views translate it and are promoted to prod as features validate. There is no intermediate HTML copy and no separate demo view: the preview serves `SPEC/html` raw and the app serves `/static` from `SPEC/assets`, so prototype and app load the same images.
 
 **Mockups** live in `SPEC/mockups/` (reference only, never served); a new project adds its own.
 
@@ -11,7 +11,7 @@
 **Stack.** Rust with Dioxus 0.7 fullstack (server-rendered RSX plus a wasm client), components copied from the rust-ui registry, Tailwind v4 compiled by the CLI, PocketBase for persistence and auth, Podman/Docker Compose. No htmx. Configuration lives in `Cargo.toml`, `compose.yaml`, `Containerfile` - those files are the first source of truth for technical detail.
 
 **Where things live.**
-- `crates/web` - the Dioxus app: `src/app.rs` (routes + document head), `src/layout.rs` (header/footer), `src/pages/` (one module per view), `src/subscribe.rs` (server function + form), `src/ui/` (rust-ui components, vendored with their source commit), `src/serve.rs` (Axum extras: `/assets` from `SPEC/assets`, `/sw.js`, `/__health`), `src/preview/` (review shell, raw prototype, comments; `preview` feature only), `tailwind.css` (the token source).
+- `crates/web` - the Dioxus app: `src/app.rs` (routes + document head), `src/layout.rs` (header/footer), `src/pages/` (one module per view), `src/subscribe.rs` (server function + form), `src/ui/` (rust-ui components, vendored with their source commit), `src/serve.rs` (Axum extras: `/static` from `SPEC/assets`, `/sw.js`, `/__health`), `src/preview/` (review shell, raw prototype, comments; `preview` feature only), `tailwind.css` (the token source).
 - `crates/shared` - types shared between crates.
 - `SPEC/` - template scaffolding: `DESIGN.md`, `WORKFLOW.md`, `NUMBERING.md`, `issues.md`, `templates/`, and the versioned history of your project in `plans/`, `tickets/`, `archive/`, `html/`.
 - `SPEC/html/` + `SPEC/assets/` - prototypes and the images they (and the app) load.
@@ -54,7 +54,7 @@ Newest first. One entry per committed change: date, what changed, which `SPEC/` 
   (`src/ui/`, source commit pinned), the subscribe server function, the PWA bits and the review shell.
   Tailwind v4 is compiled once into `SPEC/assets/tailwind.css`, which prototype and app both link;
   the browser CDN and htmx are gone from the prototype too. Server deps are optional behind the
-  `server` feature, `preview` implies `server`, and Dioxus must not own `/assets` (the server drops
+  `server` feature, `preview` implies `server`, and Dioxus must not own `/static` (the server drops
   dx's empty bundle folder and refuses a non-empty one). The frame keeps `__preview_frame=1` across
   client-side navigation. Gates moved to `cargo test -p web` in both modes plus `npm run css:check`;
   browser checks 39/39. DESIGN.md sections 3, 4 and 6 updated with the reasons.
@@ -99,7 +99,7 @@ Newest first. One entry per committed change: date, what changed, which `SPEC/` 
 - **2026-11-02** - Preview mode implemented and verified (tickets 0001-0005 archived): `preview` cargo feature, `APP_MODE`, prototype viewer at `/__preview/prototype/<view>`, inspect sidebar posting comments to PocketBase via a server-side admin token, additive PocketBase migration and `.env.example`. 20 tests pass with the feature, 13 without.
 - **2026-11-02** - Visual comparison at 375/768/1280px: app and prototype now identical in background, fonts, hero/section sizes and layout boxes. Fixed the mobile header wrap + horizontal scroll (DESIGN.md section 5) and the consent label font in both prototype and app.
 - **2026-11-02** - App/prototype comparison: ids, `data-proto` counts and order, class strings and head parity identical; title drift fixed (product name + tagline from `crates/shared`). 10 tests pass. Ticket 0011 archived.
-- **2026-11-02** - Home view implemented in Rust (ticket 0011, in review): `server` is now a lib + bin, `views/film_card.rs`, `views/section_heading.rs`, `views/subscribe_form.rs`, dark layout, `/assets` served from `SPEC/assets`. 8 tests pass, clippy and fmt clean.
+- **2026-11-02** - Home view implemented in Rust (ticket 0011, in review): `server` is now a lib + bin, `views/film_card.rs`, `views/section_heading.rs`, `views/subscribe_form.rs`, dark layout, `/static` served from `SPEC/assets`. 8 tests pass, clippy and fmt clean.
 - **2026-11-02** - Home prototype `SPEC/html/index.html` written (ticket 0007, in review): 10 component ids, 18 `data-proto` markers, placeholder posters in `SPEC/assets/posters/`, invented sample content.
 - **2026-11-02** - `init-app` run on the demo mockup: DESIGN.md sections 1, 2 and 7 written (dark palette, moderate scale, 10 home components mapped), plan 0002 (demo workflow) and tickets 0010-0013 opened, ticket 0006 archived, mockup stored in `SPEC/assets/`.
 - **2026-11-02** - DESIGN.md default replaced by the template's Brutalism design system (tokens, typography, anti-patterns, AA caveat on primary). Tickets 0007/0008 updated to match. Plan 0001 records the choice.

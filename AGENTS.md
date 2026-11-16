@@ -90,7 +90,7 @@ and run the interview yourself, since `grilling` is not installed (see `docs/age
   a fresh clone needs any that are empty recreated.
 - **One prototype home**: `SPEC/html/<view>.html` is the visual source. Dioxus views in
   `crates/web/src/{layout,pages,subscribe}.rs` translate it; the preview shell's frame loads the raw HTML or the app,
-  and `/assets` is served from `SPEC/assets` by the app itself (prod and preview),
+  and `/static` is served from `SPEC/assets` by the app itself (prod and preview),
   so the prototype's images are the live app's images. Never copy a prototype into `crates/`.
 - **Template home**: `SPEC/DESIGN.md`, `SPEC/WORKFLOW.md`, `SPEC/plans/`, `SPEC/tickets/`,
   `SPEC/archive/`, `SPEC/html/`, `SPEC/assets/`, `SPEC/templates/`.
@@ -110,8 +110,8 @@ example is the home hero (an identity block) plus the subscribe form; a new proj
 views.
 
 **Parts.** `crates/web` is the app: Dioxus routes and components, the vendored rust-ui components in
-`src/ui/`, `/assets` serving, `/sw.js`, the Tailwind build and the compile-time `preview` feature; `crates/shared` owns data only (nav, identity constants, PWA
-copy, `COMMENT_STATUSES`, `REVIEW_RUNS`, `current_run`). Routes: `GET /`, `GET /about`, `/assets/*`
+`src/ui/`, `/static` serving, `/sw.js`, the Tailwind build and the compile-time `preview` feature; `crates/shared` owns data only (nav, identity constants, PWA
+copy, `COMMENT_STATUSES`, `REVIEW_RUNS`, `current_run`). Routes: `GET /`, `GET /about`, `/static/*`
 and `/sw.js` in both modes, plus `/__preview/*` (prototype, comments, run, inspect.js) only with the
 `preview` feature. `pocketbase/pb_migrations/` is the comment schema; `e2e/` holds the browser
 checks.
@@ -142,7 +142,7 @@ The bar and the Inspect sidebar are the **shell's** chrome; the page is what a *
   not exist. `cargo clippy --all-features` **cannot** see the prod-only `#[cfg(not(feature))]` code,
   so `cargo test -p web --no-default-features --features server` is the prod path's only guard. `APP_MODE` is
   validated once and then ignored.
-- Everything is cwd-relative: `/assets` is `ServeDir::new("SPEC/assets")`, prototypes default to
+- Everything is cwd-relative: `/static` is `ServeDir::new("SPEC/assets")`, prototypes default to
   `SPEC/html`. Run from the repo root or both 404. `SPEC_HTML_DIR` is `:`-split, so a colon in a
   path breaks lookup; compose mounts only `SPEC/html`.
 - `[data-proto]` sequences must match between prototype and app and be non-empty. A prototype `id`
@@ -151,7 +151,7 @@ The bar and the Inspect sidebar are the **shell's** chrome; the page is what a *
   be added to an existing collection (1750000201 rebuilds by copy-and-rename); `sort=created` in a
   filter returns 400. Migrations run on container start; several `down`s are destructive and the
   chain is irreversible - never wipe `pb_data` to "fix" a migration.
-- The service worker caches `/assets/*` and the CDN origins only; documents and `/__preview/*` are
+- The service worker caches `/static/*` and the CDN origins only; documents and `/__preview/*` are
   never cached. Only a build without `preview` registers it (`layout.rs`), and
   `crates/web/src/pwa.rs` keeps its precache list equal to `SPEC/assets/sw.js`.
 - `DEFAULT_HIDDEN_STATUSES` must list every status except `open` (and `archived` in all scopes);
@@ -170,8 +170,8 @@ The bar and the Inspect sidebar are the **shell's** chrome; the page is what a *
   `cargo test -p web --no-default-features --features server`, **and** `cargo test -p web --all-features`
   (both modes), `npm run css:check`, then `./scripts/dev-stack.sh --build` and `npm run check`.
 - The Dioxus client is built with `dx build --web`; the server finds it through `DIOXUS_PUBLIC_PATH`
-  (or `public/` beside the binary). `/assets` is `SPEC/assets` and Dioxus must not own it: a bundle
-  `public/assets/` folder makes the server exit 2, because this app uses no `asset!`.
+  (or `public/` beside the binary). Dioxus owns `/assets` (its wasm bundle in release builds), which
+  is why the shared folder is mounted at `/static` instead.
 - `npm run check` **reuses anything answering on :3001**: change `inspect.js` or Rust and it passes
   against a stale container until `dev-stack.sh --build`. `SPEC/html` and `SPEC/assets` are host
   mounts, so prototype edits need no rebuild. `e2e/checks.json` is gitignored; absent, the

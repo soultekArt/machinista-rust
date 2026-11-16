@@ -13,7 +13,7 @@ Reviewed 2026-11-02, after the template/demo split.
    `cat .agents/skills/<name>/SKILL.md` (see `AGENTS.md`).
 
 - Prototype served as a standalone page: `GET /__preview/prototype/<view>` returns the raw
-  `SPEC/html/<view>.html` (relative `/assets/...` references work because the app serves them), and
+  `SPEC/html/<view>.html` (relative `/static/...` references work because the app serves them), and
   the preview bar's **Prototype** button toggles the view to it (pressed while showing).
 - Mockup: a new project puts its own design in `SPEC/mockups/`; 0025 removed the demo's, which stays
   in git history and in `SPEC/demo/DESIGN.md`.
@@ -34,7 +34,7 @@ Reviewed 2026-11-02, after the template/demo split.
   the first one holding the view wins. Pinned by
   `routes::tests::prototypes_default_to_the_projects_own_home_not_the_demo` and
   `routes::preview::tests::the_first_directory_with_the_prototype_wins`.
-- Prototype assets: `SPEC/assets/`, served by the app at `/assets` for prod and preview.
+- Prototype assets: `SPEC/assets/`, served by the app at `/static` for prod and preview.
 - Demo plans renamed to `demo-0001-…`, `demo-0002-…` so the demo-prefix check passes.
 
 - Template home completeness: `SPEC/templates/design/questionnaire.md` restored (it had been emptied

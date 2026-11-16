@@ -1,9 +1,10 @@
 (() => {
   if (globalThis.__previewPicker) return;
   globalThis.__previewPicker = true;
-  // Picking is on by default: the frame is the review surface, and the shell's chrome never covers
-  // the part of the page a reviewer can see. The shell can still stand the frame down (popups).
-  let picking = true;
+  // Picking is off until the shell says otherwise: with Inspect closed the frame is the app, and a
+  // reviewer must be able to use it (forms, links). The shell turns picking on when Inspect opens.
+  let picking = false;
+  document.documentElement.dataset.previewPick = '';
   addEventListener('message', (event) => {
     if (event.origin === location.origin && event.data && event.data.type === 'preview-pick-mode') {
       picking = event.data.on === true;

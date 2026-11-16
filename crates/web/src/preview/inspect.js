@@ -49,9 +49,14 @@
     }, true);
     doc.addEventListener("submit", (event) => {
       const form = event.target;
-      if (!form || form.method.toLowerCase() !== "get") return;
+      if (!form) return;
+      // Only a form that navigates: an explicit method and action. A client-side form (Dioxus
+      // server functions) has neither, and must keep its own handler.
+      const method = (form.getAttribute("method") || "").toLowerCase();
+      const action = form.getAttribute("action");
+      if (method !== "get" || !action) return;
       event.preventDefault();
-      const url = new URL(form.action || doc.baseURI, doc.baseURI);
+      const url = new URL(action, doc.baseURI);
       new URLSearchParams(new FormData(form)).forEach((value, key) => url.searchParams.set(key, String(value)));
       url.searchParams.set("__preview_frame", "1");
       inner.location.assign(url.href);
