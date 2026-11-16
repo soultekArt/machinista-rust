@@ -72,6 +72,13 @@ One comment: `ov3o0qe7qsuq97f` (app-header, "Update the logo with the provided l
 supplied with it is `soultek.webp` (256x45, white on transparent). Became ticket 0039
 (`Phase: prototype`).
 
+## Review round 3 (2026-11-16)
+
+Three comments: `a2w3iymaun1wxj9` (card glow), `u6459gf5zc9du5n` (two-word centred title),
+`xgyym8fcod31arl` (listen icons) became tickets 0040-0042, all `Phase: prototype`. The card treatment
+was measured on soultek.art rather than guessed (`linear-gradient` black to `#DCC49E`, inner border
+`#634F36`), and both colours join the token set.
+
 ## Outcome
 
 (pending)
