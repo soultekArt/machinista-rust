@@ -37,6 +37,9 @@ opens a video, the listening links and the newsletter form. Prototype first (pha
 | 0033 | implement | Port the frame, hero and tokens to Dioxus; remove `/about` and the filmmaker home. |
 | 0034 | implement | Card interaction and modal in Dioxus, with focus handling and the lazy embed. |
 | 0035 | implement | Listening links, footer identity, images from `SPEC/assets/soultek`, checks updated. |
+| 0036 | prototype | Review `p80vpl1bife6ehy`: hero reads ImMoRtALMemORIES, subtitle removed. |
+| 0037 | prototype | Review `wxqrgp302owpml6`: card fits the viewport, no play badge, hover magnify, flip to a black back, expand to 16:9 and play; close returns the card. |
+| 0038 | prototype | Review `ih8n8khl1xt8uj8`: listen links stack under the heading. |
 
 ## Risks
 
@@ -55,6 +58,13 @@ opens a video, the listening links and the newsletter form. Prototype first (pha
   prototype renders at 375/768/1280 without horizontal scroll; every id in DESIGN.md section 3 exists.
 - Phase 2: `cargo test -p web` in both feature sets; `npm run check` 39/39; the card opens the modal
   by keyboard and click, Escape closes it and focus returns; `e2e/checks.json` points at the new ids.
+
+## Review round 1 (2026-11-16)
+
+Four comments: three became tickets (0036-0038, all `Phase: prototype`); `ih8n8khl1xt8uj8`
+(subscribe checkbox) is `wontfix` by decision — in Inspect mode the picker disables interaction so
+elements can be picked granularly, which is what that click was. The subscribe form itself toggles
+when Inspect is closed (verified in the browser).
 
 ## Outcome
 
