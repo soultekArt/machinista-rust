@@ -7,6 +7,7 @@ Later changes go through a review loop, never silently.
 ## 1. Project identity
 
 - Product name: **Soultek** (`shared::PRODUCT_NAME`; `shared::AUTHOR_NAME` is the artist)
+- Page title: **ImMoRtALMemORIES**, exactly as the artist writes it, and the only `h1`
 - One-line purpose: the official home of Soultek — the music, the tarot world around *Le voyage de
   Soulcito*, and the ways to listen and book.
 - Audience: listeners and bookers, on phones and desktops; they arrive from social links.
@@ -41,8 +42,8 @@ signal and the card's frame; deep red appears at most once per screen. No off-pa
 - Body: **Libre Baskerville** (400) — paragraphs, links, footer; the face the site uses for copy.
 - Labels/metadata: **JetBrains Mono** uppercase, `tracking-widest`, for overlines and the roman
   numeral.
-- Scale: hero `text-5xl md:text-7xl` (Cinzel); subtitle `text-lg md:text-xl` (Libre Baskerville
-  italic); body `text-base`; metadata `text-xs`/`text-sm`.
+- Scale: hero `text-[clamp(1.5rem,7.5vw,4rem)]` (Cinzel Decorative) so the long word fits 320px
+  without shrinking below legibility; body `text-base` (Libre Baskerville); metadata `text-xs`/`text-sm`.
 - Both display and body come from Google Fonts; no other family is introduced.
 
 ### Spacing and grid
@@ -91,7 +92,6 @@ Keep this table up to date; it is how an Inspect comment finds the code.
 | `site-footer` | `layout.footer` | `crates/web/src/layout.rs` |
 | `home-hero` | `home.hero` | `crates/web/src/pages/home.rs` |
 | `hero-title` | (inside `home.hero`) | `crates/web/src/pages/home.rs` |
-| `hero-subtitle` | (inside `home.hero`) | `crates/web/src/pages/home.rs` |
 | `tarot-card` | `home.card` | `crates/web/src/pages/home.rs` |
 | `card-video` | `home.card-video` | `crates/web/src/pages/home.rs` |
 | `listen-links` | `home.listen` | `crates/web/src/pages/home.rs` |
@@ -102,12 +102,19 @@ Keep this table up to date; it is how an Inspect comment finds the code.
 
 Component rules:
 - Buttons: square, 2px border; primary action is tan fill with canvas text; secondary is outlined.
+- The hero is one line: `ImMoRtALMemORIES` (Cinzel Decorative). There is no subtitle; the card
+  carries the rest.
 - The card is a `button`: its accessible name is "Play the video for The Dancer", it shows the
-  artwork, and it opens the modal. Hover lifts it 2px and draws a tan ring.
-- The modal (`#card-video`) is a `dialog`-like overlay with the YouTube embed in a 16:9 frame, a
-  close button, and no autoplay until the click that opened it.
+  artwork with no play badge, and the title and card together fill the first viewport (the card is
+  height-bounded, never width-bounded). Hover magnifies it slightly and draws a tan ring;
+  `prefers-reduced-motion` keeps the ring and drops the movement.
+- Activating the card flips it on its Y axis to a black back, which then opens into a 16:9 frame
+  (`#card-video`) holding the YouTube embed. The embed is created on open only.
+- Closing (a close control or Escape) reverses it: the frame shrinks back, the card flips to its
+  face, and focus returns to the card. Closing unmounts the iframe, which stops playback.
 - Listening links are a labelled list (`Spotify`, `YouTube Music`, `Apple Music`, `Instagram`), each
-  an external link with `rel="noreferrer"`.
+  an external link with `rel="noreferrer"`, stacked directly under the "Listen" heading and
+  left-aligned with it.
 - The subscribe section keeps the template's three states and ids; it is the one backend affordance
   on the page.
 
@@ -151,7 +158,25 @@ Component rules:
 | Typography | Cinzel Decorative (display) and Libre Baskerville (body), both used by soultek.art; JetBrains Mono for labels. |
 | Imagery | Extracted from `designs/Soultek-Landing-Page.svg` and the artist's site into `SPEC/assets/soultek/`, downscaled, never hotlinked. |
 | Scope | Home page only, with the newsletter form in the footer. `/manage` and content editing are the next run. |
-| Video | The tarot card opens `https://www.youtube.com/watch?v=L0pX3p9YzhU` in a modal, loaded on click. |
+| Video | The tarot card flips and opens `https://www.youtube.com/watch?v=L0pX3p9YzhU` in a 16:9 frame, loaded on click; close returns the card. |
 | Subscribe | Kept from the template: the footer form writes to PocketBase. |
 | PWA | Manifest, icons and service worker stay; theme colour follows the canvas. |
 | Reference | `designs/Soultek-Landing-Page.svg` (reference only) and `https://soultek.art` (content, fonts, colours). |
+
+## 8. Accepted deviations from design-taste-frontend
+
+The skill's checker (`scripts/consistency.mjs`) runs on every visual change. Its structural rules
+describe its own page template, which this project does not use; the rules below are knowingly not
+met, each for a reason recorded here rather than silently.
+
+| Check | Why it is not met |
+| --- | --- |
+| `container-edges`, `row-lines`, `one-heading`, `one-section`, `section-height`, `section-air` | These require its `.wrap` container, `header.nav`/`footer.closing` landmarks and whole-screen sections of 3-6 screens. Soultek is a one-screen artist page with a footer band; the border lines and the short footer are the design. |
+| `cta` | The card is the hero's button. Its visible "Play" badge was removed on review (`22oat0lbg0d6oti`); the affordance is the hover magnify and the pointer cursor, and the accessible name says what it does. |
+| `copy-headline`, `copy-fact` | The `h1` is the work's title, not a product claim, and the page has no price, date or place to state. The facts it does have (release platforms) are the Listen links. |
+| `moment-none` | The card flip is the page's moment; the checker does not model a click-triggered 3D transition as a moment. |
+| `no-visual` | The hero is type plus the card on black by design; enlarging the artwork to satisfy a 25% area threshold would break "title and card match the viewport". |
+| `off-grid`, `empty-area`, `tap-size` (residual) | Minor rhythm in the footer form and the small print. `tap-size` was fixed for nav and listen links; the consent checkbox keeps its 16px box with a 44px label row. |
+
+Everything else the checker reports as PASS stays required: contrast, focus rings, alt text, one
+`h1`, landmark order, reduced motion, no autoplay, equal left/right edges of the content column.

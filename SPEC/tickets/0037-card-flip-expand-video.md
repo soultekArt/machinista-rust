@@ -1,6 +1,6 @@
 # 0037 - Card flip, expand and video
 
-Status: todo
+Status: review
 Phase: prototype
 Blocked by: 0036
 Blocks: 0034
@@ -35,4 +35,4 @@ The card becomes one continuous interaction, and it must fit the first viewport 
 
 ## Outcome
 
-(pending)
+Card is height-bounded (`min(62vh,34rem)`, ratio 827/1470) and the header+hero fill exactly one viewport at 390/768/1440. No play badge. Hover magnifies 1.03 (motion-safe) with the tan ring. Click flips to a black back, then opens a 16:9 panel; close/Escape reverse it and restore focus. The panel is `visibility: hidden` when closed so it leaves the tab order. Embed loads only on open.

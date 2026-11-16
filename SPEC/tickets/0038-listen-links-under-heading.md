@@ -1,6 +1,6 @@
 # 0038 - Listen links under the heading
 
-Status: todo
+Status: review
 Phase: prototype
 Blocked by: none
 Blocks: 0035
@@ -22,4 +22,4 @@ Comments: `wxqrgp302owpml6` (listen-links)
 
 ## Outcome
 
-(pending)
+Listen heading and links stack, left-aligned on the container edge; links wrap at 390px with a 44px touch height.

@@ -1,6 +1,6 @@
 # 0036 - Hero reads ImMoRtALMemORIES
 
-Status: todo
+Status: review
 Phase: prototype
 Blocked by: none
 Blocks: 0033
@@ -22,4 +22,4 @@ Comments: `p80vpl1bife6ehy` (home-hero)
 
 ## Outcome
 
-(pending)
+Hero is one line, `ImMoRtALMemORIES`, at `text-[clamp(1.5rem,7.5vw,4rem)]` (fits 320px); no subtitle element. DESIGN.md dropped the `hero-subtitle` row.

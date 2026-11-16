@@ -484,39 +484,28 @@ try {
   await page.locator('#preview-inspect [data-screen="desktop"]').click();
   await click("inspect");
 
-  // 7b. A page other than home: the shell must keep it. `/about` has its own prototype and opens
-  //     the frame on its own route, so Prototype comes back to `/about`, not to `/`.
-  const other = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-  const otherFrame = async (pattern) => {
-    for (let i = 0; i < 100; i += 1) {
-      const found = other.frames().find((f) => pattern.test(f.url()));
-      if (found) {
-        await found.locator("body").waitFor({ timeout: 5000 }).catch(() => {});
-        return found;
-      }
-      await other.waitForTimeout(100);
-    }
-    throw new Error(`no frame ${pattern}`);
-  };
-  const heading = (target) => target.evaluate(() => document.querySelector("h1")?.textContent);
-  await other.goto(`${APP_URL}/about`, { waitUntil: "networkidle" });
-  const aboutPage = await otherFrame(/\/about\?__preview_frame=1/);
-  const aboutHeading = await heading(aboutPage);
-  await other.click('[data-preview-action="prototype"]');
-  await other.waitForTimeout(1200);
-  const aboutProto = await otherFrame(/\/__preview\/prototype\/about/);
-  const aboutProtoHeading = await heading(aboutProto);
-  const aboutProtoUrl = aboutProto.url();
-  await other.click('[data-preview-action="prototype"]');
-  const aboutBack = await otherFrame(/\/about\?__preview_frame=1/);
-  const aboutBackHeading = await heading(aboutBack);
+  // 7b. A project may have one page. This one does: the prototype has a single nav entry and no
+  //     `/about` prototype, and the shell still opens a frame for a path the app does not serve.
+  //     A multi-page project swaps this for the per-page prototype round-trip.
+  const single = await page.evaluate(async (base) => {
+    const html = await (await fetch(`${base}/__preview/prototype/index`)).text();
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const about = await fetch(`${base}/__preview/prototype/about`);
+    return {
+      navLinks: [...doc.querySelectorAll("#site-nav a")].map((a) => a.getAttribute("href")),
+      aboutPrototype: about.status,
+    };
+  }, APP_URL);
+  const missing = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  await missing.goto(`${APP_URL}/nope`, { waitUntil: "networkidle" });
+  await missing.waitForTimeout(800);
+  const fallback = missing.frames().map((f) => f.url()).find((u) => u.includes("__preview_frame=1")) ?? "";
   record(
-    "a page other than home keeps its prototype and its route",
-    aboutHeading === "Robert Banziziki" && aboutProtoHeading === "Robert Banziziki" &&
-      aboutBackHeading === "Robert Banziziki" && aboutProtoUrl.includes("path=%2Fabout"),
-    JSON.stringify({ aboutHeading, aboutProtoHeading, aboutBackHeading, aboutProtoUrl }),
+    "a single-page project: one nav entry, and the shell still opens a frame",
+    single.navLinks.length === 1 && single.aboutPrototype === 404 && fallback.includes("__preview_frame=1"),
+    JSON.stringify({ ...single, fallback }),
   );
-  await other.close();
+  await missing.close();
 
   // 7. The bar keeps its height in both displays: it is the shell's, not the frame's.
   record(

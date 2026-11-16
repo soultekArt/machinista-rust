@@ -1,71 +1,92 @@
 <!DOCTYPE html>
-<html lang="en" class="bg-brut-canvas text-brut-text">
+<html lang="en" class="bg-brut-canvas text-brut-text" data-type="place">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#0A0A0A">
+  <meta name="description" content="Soultek — ImMoRtALMemORIES. The music, the tarot world of Le voyage de Soulcito, and where to listen.">
+  <meta property="og:title" content="ImMoRtALMemORIES | Soultek">
+  <meta property="og:description" content="Soultek — ImMoRtALMemORIES. The music, the tarot world of Le voyage de Soulcito, and where to listen.">
+  <meta property="og:image" content="/static/soultek/card-the-dancer.png">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="page-type" content="place">
+  <meta name="site-kind" content="place">
+  <meta name="page-kind" content="place">
   <link rel="manifest" href="/static/manifest.webmanifest">
   <link rel="icon" href="/static/icons/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
-  <title>Soultek | Le voyage de Soulcito</title>
+  <title>ImMoRtALMemORIES | Soultek</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <!-- One stylesheet for prototype and app: Tailwind v4 built from crates/web/tailwind.css into
        SPEC/assets, served at /static by the app in both modes (DESIGN.md section 4). -->
   <link rel="stylesheet" href="/static/tailwind.css">
+  <!-- Prototype-only: the card's state machine (rest -> flipped -> open). The app drives the same
+       classes from a Dioxus signal; nothing here ships. -->
+  <style>
+    #tarot-card .card-inner { transform-style: preserve-3d; }
+    [data-state="flipped"] #tarot-card .card-inner,
+    [data-state="open"] #tarot-card .card-inner { transform: rotateY(180deg); }
+    #card-video { opacity: 0; visibility: hidden; transform: scale(0.92); pointer-events: none; transition: opacity 200ms ease-out, transform 200ms ease-out; }
+    [data-state="open"] #card-video { opacity: 1; visibility: visible; transform: scale(1); pointer-events: auto; }
+    @media (prefers-reduced-motion: reduce) {
+      #tarot-card .card-inner, #card-video { transition: none; }
+    }
+  </style>
 </head>
 <body class="font-sans bg-brut-canvas text-brut-text antialiased flex flex-col min-h-screen">
+
+  <a href="#main-content" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:bg-brut-text focus:px-4 focus:py-2 focus:font-mono focus:text-xs focus:uppercase focus:tracking-widest focus:text-brut-canvas">Skip to content</a>
+
+  <div class="min-h-screen flex flex-col">
 
   <header id="app-header" data-proto="layout.header" class="border-b border-brut-border">
     <div class="max-w-6xl mx-auto px-4 md:px-8 py-4 flex items-center justify-between gap-6">
       <a href="/" class="font-display text-lg md:text-xl tracking-wide text-brut-text hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">Soultek</a>
       <nav id="site-nav" data-proto="layout.nav" aria-label="Main" class="flex gap-6">
-        <a href="mailto:booking@soultek.art" class="font-mono text-xs uppercase tracking-widest text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">Get in touch</a>
+        <a href="mailto:booking@soultek.art" class="inline-flex min-h-11 items-center font-mono text-xs uppercase tracking-widest text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">Get in touch</a>
       </nav>
     </div>
   </header>
 
-  <main id="main-content" data-proto="layout.main" class="flex-1 w-full">
+  <main id="main-content" data-proto="layout.main" class="flex-1 max-w-6xl w-full mx-auto px-4 md:px-8 flex flex-col">
 
-    <section id="home-hero" data-proto="home.hero" aria-labelledby="hero-title"
-             class="min-h-[calc(100vh-4.5rem)] flex flex-col items-center justify-center gap-10 px-4 py-16 md:py-24">
+    <!-- One section per screen: title and card together fill the first viewport. -->
+    <section id="home-hero" data-proto="home.hero" data-state="rest" aria-labelledby="hero-title"
+             class="flex-1 flex flex-col items-center justify-center gap-6 px-4 py-8">
 
-      <div class="flex flex-col items-center gap-3 text-center">
-        <h1 id="hero-title" class="font-display text-5xl md:text-7xl tracking-wide text-brut-text">Soultek</h1>
-        <p id="hero-subtitle" class="font-sans italic text-lg md:text-xl text-brut-primary">Le voyage de Soulcito</p>
-      </div>
+      <h1 id="hero-title" class="font-display text-[clamp(1.5rem,7.5vw,4rem)] leading-tight tracking-wide text-brut-text text-center max-w-full">ImMoRtALMemORIES</h1>
 
-      <!-- The card is the page's one action: it opens the video. In the app it is a button; the
-           prototype shows the same element and the modal markup below. -->
-      <button id="tarot-card" data-proto="home.card" type="button"
-              aria-haspopup="dialog" aria-controls="card-video"
-              aria-label="Play the video for The Dancer"
-              class="group relative block w-[min(78vw,20rem)] md:w-[22rem] border-2 border-brut-primary bg-brut-surface transition-transform duration-200 ease-out hover:-translate-y-0.5 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-brut-primary">
-        <img src="/static/soultek/card-the-dancer.png"
-             alt="The Dancer, card XVI: a black silhouette with gold filigree on a sepia ground"
-             width="827" height="1470"
-             class="block w-full h-auto opacity-95 group-hover:opacity-100 transition-opacity duration-200">
-        <span class="absolute inset-0 flex items-end justify-center pb-6">
-          <span class="flex items-center gap-2 bg-brut-canvas/80 border-2 border-brut-primary px-4 py-2 font-mono text-xs uppercase tracking-widest text-brut-primary">
-            <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-            Play
+      <div class="relative flex items-center justify-center w-full">
+        <!-- The card is the page's one action: it flips, then opens the video. Rest, hover, flipped
+             and open are the four states; only rest and hover exist until it is activated. -->
+        <button id="tarot-card" data-proto="home.card" type="button"
+                aria-haspopup="dialog" aria-controls="card-video"
+                aria-label="Play the video for The Dancer"
+                class="group relative block h-[min(62vh,34rem)] aspect-[827/1470] border-2 border-brut-primary bg-brut-surface motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out motion-safe:hover:scale-[1.03] focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-brut-primary">
+          <span class="card-inner relative block h-full w-full motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-out">
+            <img src="/static/soultek/card-the-dancer.png"
+                 alt="The Dancer, card XVI: a black silhouette with gold filigree on a sepia ground"
+                 width="827" height="1470"
+                 class="absolute inset-0 h-full w-full object-cover [backface-visibility:hidden]">
+            <!-- The black back the card turns to before it opens. -->
+            <span class="absolute inset-0 bg-brut-canvas border-2 border-brut-primary [transform:rotateY(180deg)] [backface-visibility:hidden]" aria-hidden="true"></span>
           </span>
-        </span>
-        <span class="sr-only">The Dancer, card XVI — plays the film on YouTube</span>
-      </button>
+        </button>
 
-      <p class="font-mono text-xs uppercase tracking-widest text-brut-muted">XVI &middot; The Dancer</p>
-
-      <!-- Modal state: hidden until the card is activated. The app loads the YouTube embed here on
-           open (youtube-nocookie.com), so nothing third-party loads before the click. -->
-      <div id="card-video" data-proto="home.card-video" class="fixed inset-0 z-50 items-center justify-center bg-brut-canvas/90 p-4 hidden" role="dialog" aria-modal="true" aria-labelledby="card-video-title">
-        <div class="relative w-full max-w-3xl border-2 border-brut-primary bg-brut-surface">
+        <!-- Open state: the black card becomes a 16:9 frame. The embed is created on open only, so
+             nothing third-party loads before the click. -->
+        <div id="card-video" data-proto="home.card-video" role="dialog" aria-modal="true" aria-labelledby="card-video-title"
+             class="absolute inset-x-0 z-40 mx-auto flex w-full max-w-3xl flex-col border-2 border-brut-primary bg-brut-canvas">
           <div class="flex items-center justify-between gap-4 border-b border-brut-border px-4 py-2">
             <h2 id="card-video-title" class="font-display text-base text-brut-text">The Dancer</h2>
-            <button type="button" data-close-video class="font-mono text-xs uppercase tracking-widest text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">Close</button>
+            <button type="button" id="card-video-close"
+                    class="font-mono text-xs uppercase tracking-widest text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">Close</button>
           </div>
-          <div class="aspect-video w-full bg-brut-canvas flex items-center justify-center">
-            <!-- Replaced by the embed on open. The video id is the CMS-editable field. -->
+          <div class="aspect-video w-full bg-brut-surface flex items-center justify-center">
+            <!-- On open this is the YouTube frame: youtube-nocookie.com/embed/L0pX3p9YzhU?autoplay=1
+                 The video id is the CMS-editable field. -->
             <p class="font-mono text-xs uppercase tracking-widest text-brut-muted">YouTube embed on open &middot; L0pX3p9YzhU</p>
           </div>
         </div>
@@ -75,16 +96,18 @@
 
   </main>
 
+  </div>
+
   <footer id="site-footer" data-proto="layout.footer" class="border-t border-brut-border">
 
     <section id="listen-links" data-proto="home.listen" aria-labelledby="listen-heading" class="border-b border-brut-border">
-      <div class="max-w-6xl mx-auto px-4 md:px-8 py-12 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+      <div class="max-w-6xl mx-auto px-4 md:px-8 py-12 flex flex-col gap-4">
         <h2 id="listen-heading" class="font-display text-xl text-brut-text">Listen</h2>
         <ul class="flex flex-wrap gap-x-6 gap-y-3 list-none p-0 m-0 font-mono text-xs uppercase tracking-widest">
-          <li><a href="https://open.spotify.com/album/3BJ4t4KMdyO02ddTeLma8D" rel="noreferrer" target="_blank" class="text-brut-text hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">Spotify</a></li>
-          <li><a href="https://music.youtube.com/playlist?list=OLAK5uy_m5vxU-YpyLbuTazGk4KpoDxz_lH4BTD7s" rel="noreferrer" target="_blank" class="text-brut-text hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">YouTube Music</a></li>
-          <li><a href="https://music.apple.com/nl/album/1800081440" rel="noreferrer" target="_blank" class="text-brut-text hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">Apple Music</a></li>
-          <li><a href="https://www.instagram.com/soul.tek" rel="noreferrer" target="_blank" class="text-brut-text hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">Instagram</a></li>
+          <li><a href="https://open.spotify.com/album/3BJ4t4KMdyO02ddTeLma8D" rel="noreferrer" target="_blank" class="inline-flex min-h-11 items-center text-brut-text hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">Spotify</a></li>
+          <li><a href="https://music.youtube.com/playlist?list=OLAK5uy_m5vxU-YpyLbuTazGk4KpoDxz_lH4BTD7s" rel="noreferrer" target="_blank" class="inline-flex min-h-11 items-center text-brut-text hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">YouTube Music</a></li>
+          <li><a href="https://music.apple.com/nl/album/1800081440" rel="noreferrer" target="_blank" class="inline-flex min-h-11 items-center text-brut-text hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">Apple Music</a></li>
+          <li><a href="https://www.instagram.com/soul.tek" rel="noreferrer" target="_blank" class="inline-flex min-h-11 items-center text-brut-text hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">Instagram</a></li>
         </ul>
       </div>
     </section>
@@ -99,6 +122,7 @@
       <section id="subscribe-form" data-proto="footer.subscribe" aria-labelledby="subscribe-heading">
         <h2 id="subscribe-heading" class="font-display text-xl mb-4">Subscribe</h2>
         <form action="/subscribe" method="post" class="max-w-md flex flex-col gap-4">
+          <p id="subscribe-status" role="status" aria-live="polite" class="sr-only"></p>
           <div class="flex flex-col gap-1">
             <label for="subscribe-email" class="font-mono text-xs uppercase tracking-widest text-brut-muted">Email address <span aria-hidden="true">*</span></label>
             <input id="subscribe-email" name="email" type="email" required autocomplete="email"
@@ -109,7 +133,7 @@
                    class="mt-1 size-4 bg-brut-surface border-2 border-brut-border accent-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">
             <label for="subscribe-consent" class="text-sm text-brut-muted font-mono">Yes, subscribe me to the newsletter. <span aria-hidden="true">*</span></label>
           </div>
-          <button type="submit" class="self-start bg-brut-text text-brut-canvas font-mono text-sm uppercase tracking-widest border-2 border-brut-text px-6 py-2 hover:border-brut-primary hover:text-brut-primary hover:bg-transparent focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">
+          <button type="submit" class="self-start bg-brut-text text-brut-canvas font-mono text-sm uppercase tracking-widest border-2 border-brut-text px-6 py-2 hover:border-brut-primary hover:text-brut-primary hover:bg-transparent focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary focus-visible:transition-none transition-colors duration-150">
             Subscribe
           </button>
         </form>
@@ -122,6 +146,38 @@
     </div>
 
   </footer>
+
+  <!-- Prototype-only state machine: click flips, then opens; Close reverses it and returns focus. -->
+  <script>
+    (() => {
+      const hero = document.getElementById("home-hero");
+      const card = document.getElementById("tarot-card");
+      const close = document.getElementById("card-video-close");
+      const panel = document.getElementById("card-video");
+      if (!hero || !card || !close || !panel) return;
+
+      const open = () => {
+        hero.dataset.state = "flipped";
+        setTimeout(() => {
+          hero.dataset.state = "open";
+          close.focus();
+        }, 500);
+      };
+      const shut = () => {
+        hero.dataset.state = "flipped";
+        setTimeout(() => {
+          hero.dataset.state = "rest";
+          card.focus();
+        }, 200);
+      };
+
+      card.addEventListener("click", open);
+      close.addEventListener("click", shut);
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && hero.dataset.state !== "rest") shut();
+      });
+    })();
+  </script>
 
 </body>
 </html>
