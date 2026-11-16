@@ -1,6 +1,6 @@
 # 0032 - Tarot card and video modal (prototype)
 
-Status: review
+Status: done
 Phase: prototype
 Blocked by: 0031
 Blocks: 0034

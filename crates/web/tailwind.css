@@ -63,3 +63,136 @@
     @apply bg-brut-canvas text-brut-text font-sans antialiased;
   }
 }
+
+/* Tickets 0048/0049/0052/0053: one transition for the card, shared by the prototype and the app.
+   The prototype script and the Dioxus signal write the same four values to
+   `#home-hero[data-state]`; `data-dir` says which way the sequence runs (`open` or `close`).
+   Unlayered on purpose: they must beat the utility classes on the same elements. */
+
+/* 0052: the hover is quiet. Only `transform` transitions on the card; the glow is a static layer
+   whose opacity changes, so no shadow blur or filter is repainted. Reduced motion keeps the glow
+   and drops the scale. */
+#tarot-card {
+  will-change: transform;
+}
+#tarot-card .card-glow {
+  opacity: 0;
+  transition: opacity 300ms ease-out;
+}
+#tarot-card:hover .card-glow {
+  opacity: 0.25;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #tarot-card {
+    transition: transform 300ms ease-out;
+  }
+  #tarot-card:hover {
+    transform: scale(1.02);
+  }
+}
+#tarot-card .card-inner {
+  transform-style: preserve-3d;
+}
+/* One turn only: the back stays turned for the rest of the opening sequence (0049). */
+[data-state="flipped"] #tarot-card .card-inner,
+[data-state="faded"] #tarot-card .card-inner,
+[data-state="open"] #tarot-card .card-inner {
+  transform: rotateY(180deg);
+}
+[data-state="faded"] .card-face {
+  opacity: 0;
+  transition: opacity 200ms ease-out;
+}
+[data-state="open"] #tarot-card {
+  display: none;
+}
+/* Closing: the frame holds while the back collapses, then the card returns in its place (0053). */
+[data-dir="close"][data-state="faded"] #tarot-card {
+  display: none;
+}
+#card-video {
+  display: none;
+}
+[data-state="open"] #card-video,
+[data-dir="close"][data-state="faded"] #card-video {
+  display: flex;
+}
+
+/* 0049/0053: the black back expands. It starts as the card's rectangle, grows to the frame's box
+   and stays there as the frame's field and its one visible edge. The card's width comes from its
+   height and 827:1470 ratio, capped by the frame. The frame's content fades in above it, inset by
+   the edge (6px = 4px gradient + 2px inner border, the frame's own padding). */
+#card-expander {
+  opacity: 1;
+}
+[data-state="open"] #card-expander {
+  animation: card-back-expand 400ms ease-out both;
+}
+[data-state="open"] #card-video:has(#card-expander) > div:not(#card-expander) {
+  animation: card-content-in 180ms 400ms ease-out both;
+}
+[data-dir="close"][data-state="faded"] #card-expander {
+  animation: card-back-collapse 200ms ease-out both;
+}
+/* While the back collapses it is the only frame there is: the content steps aside, so nothing
+   stays at full width around it. */
+[data-dir="close"][data-state="faded"] #card-video > div:not(#card-expander) {
+  opacity: 0;
+}
+@keyframes card-back-expand {
+  from {
+    top: calc(50% - (100vh - 15rem) / 2);
+    left: calc(50% - min((100vh - 15rem) * 827 / 1470, 100cqw) / 2);
+    width: min((100vh - 15rem) * 827 / 1470, 100cqw);
+    height: calc(100vh - 15rem);
+  }
+  to {
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+  }
+}
+@keyframes card-back-collapse {
+  from {
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 1;
+  }
+  to {
+    top: calc(50% - (100vh - 15rem) / 2);
+    left: calc(50% - min((100vh - 15rem) * 827 / 1470, 100cqw) / 2);
+    width: min((100vh - 15rem) * 827 / 1470, 100cqw);
+    height: calc(100vh - 15rem);
+    opacity: 1;
+  }
+}
+@keyframes card-content-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #tarot-card .card-inner,
+  #card-video,
+  [data-state="faded"] .card-face {
+    transition: none;
+  }
+  /* The back is not a transition aid: it is the frame's field and edge, so with motion reduced it
+     is simply already at the frame's box. The content is visible at once (no 400ms delay). */
+  [data-state="open"] #card-expander {
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    animation: none;
+  }
+  [data-state="open"] #card-video:has(#card-expander) > div:not(#card-expander) {
+    animation: none;
+  }
+}

@@ -238,8 +238,7 @@ pub fn SubscribeForm() -> Element {
             id: "subscribe-form",
             "data-proto": marker,
             "aria-labelledby": "subscribe-heading",
-            class: "md:col-span-2",
-            h2 { id: "subscribe-heading", class: "text-2xl font-bold mb-4", "Subscribe Form" }
+            h2 { id: "subscribe-heading", class: "font-display text-xl mb-4", "Subscribe" }
             if succeeded {
                 div { role: "status", class: "max-w-md border-2 border-brut-success px-4 py-3",
                     p { id: "subscribe-success-message", class: "text-base", "You're on the list." }
@@ -321,6 +320,21 @@ pub fn SubscribeForm() -> Element {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The section is the prototype's: same heading, same slot in the footer grid (0035).
+    #[test]
+    fn the_section_heading_and_grid_slot_match_the_prototype() {
+        let html = dioxus_ssr::render_element(rsx! { SubscribeForm {} });
+
+        assert!(html.contains(r#"id="subscribe-heading""#), "{html}");
+        assert!(
+            html.contains("font-display text-xl mb-4"),
+            "the prototype's heading classes"
+        );
+        assert!(html.contains(">Subscribe<"), "{html}");
+        assert!(!html.contains("Subscribe Form"), "no template copy left");
+        assert!(!html.contains("col-span-2"), "the form keeps its column");
+    }
 
     #[test]
     fn each_state_carries_the_prototypes_marker() {

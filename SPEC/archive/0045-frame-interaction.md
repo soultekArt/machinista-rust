@@ -1,6 +1,6 @@
 # 0045 - Interaction works inside the review frame
 
-Status: review
+Status: done
 Phase: implement
 Blocked by: none
 Blocks: none
@@ -41,3 +41,11 @@ Fixed and verified in the browser inside the shell: with Inspect closed the card
 closes again, the consent checkbox toggles, and the frame stays at `/?__preview_frame=1`. With
 Inspect open, a click picks the element instead (the granular-picking decision), and the picker now
 asks the shell for its mode, so a reloaded frame is never stuck off. Suites: 12/12, 27/27, 5/5.
+
+## Note (round 6)
+
+The release client bundle hydrates before the frame's `load` event, so Dioxus's router rewrote the
+frame URL (dropping `?__preview_frame=1`) *before* the picker installed its history guard; the guard
+only covered later writes. `inspect.js` now re-applies the flag to the current URL on every frame
+load, which is what the invariant asks for. A new browser record pins it ("the app frame keeps the
+review flag"); `npm run check` is 28/28 shell with a `dx build --web --release` client.

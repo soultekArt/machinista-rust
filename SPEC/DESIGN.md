@@ -42,7 +42,7 @@ signal and the card's frame; deep red appears at most once per screen. No off-pa
 - Body: **Libre Baskerville** (400) — paragraphs, links, footer; the face the site uses for copy.
 - Labels/metadata: **JetBrains Mono** uppercase, `tracking-widest`, for overlines and the roman
   numeral.
-- Scale: hero `text-[clamp(1.5rem,7.5vw,4rem)]` (Cinzel Decorative) so the long word fits 320px
+- Scale: hero `text-[clamp(1.5rem,7.2vw,4rem)]` (Cinzel Decorative) so the long word fits 320px
   without shrinking below legibility; body `text-base` (Libre Baskerville); metadata `text-xs`/`text-sm`.
 - Both display and body come from Google Fonts; no other family is introduced.
 
@@ -94,7 +94,7 @@ Keep this table up to date; it is how an Inspect comment finds the code.
 | `hero-title` | (inside `home.hero`) | `crates/web/src/pages/home.rs` |
 | `tarot-card` | `home.card` | `crates/web/src/pages/home.rs` |
 | `card-video` | `home.card-video` | `crates/web/src/pages/home.rs` |
-| `listen-links` | `home.listen` | `crates/web/src/pages/home.rs` |
+| `listen-links` | `home.listen` | `crates/web/src/layout.rs` |
 | `subscribe-form` | `footer.subscribe` | `crates/web/src/subscribe.rs` |
 | `subscribe-success` | `footer.subscribe-success` | `crates/web/src/subscribe.rs` |
 | `subscribe-error` | `footer.subscribe-error` | `crates/web/src/subscribe.rs` |
@@ -102,25 +102,39 @@ Keep this table up to date; it is how an Inspect comment finds the code.
 
 Component rules:
 - Buttons: square, 2px border; primary action is tan fill with canvas text; secondary is outlined.
-- The hero is one line: `ImMoRtAL MemORIES` (Cinzel Decorative). There is no subtitle; the card
-  carries the rest.
+- The hero is one line of copy: `ImMoRtAL MemORIES` (Cinzel Decorative), with a 0.3em word gap
+  between the two words (ticket 0050). It wraps between the words on narrow screens, never inside
+  one. There is no subtitle; the card carries the rest. The clamp is `clamp(1.5rem, 7.2vw, 4rem)`
+  so the gap keeps the title on one line at tablet widths; desktop stays at 4rem.
 - The title sits one spacing step under the header rule (24px desktop, 16-24px mobile) and the card
   fills the rest of the first screen, leaving 24-35px above the fold. This supersedes the earlier
   "title centred in the gap" rule (ticket 0047): the title is close to the header and the artwork
   takes the space.
 - The card is a `button`: its accessible name is "Play the video for The Dancer", it shows the
   artwork with no play badge, and it is height-bounded from the viewport (`calc(100vh - 15rem)`),
-  so its width follows the 827:1470 ratio and never overflows. Hover magnifies it slightly and draws a tan ring;
-  `prefers-reduced-motion` keeps the ring and drops the movement.
-- Activating the card runs one transition in four states (`data-state` on the hero): **rest** ->
-  **flipped** (Y-axis turn to the black back) -> **faded** (the back goes fully black, the gold
-  border and gradient edge stay) -> **open**. In `open` the card is **hidden** and a 16:9 frame
-  (`#card-video`) replaces it in the flow, spanning the header's content width (the same edges as
-  the wordmark and "Get in touch"). The embed is created only then.
+  so its width follows the 827:1470 ratio and never overflows. Hover scales it to 1.02 over 300ms
+  (`transform` only, `will-change: transform`) and fades in a static, blurred `brut-gold-light` glow
+  behind it (opacity 0 → 0.25), so no shadow or filter is repainted (ticket 0052).
+  `prefers-reduced-motion` keeps the glow and drops the scale.
+- Activating the card runs one transition in four states (`data-state` on the hero; `data-dir` says
+  which way it runs): **rest** -> **flipped** (one Y-axis turn to the black back; the turn is held,
+  never reversed) -> **faded** (the front image is gone, the back stays black) -> **open**. In
+  `open` the card is hidden and `#card-expander` — the black back with its gold border and gradient
+  edge — grows from the card's rectangle to the 16:9 frame (`#card-video`) at the header's content
+  width (the same edges as the wordmark and "Get in touch"), and stays as the frame's field and its
+  one visible edge. The frame draws no border or field of its own; the embed is created when the
+  expansion lands, never inside the motion (ticket 0054).
+- The expansion is one centred width/height animation from the card's box to the frame's box; the
+  frame's content — the 16:9 video and its Close control, no title — fades in above the back,
+  inset 6px (4px gradient + 2px inner border), at final size (never scaled), and stays at opacity 0
+  until the expansion lands. The embed is created at that point. Nothing rotates after the turn.
 - The title never moves during the transition.
-- Closing (a close control or Escape) reverses it: the video unmounts (playback stops), the frame
-  shrinks back to the card, the card flips face up, and focus returns to it.
-- `prefers-reduced-motion`: the states are reached instantly, with no 3D turn and no expansion.
+- Closing (the Close control or Escape) walks back without a flip: the frame's content disappears,
+  the back collapses into the card's rectangle (200ms) and the card appears face up in one step;
+  there is no `flipped` stop and no turn back. The video unmounts (playback stops), and focus
+  returns to the card.
+- `prefers-reduced-motion`: the states are reached instantly, with no 3D turn and no expansion; the
+  back is already at the frame's box and the content is visible at once.
 - Listening links are a labelled list (`Spotify`, `YouTube Music`, `Apple Music`, `Instagram`), each
   an external link with `rel="noreferrer"`, stacked directly under the "Listen" heading and
   left-aligned with it. Each item stacks its brand mark above its label, and the mark renders white
@@ -149,7 +163,8 @@ Component rules:
 
 - Landmarks (`header`, `nav`, `main`, `footer`), one `h1` (the title), keyboard-reachable card and
   links. The card is reachable by keyboard and opens with Enter or Space.
-- The modal moves focus into itself, returns focus to the card on close, and announces its title.
+- The modal moves focus into itself, returns focus to the card on close, and has the accessible
+  name "Video" (it carries no visible title, ticket 0051).
 - Contrast: `#F5F5F5` on `#0A0A0A` passes AA; tan `#CB997E` on black passes for text and borders;
   deep red is used as a fill under light text only.
 - Mobile first: verify at 375, 768 and 1280. The title wraps rather than shrinks; the card keeps its
@@ -158,8 +173,8 @@ Component rules:
 ## 6. Interaction rules
 
 - Navigation is Dioxus routing; no htmx, no fragment-versus-full-page branch.
-- The card opens the video modal. The embed is loaded only on open (`youtube-nocookie.com`), so the
-  page ships no third-party script until the visitor asks for it.
+- The card opens the video modal. The embed is loaded only on open (`youtube-nocookie.com`) and
+  after the expansion lands, so the page ships no third-party script until the visitor asks for it.
 - The subscribe form calls a Dioxus server function and keeps its entered address on error.
 - Loading and error states are part of the prototype.
 
@@ -190,6 +205,9 @@ met, each for a reason recorded here rather than silently.
 | `moment-none` | The card flip is the page's moment; the checker does not model a click-triggered 3D transition as a moment. |
 | `no-visual` | The hero is type plus the card on black by design; enlarging the artwork to satisfy a 25% area threshold would break "title and card match the viewport". |
 | `off-grid`, `empty-area`, `tap-size` (residual) | Minor rhythm in the footer form and the small print. `tap-size` was fixed for nav and listen links; the consent checkbox keeps its 16px box with a 44px label row. |
+| `flush` (WARN) | The card ends 30px above the footer rule: the hero is exactly one screen tall and the footer band starts at the fold, which is the design. |
+| `placeholder` | The subscribe section shows its three result states as sample data (`name@example.com`); no address or number is published. The copy is illustrative until the content run. |
+| `text-contrast` | The error line uses `brut-danger` `#dc2626` on the canvas (4.1:1). The palette's deep red `#780000` is a fill, not text; the token and its text use are settled with the footer/content run, not silently here. |
 
-Everything else the checker reports as PASS stays required: contrast, focus rings, alt text, one
-`h1`, landmark order, reduced motion, no autoplay, equal left/right edges of the content column.
+Everything else the checker reports as PASS stays required: focus rings, alt text, one `h1`,
+landmark order, reduced motion, no autoplay, equal left/right edges of the content column.

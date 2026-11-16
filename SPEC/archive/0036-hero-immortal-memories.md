@@ -1,6 +1,6 @@
 # 0036 - Hero reads ImMoRtALMemORIES
 
-Status: review
+Status: done
 Phase: prototype
 Blocked by: none
 Blocks: 0033

@@ -22,29 +22,8 @@
   <!-- One stylesheet for prototype and app: Tailwind v4 built from crates/web/tailwind.css into
        SPEC/assets, served at /static by the app in both modes (DESIGN.md section 4). -->
   <link rel="stylesheet" href="/static/tailwind.css">
-  <!-- Prototype-only: the card's state machine (rest -> flipped -> open). The app drives the same
-       classes from a Dioxus signal; nothing here ships. -->
-  <style>
-    #tarot-card .card-inner { transform-style: preserve-3d; }
-    [data-state="flipped"] #tarot-card .card-inner,
-    [data-state="open"] #tarot-card .card-inner { transform: rotateY(180deg); }
-    #card-video { opacity: 0; visibility: hidden; transform: scale(0.92); pointer-events: none; transition: opacity 200ms ease-out, transform 200ms ease-out; }
-    [data-state="open"] #card-video { opacity: 1; visibility: visible; transform: scale(1); pointer-events: auto; }
-    /* 0048: four states - rest, flipped, faded, open. The card is hidden once the video is in,
-       and the frame replaces it in the flow at the header's content width. */
-    [data-state="faded"] .card-face { opacity: 0; transition: opacity 200ms ease-out; }
-    [data-state="open"] #tarot-card { display: none; }
-    #card-video { display: none; }
-    [data-state="open"] #card-video { display: flex; animation: card-expand 400ms ease-out both; }
-    @keyframes card-expand {
-      from { transform: scale(0.32); opacity: 0; }
-      to { transform: scale(1); opacity: 1; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      #tarot-card .card-inner, #card-video, [data-state="faded"] .card-face { transition: none; }
-      [data-state="open"] #card-video { animation: none; }
-    }
-  </style>
+  <!-- The card's four-state transition (rest -> flipped -> faded -> open, ticket 0048) lives in
+       crates/web/tailwind.css with the rest of the shared styles, so the app runs the same rules. -->
 </head>
 <body class="font-sans bg-brut-canvas text-brut-text antialiased flex flex-col min-h-screen">
 
@@ -66,19 +45,22 @@
   <main id="main-content" data-proto="layout.main" class="flex-1 max-w-6xl w-full mx-auto px-4 md:px-8 flex flex-col">
 
     <!-- One section per screen: title and card together fill the first viewport. -->
-    <section id="home-hero" data-proto="home.hero" data-state="rest" aria-labelledby="hero-title"
+    <section id="home-hero" data-proto="home.hero" data-state="rest" data-dir="open" aria-labelledby="hero-title"
              class="flex-1 flex flex-col px-4 pt-6 pb-6 gap-6">
 
-      <h1 id="hero-title" class="font-display text-[clamp(1.5rem,7.5vw,4rem)] leading-tight tracking-wide text-brut-text text-center max-w-full">ImMoRtAL MemORIES</h1>
+      <h1 id="hero-title" class="font-display text-[clamp(1.5rem,7.2vw,4rem)] leading-tight tracking-wide [word-spacing:0.3em] text-brut-text text-center max-w-full">ImMoRtAL MemORIES</h1>
 
-      <div class="relative flex-1 min-h-0 flex items-center justify-center w-full">
+      <div class="relative flex-1 min-h-0 flex items-center justify-center w-full [container-type:inline-size]">
         <!-- The card is the page's one action: it flips, then opens the video. Rest, hover, flipped
              and open are the four states; only rest and hover exist until it is activated. -->
         <button id="tarot-card" data-proto="home.card" type="button"
                 aria-haspopup="dialog" aria-controls="card-video"
                 aria-label="Play the video for The Dancer"
-                class="group relative block h-[calc(100vh-15rem)] w-auto max-w-full aspect-[827/1470] rounded-xl p-1 bg-[linear-gradient(to_bottom_right,#000_0%,#000_70%,var(--color-brut-gold-light)_100%)] bg-brut-canvas motion-safe:transition-[transform,box-shadow] motion-safe:duration-200 motion-safe:ease-out motion-safe:hover:scale-[1.03] motion-safe:hover:shadow-[0_0_28px_rgba(220,196,158,0.35)] focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-brut-primary">
-          <span class="card-inner relative block h-full w-full overflow-hidden rounded-lg border-2 border-brut-gold bg-brut-canvas motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-out">
+                class="group relative block h-[calc(100vh-15rem)] w-auto max-w-full aspect-[827/1470] rounded-xl p-1 bg-[linear-gradient(to_bottom_right,#000_0%,#000_70%,var(--color-brut-gold-light)_100%)] bg-brut-canvas focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-brut-primary">
+          <!-- 0052: the hover glow is a static, blurred field behind the card; only its opacity
+               changes. Nothing animates a shadow or a filter on the card itself. -->
+          <span class="card-glow pointer-events-none absolute -inset-3 rounded-xl bg-brut-gold-light blur-2xl" aria-hidden="true"></span>
+          <span class="card-inner relative block h-full w-full rounded-lg border-2 border-brut-gold bg-brut-canvas motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-out">
             <img src="/static/soultek/card-the-dancer.png"
                  alt="The Dancer, card XVI: a black silhouette with gold filigree on a sepia ground"
                  width="827" height="1470"
@@ -89,18 +71,30 @@
         </button>
 
         <!-- Open state: the card is hidden and this frame replaces it, spanning the header's content
-             width. The embed is created on open only, so nothing third-party loads before the click. -->
-        <div id="card-video" data-proto="home.card-video" role="dialog" aria-modal="true" aria-labelledby="card-video-title"
-             class="z-40 -mx-4 w-[calc(100%+2rem)] flex-col rounded-xl border-2 border-brut-gold bg-brut-canvas">
-          <div class="flex items-center justify-between gap-4 border-b border-brut-border px-4 py-2">
-            <h2 id="card-video-title" class="font-display text-base text-brut-text">The Dancer</h2>
-            <button type="button" id="card-video-close"
-                    class="font-mono text-xs uppercase tracking-widest text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">Close</button>
+             width. The embed is created on open only, so nothing third-party loads before the click.
+             The frame draws no edge of its own (0053): #card-expander is both the black field and
+             the one visible edge, and the content sits 6px inside it (4px gradient + 2px border). -->
+        <div id="card-video" data-proto="home.card-video" role="dialog" aria-modal="true" aria-label="Video"
+             class="relative z-40 -mx-4 w-[calc(100%+2rem)] shrink-0 flex-col rounded-xl p-[6px]">
+          <div class="relative z-30 flex flex-col">
+            <!-- 0051: no visible title. The bar keeps its 41px (the old title's 24px line, py-2 and
+                 the rule) so removing the heading does not resize the frame. -->
+            <div class="flex min-h-[41px] items-center justify-end gap-4 border-b border-brut-border px-4 py-2">
+              <button type="button" id="card-video-close"
+                      class="font-mono text-xs uppercase tracking-widest text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">Close</button>
+            </div>
+            <div class="aspect-video w-full bg-brut-surface flex items-center justify-center">
+              <!-- On open this is the YouTube frame: youtube-nocookie.com/embed/L0pX3p9YzhU?autoplay=1
+                   The video id is the CMS-editable field. -->
+              <p class="font-mono text-xs uppercase tracking-widest text-brut-muted">YouTube embed on open &middot; L0pX3p9YzhU</p>
+            </div>
           </div>
-          <div class="aspect-video w-full bg-brut-surface flex items-center justify-center">
-            <!-- On open this is the YouTube frame: youtube-nocookie.com/embed/L0pX3p9YzhU?autoplay=1
-                 The video id is the CMS-editable field. -->
-            <p class="font-mono text-xs uppercase tracking-widest text-brut-muted">YouTube embed on open &middot; L0pX3p9YzhU</p>
+          <!-- The card's black back, grown into the frame: it starts as the card's rectangle, grows
+               to this frame's box and stays as its field and edge (0053). The content fades in
+               above it. -->
+          <div id="card-expander" aria-hidden="true"
+               class="pointer-events-none absolute z-20 rounded-xl p-1 bg-[linear-gradient(to_bottom_right,#000_0%,#000_70%,var(--color-brut-gold-light)_100%)] bg-brut-canvas">
+            <div class="h-full w-full rounded-lg border-2 border-brut-gold bg-brut-canvas"></div>
           </div>
         </div>
       </div>
@@ -192,6 +186,7 @@
 
       const open = () => {
         clear();
+        hero.dataset.dir = "open";
         if (reduce) {
           hero.dataset.state = "open";
           close.focus();
@@ -206,17 +201,19 @@
       };
       const shut = () => {
         clear();
+        hero.dataset.dir = "close";
         if (reduce) {
           hero.dataset.state = "rest";
           card.focus();
           return;
         }
+        // 0053: the back collapses into the card's rectangle, then the card appears face up in
+        // one step. There is no turn back and no `flipped` stop.
         hero.dataset.state = "faded";
-        later(() => { hero.dataset.state = "flipped"; }, 200);
         later(() => {
           hero.dataset.state = "rest";
           card.focus();
-        }, 700);
+        }, 200);
       };
 
       card.addEventListener("click", open);

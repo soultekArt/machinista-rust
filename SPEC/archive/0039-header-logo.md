@@ -1,6 +1,6 @@
 # 0039 - Header uses the supplied Soultek logo
 
-Status: review
+Status: done
 Phase: prototype
 Blocked by: none
 Blocks: 0033

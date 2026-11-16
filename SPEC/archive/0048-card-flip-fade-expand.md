@@ -1,6 +1,6 @@
 # 0048 - Card flips, fades, expands into the video
 
-Status: review
+Status: done
 Phase: prototype
 Blocked by: 0047
 Blocks: 0034
@@ -47,3 +47,11 @@ Four states implemented in the prototype (`rest`, `flipped`, `faded`, `open`) wi
 `open` and the frame in the flow. Measured: frame edges equal the header content edges exactly
 (96/1088 at 1280, 32/704 at 768, 16/358 at 390), the frame fits the viewport at all three, the title's
 box is unchanged, and `prefers-reduced-motion` reaches `open`/`rest` instantly. Prototype suite 27/27.
+
+## Note
+
+While translating the state machine into the app (ticket 0034), the browser check showed the open
+frame did not take the header's content width: as a flex item, `w-[calc(100%+2rem)]` shrank to its
+content (400px). `shrink-0` is now on `#card-video` in `SPEC/html/index.html`; the frame measures
+96..1184 at 1280, the same edges as the wordmark and "Get in touch". The four states and their
+timings are unchanged.

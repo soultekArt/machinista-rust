@@ -88,6 +88,7 @@ record PocketBase itself rejects comes back as 422 with the address kept in the 
 ```bash
 npm run setup                              # once: installs Playwright's Chromium
 npm run check                              # browser checks (needs the app on :3001)
+npm run card-video                         # card -> video transition, focus and lazy embed
 cargo fmt --check
 cargo clippy --all-targets --all-features -- -D warnings
 cargo test -p web --no-default-features --features server   # production feature set

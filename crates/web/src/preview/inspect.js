@@ -33,14 +33,14 @@
     // added here rather than by the app: an extra node in the hydrated document would desync
     // Dioxus's event handlers.
     try {
+      const keep = () => {
+        const url = new URL(inner.location.href);
+        if (url.searchParams.get("__preview_frame") === "1") return;
+        url.searchParams.set("__preview_frame", "1");
+        inner.history.replaceState(inner.history.state, "", url);
+      };
       if (!inner.__previewFlagGuard) {
         inner.__previewFlagGuard = true;
-        const keep = () => {
-          const url = new URL(inner.location.href);
-          if (url.searchParams.get("__preview_frame") === "1") return;
-          url.searchParams.set("__preview_frame", "1");
-          inner.history.replaceState(inner.history.state, "", url);
-        };
         for (const method of ["pushState", "replaceState"]) {
           const original = inner.history[method].bind(inner.history);
           inner.history[method] = (state, title, url) => {
@@ -49,6 +49,10 @@
           };
         }
       }
+      // A fast (release) bundle hydrates and rewrites the URL before this load handler runs, so the
+      // wrappers above never see that first write. Restore the flag for the current URL too; the
+      // frame keeps `?__preview_frame=1` in both bundles (ticket 0045).
+      keep();
       if (!doc.querySelector("script[data-preview-picker]")) {
         const picker = doc.createElement("script");
         picker.src = "/__preview/picker.js";

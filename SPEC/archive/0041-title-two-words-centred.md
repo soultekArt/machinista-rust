@@ -1,6 +1,6 @@
 # 0041 - Title is two words, centred above the card
 
-Status: review
+Status: done
 Phase: prototype
 Blocked by: 0037
 Blocks: 0033

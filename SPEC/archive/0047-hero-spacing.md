@@ -1,6 +1,6 @@
 # 0047 - Hero spacing follows the first-screen rhythm
 
-Status: review
+Status: done
 Phase: prototype
 Blocked by: none
 Blocks: 0033

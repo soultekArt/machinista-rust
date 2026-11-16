@@ -1,6 +1,6 @@
 # 0040 - Card edge becomes the site's gradient glow
 
-Status: review
+Status: done
 Phase: prototype
 Blocked by: 0037
 Blocks: 0034

@@ -1,6 +1,6 @@
 # 0038 - Listen links under the heading
 
-Status: review
+Status: done
 Phase: prototype
 Blocked by: none
 Blocks: 0035

@@ -20,7 +20,12 @@ tower-http = { version = "0.6", features = ["fs", "trace"], optional = true }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 wasm-bindgen = "0.2"
-web-sys = { version = "0.3", features = ["Document", "Window", "Element", "HtmlElement", "HtmlInputElement"] }
+web-sys = { version = "0.3", features = ["Document", "Window", "Element", "HtmlElement", "HtmlInputElement", "MediaQueryList"] }
+gloo-timers = { version = "0.3", features = ["futures"] }
+
+[dev-dependencies]
+# Render tests: the components' markup is asserted against the prototype (DESIGN.md section 3).
+dioxus-ssr = "0.7.10"
 
 [features]
 default = ["web"]

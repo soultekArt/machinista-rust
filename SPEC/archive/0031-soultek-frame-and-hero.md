@@ -1,6 +1,6 @@
 # 0031 - Soultek frame and hero (prototype)
 
-Status: review
+Status: done
 Phase: prototype
 Blocked by: none
 Blocks: 0033

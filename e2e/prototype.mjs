@@ -123,6 +123,13 @@ try {
   );
 
   const appFrame = await frame("app");
+  // The frame's URL keeps the flag that says "clean document", in every bundle: the app's router
+  // rewrites the URL on hydration, and the shell re-applies the flag instead of letting it drop.
+  record(
+    "the app frame keeps the review flag",
+    appFrame.url().includes("__preview_frame=1"),
+    appFrame.url(),
+  );
   const appHero = await appFrame.evaluate(HERO_JS);
   record(
     "app frame renders at desktop width without a scrollbar",

@@ -4,6 +4,83 @@ use dioxus::prelude::*;
 /// is only created when the card is activated.
 pub const VIDEO_ID: &str = "L0pX3p9YzhU";
 
+/// The card's four states (ticket 0048). The prototype writes the same values to
+/// `#home-hero[data-state]`; the shared stylesheet owns the motion, so app and prototype move
+/// identically.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum CardState {
+    Rest,
+    Flipped,
+    Faded,
+    Open,
+}
+
+/// Which way the sequence is running. The stylesheet keys the close on `data-dir` (0053).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Direction {
+    Open,
+    Close,
+}
+
+impl Direction {
+    /// The value the stylesheet keys on.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Direction::Open => "open",
+            Direction::Close => "close",
+        }
+    }
+}
+
+impl CardState {
+    /// The value the stylesheet keys on.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            CardState::Rest => "rest",
+            CardState::Flipped => "flipped",
+            CardState::Faded => "faded",
+            CardState::Open => "open",
+        }
+    }
+
+    /// In `open` the card is gone; while closing it is already gone from the `faded` step, when the
+    /// back collapses in its place (0053).
+    pub const fn card_hidden(self, direction: Direction) -> bool {
+        matches!(self, CardState::Open)
+            || (matches!(self, CardState::Faded) && matches!(direction, Direction::Close))
+    }
+
+    /// The frame is mounted in `open`, and through the close's `faded` step so the back can
+    /// collapse out of it (0053).
+    pub const fn frame_mounted(self, direction: Direction) -> bool {
+        matches!(self, CardState::Open)
+            || (matches!(self, CardState::Faded) && matches!(direction, Direction::Close))
+    }
+
+    /// The embed exists only in `open`, so nothing third-party loads before the click and playback
+    /// stops as soon as closing starts.
+    pub const fn video_mounted(self) -> bool {
+        matches!(self, CardState::Open)
+    }
+}
+
+/// Opening: flip, fade to black, then expand into the frame. Each delay is milliseconds after the
+/// previous step; together 750ms, as in the prototype's script.
+pub const OPEN_SEQUENCE: [(u32, CardState); 3] = [
+    (0, CardState::Flipped),
+    (500, CardState::Faded),
+    (250, CardState::Open),
+];
+
+/// Closing: the frame's content goes, the back collapses into the card, and the card appears face
+/// up in one step. No `flipped` stop and no turn back (0053); focus returns to the card.
+pub const CLOSE_SEQUENCE: [(u32, CardState); 2] = [(0, CardState::Faded), (200, CardState::Rest)];
+
+/// The back's expansion (0049). The frame's content fades in when it lands, and the embed is
+/// created then — never inside the motion (0054). Only the browser has a timer to wait with.
+#[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
+pub const EXPAND_MS: u32 = 400;
+
 /// Move focus to an element by id, once it is in the document.
 #[cfg(target_arch = "wasm32")]
 fn focus(id: &str) {
@@ -20,103 +97,184 @@ fn focus(id: &str) {
 #[cfg(not(target_arch = "wasm32"))]
 fn focus(_id: &str) {}
 
+/// The prototype reaches every state instantly when motion is reduced; so does the app.
+#[cfg(target_arch = "wasm32")]
+fn prefers_reduced_motion() -> bool {
+    web_sys::window()
+        .and_then(|window| {
+            window
+                .match_media("(prefers-reduced-motion: reduce)")
+                .ok()
+                .flatten()
+        })
+        .is_some_and(|list| list.matches())
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn prefers_reduced_motion() -> bool {
+    false
+}
+
 /// The embed URL for the open state.
 pub fn embed_url() -> String {
     format!("https://www.youtube-nocookie.com/embed/{VIDEO_ID}?autoplay=1&rel=0")
 }
 
-/// Mirrors `#home-hero` in `SPEC/html/index.html`: the title, and the card that opens the video.
-#[component]
-pub fn Home() -> Element {
-    let mut open = use_signal(|| false);
+/// Where focus belongs once a state has rendered: the frame's close control when it opens, the card
+/// when it returns.
+const fn focus_target(state: CardState) -> Option<&'static str> {
+    match state {
+        CardState::Open => Some("card-video-close"),
+        CardState::Rest => Some("tarot-card"),
+        CardState::Flipped | CardState::Faded => None,
+    }
+}
 
-    // After the dialog commits, focus its close control so Escape and Tab stay inside it.
-    use_effect(move || {
-        if open() {
-            focus("card-video-close");
+/// Walks a sequence. `generation` invalidates an older walk when the visitor clicks again mid-way,
+/// so open and close never interleave.
+fn advance(
+    steps: &'static [(u32, CardState)],
+    direction: Direction,
+    mut dir: Signal<Direction>,
+    mut state: Signal<CardState>,
+    mut generation: Signal<u32>,
+    mut focus_on: Signal<Option<&'static str>>,
+) {
+    let mine = *generation.peek() + 1;
+    generation.set(mine);
+    dir.set(direction);
+
+    if prefers_reduced_motion() {
+        let last = steps[steps.len() - 1].1;
+        state.set(last);
+        focus_on.set(focus_target(last));
+        return;
+    }
+
+    state.set(steps[0].1);
+
+    #[cfg(target_arch = "wasm32")]
+    spawn(async move {
+        for (delay, next) in steps.iter().copied().skip(1) {
+            if delay > 0 {
+                gloo_timers::future::TimeoutFuture::new(delay).await;
+            }
+            if *generation.peek() != mine {
+                return;
+            }
+            state.set(next);
+            if let Some(id) = focus_target(next) {
+                focus_on.set(Some(id));
+            }
         }
     });
 
-    // The card is the page's one action. Clicking it flips the card (CSS, by `data-state`) and then
-    // mounts the 16:9 frame; closing unmounts it, which stops playback.
-    let state = if open() { "open" } else { "rest" };
+    // The server never runs the interaction; the sequence exists for the hydrated client.
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let _ = (&mut state, &mut focus_on, &steps);
+    }
+}
+
+/// Mirrors `#home-hero` in `SPEC/html/index.html`: the title, and the card that opens the video.
+#[component]
+pub fn Home() -> Element {
+    let state = use_signal(|| CardState::Rest);
+    let dir = use_signal(|| Direction::Open);
+    let generation = use_signal(|| 0u32);
+    let mut focus_on = use_signal(|| None::<&'static str>);
+    let mut video_ready = use_signal(|| false);
+
+    // 0054: the embed is mounted only once the back has landed (and at once with reduced motion),
+    // so no third-party frame is painted or requested inside the opening motion.
+    use_effect(move || {
+        let open = state() == CardState::Open && dir() == Direction::Open;
+        if !open {
+            video_ready.set(false);
+        } else if prefers_reduced_motion() {
+            video_ready.set(true);
+        } else {
+            #[cfg(target_arch = "wasm32")]
+            {
+                let mine = generation();
+                spawn(async move {
+                    gloo_timers::future::TimeoutFuture::new(EXPAND_MS).await;
+                    if *generation.peek() == mine && *state.peek() == CardState::Open {
+                        video_ready.set(true);
+                    }
+                });
+            }
+        }
+    });
+
+    // Focus moves only after the state that mounts the target has committed. Reading `state` makes
+    // the effect re-run on every state change, not just when the target changes.
+    use_effect(move || {
+        let _ = state();
+        if let Some(id) = focus_on() {
+            focus_on.set(None);
+            focus(id);
+        }
+    });
+
+    let current = state();
+    let direction = dir();
 
     rsx! {
         section {
             id: "home-hero",
             "data-proto": "home.hero",
-            "data-state": state,
+            "data-state": current.as_str(),
+            "data-dir": direction.as_str(),
             "aria-labelledby": "hero-title",
-            class: "flex-1 flex flex-col px-4 py-6",
-            onkeydown: move |event| {
-                if event.key() == Key::Escape && open() {
-                    open.set(false);
-                    focus("tarot-card");
+            class: "flex-1 flex flex-col px-4 pt-6 pb-6 gap-6",
+            onkeydown: move |event: KeyboardEvent| {
+                if event.key() == Key::Escape && state() != CardState::Rest {
+                    advance(&CLOSE_SEQUENCE, Direction::Close, dir, state, generation, focus_on);
                 }
             },
-            div { class: "flex-1 flex items-center justify-center",
-                h1 {
-                    id: "hero-title",
-                    class: "font-display text-[clamp(1.5rem,7.5vw,4rem)] leading-tight tracking-wide text-brut-text text-center max-w-full",
-                    {shared::PRODUCT_TAGLINE}
-                }
+            h1 {
+                id: "hero-title",
+                class: "font-display text-[clamp(1.5rem,7.2vw,4rem)] leading-tight tracking-wide [word-spacing:0.3em] text-brut-text text-center max-w-full",
+                {shared::PRODUCT_TAGLINE}
             }
-            div { class: "relative flex items-end justify-center w-full",
-                button {
-                    id: "tarot-card",
-                    "data-proto": "home.card",
-                    r#type: "button",
-                    "aria-haspopup": "dialog",
-                    "aria-controls": "card-video",
-                    "aria-label": "Play the video for The Dancer",
-                    class: "group relative block h-[min(52vh,30rem)] aspect-[827/1470] rounded-xl p-1 bg-[linear-gradient(to_bottom_right,#000_0%,#000_70%,var(--color-brut-gold-light)_100%)] bg-brut-canvas motion-safe:transition-[transform,box-shadow] motion-safe:duration-200 motion-safe:ease-out motion-safe:hover:scale-[1.03] motion-safe:hover:shadow-[0_0_28px_rgba(220,196,158,0.35)] focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-brut-primary",
-                    onclick: move |_| open.set(true),
-                    span {
-                        class: if open() {
-                            "block h-full w-full overflow-hidden rounded-lg border-2 border-brut-gold bg-brut-canvas motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-out [transform:rotateY(180deg)]"
-                        } else {
-                            "block h-full w-full overflow-hidden rounded-lg border-2 border-brut-gold bg-brut-canvas motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-out"
-                        },
-                        img {
-                            src: "/static/soultek/card-the-dancer.png",
-                            alt: "The Dancer, card XVI: a black silhouette with gold filigree on a sepia ground",
-                            width: "827",
-                            height: "1470",
-                            class: "h-full w-full object-cover rounded-lg",
+            div { class: "relative flex-1 min-h-0 flex items-center justify-center w-full [container-type:inline-size]",
+                if !current.card_hidden(direction) {
+                    button {
+                        id: "tarot-card",
+                        "data-proto": "home.card",
+                        r#type: "button",
+                        "aria-haspopup": "dialog",
+                        "aria-controls": "card-video",
+                        "aria-label": "Play the video for The Dancer",
+                        class: "group relative block h-[calc(100vh-15rem)] w-auto max-w-full aspect-[827/1470] rounded-xl p-1 bg-[linear-gradient(to_bottom_right,#000_0%,#000_70%,var(--color-brut-gold-light)_100%)] bg-brut-canvas focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-brut-primary",
+                        onclick: move |_| advance(&OPEN_SEQUENCE, Direction::Open, dir, state, generation, focus_on),
+                        // 0052: the hover is a static, blurred glow (opacity only); nothing animates
+                        // a shadow or a filter on the card itself.
+                        span {
+                            class: "card-glow pointer-events-none absolute -inset-3 rounded-xl bg-brut-gold-light blur-2xl",
+                            "aria-hidden": "true",
+                        }
+                        span { class: "card-inner relative block h-full w-full rounded-lg border-2 border-brut-gold bg-brut-canvas motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-out",
+                            img {
+                                src: "/static/soultek/card-the-dancer.png",
+                                alt: "The Dancer, card XVI: a black silhouette with gold filigree on a sepia ground",
+                                width: "827",
+                                height: "1470",
+                                class: "card-face absolute inset-0 h-full w-full object-cover rounded-lg [backface-visibility:hidden]",
+                            }
+                            // The black back the card turns to before it opens.
+                            span {
+                                class: "absolute inset-0 rounded-lg border-2 border-brut-gold bg-brut-canvas [transform:rotateY(180deg)] [backface-visibility:hidden]",
+                                "aria-hidden": "true",
+                            }
                         }
                     }
                 }
-                if open() {
-                    div {
-                        id: "card-video",
-                        tabindex: "-1",
-                        "data-proto": "home.card-video",
-                        role: "dialog",
-                        "aria-modal": "true",
-                        "aria-labelledby": "card-video-title",
-                        class: "absolute inset-x-0 z-40 mx-auto flex w-full max-w-3xl flex-col border-2 border-brut-gold bg-brut-canvas",
-                        div { class: "flex items-center justify-between gap-4 border-b border-brut-border px-4 py-2",
-                            h2 { id: "card-video-title", class: "font-display text-base text-brut-text", "The Dancer" }
-                            button {
-                                id: "card-video-close",
-                                r#type: "button",
-                                class: "font-mono text-xs uppercase tracking-widest text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary",
-                                onclick: move |_| {
-                                    open.set(false);
-                                    focus("tarot-card");
-                                },
-                                "Close"
-                            }
-                        }
-                        div { class: "aspect-video w-full bg-brut-surface",
-                            iframe {
-                                src: embed_url(),
-                                title: "Soultek — The Dancer",
-                                class: "h-full w-full",
-                                allow: "autoplay; encrypted-media; picture-in-picture",
-                                allowfullscreen: true,
-                            }
-                        }
+                if current.frame_mounted(direction) {
+                    CardVideo {
+                        show_video: current.video_mounted() && video_ready(),
+                        onclose: move |_| advance(&CLOSE_SEQUENCE, Direction::Close, dir, state, generation, focus_on),
                     }
                 }
             }
@@ -124,16 +282,243 @@ pub fn Home() -> Element {
     }
 }
 
+/// The 16:9 frame the card opens into (tickets 0051/0053): no visible title, and `#card-expander`
+/// is the frame's field and its one visible edge, with the content 6px inside it. The embed is
+/// created only in `open`, so the closing frame has already stopped playback.
+#[component]
+pub fn CardVideo(show_video: bool, onclose: EventHandler<MouseEvent>) -> Element {
+    rsx! {
+        div {
+            id: "card-video",
+            "data-proto": "home.card-video",
+            role: "dialog",
+            "aria-modal": "true",
+            "aria-label": "Video",
+            class: "relative z-40 -mx-4 w-[calc(100%+2rem)] shrink-0 flex-col rounded-xl p-[6px]",
+            div { class: "relative z-30 flex flex-col",
+                div { class: "flex min-h-[41px] items-center justify-end gap-4 border-b border-brut-border px-4 py-2",
+                    button {
+                        id: "card-video-close",
+                        r#type: "button",
+                        class: "font-mono text-xs uppercase tracking-widest text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary",
+                        onclick: move |event| onclose.call(event),
+                        "Close"
+                    }
+                }
+                div { class: "aspect-video w-full bg-brut-surface flex items-center justify-center",
+                    if show_video {
+                        iframe {
+                            src: embed_url(),
+                            title: "Soultek — The Dancer",
+                            class: "h-full w-full",
+                            allow: "autoplay; encrypted-media; picture-in-picture",
+                            allowfullscreen: true,
+                        }
+                    }
+                }
+            }
+            // The card's black back, grown into the frame: it stays as the frame's field and edge.
+            div {
+                id: "card-expander",
+                "aria-hidden": "true",
+                class: "pointer-events-none absolute z-20 rounded-xl p-1 bg-[linear-gradient(to_bottom_right,#000_0%,#000_70%,var(--color-brut-gold-light)_100%)] bg-brut-canvas",
+                div { class: "h-full w-full rounded-lg border-2 border-brut-gold bg-brut-canvas" }
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
+    use super::*;
+
     #[test]
     fn the_embed_is_nocookie_and_autoplays_only_once_opened() {
-        let url = super::embed_url();
+        let url = embed_url();
         assert!(
             url.starts_with("https://www.youtube-nocookie.com/embed/"),
             "{url}"
         );
-        assert!(url.contains(super::VIDEO_ID), "{url}");
+        assert!(url.contains(VIDEO_ID), "{url}");
         assert!(url.contains("autoplay=1"), "{url}");
+    }
+
+    /// 0053: opening runs rest -> flipped -> faded -> open; closing collapses the back and returns
+    /// the card face up, so it is faded -> rest and never flips back. The prototype's script
+    /// (SPEC/html/index.html) carries the same timings.
+    #[test]
+    fn the_card_runs_the_prototypes_states_in_order() {
+        assert_eq!(
+            OPEN_SEQUENCE.map(|(_, state)| state),
+            [CardState::Flipped, CardState::Faded, CardState::Open]
+        );
+        assert_eq!(OPEN_SEQUENCE.map(|(delay, _)| delay), [0, 500, 250]);
+        assert_eq!(
+            CLOSE_SEQUENCE.map(|(_, state)| state),
+            [CardState::Faded, CardState::Rest]
+        );
+        assert_eq!(CLOSE_SEQUENCE.map(|(delay, _)| delay), [0, 200]);
+    }
+
+    /// 0053: the frame stays mounted while the back collapses (the close's `faded` step) and the
+    /// card is hidden there; the iframe is gone at that point, so playback stops.
+    #[test]
+    fn the_closing_faded_step_holds_the_frame_and_hides_the_card() {
+        assert!(CardState::Faded.card_hidden(Direction::Close));
+        assert!(CardState::Faded.frame_mounted(Direction::Close));
+        assert!(!CardState::Faded.video_mounted());
+        assert!(!CardState::Faded.card_hidden(Direction::Open));
+        assert!(!CardState::Faded.frame_mounted(Direction::Open));
+        for state in [CardState::Rest, CardState::Flipped] {
+            assert!(!state.card_hidden(Direction::Open), "{state:?}");
+            assert!(!state.card_hidden(Direction::Close), "{state:?}");
+            assert!(!state.frame_mounted(Direction::Close), "{state:?}");
+        }
+        assert!(CardState::Open.card_hidden(Direction::Open));
+        assert!(CardState::Open.frame_mounted(Direction::Open));
+        assert!(CardState::Open.video_mounted());
+    }
+
+    #[test]
+    fn the_states_are_the_prototypes_attribute_values() {
+        let values: Vec<&str> = [
+            CardState::Rest,
+            CardState::Flipped,
+            CardState::Faded,
+            CardState::Open,
+        ]
+        .map(CardState::as_str)
+        .into();
+        assert_eq!(values, ["rest", "flipped", "faded", "open"]);
+    }
+
+    /// 0047: the title is the hero's first child, directly under the header, and the card takes the
+    /// rest of the screen. The rest state is what the browser checks compare with the prototype.
+    #[test]
+    fn the_rest_state_mirrors_the_prototypes_hero() {
+        let html = dioxus_ssr::render_element(rsx! { Home {} });
+
+        assert!(html.contains(r#"id="home-hero""#), "{html}");
+        assert!(html.contains(r#"data-proto="home.hero""#), "{html}");
+        assert!(html.contains(r#"data-state="rest""#), "{html}");
+        assert!(html.contains(r#"data-dir="open""#), "{html}");
+        assert!(
+            html.contains("flex-1 flex flex-col px-4 pt-6 pb-6 gap-6"),
+            "{html}"
+        );
+        assert!(html.contains(r#"id="hero-title""#), "{html}");
+        assert!(html.contains(shared::PRODUCT_TAGLINE), "{html}");
+        assert!(!html.contains("hero-subtitle"), "{html}");
+        assert!(html.contains(r#"id="tarot-card""#), "{html}");
+        assert!(html.contains("h-[calc(100vh-15rem)]"), "{html}");
+        assert!(html.contains("card-inner"), "{html}");
+        // The frame is not in the document until the card is activated.
+        assert!(!html.contains(r#"id="card-video""#), "{html}");
+    }
+
+    /// 0050: the title carries the prototype's 0.3em word gap and its clamp; the app reads the same
+    /// values, not an older line.
+    #[test]
+    fn the_title_carries_the_prototypes_gap_and_clamp() {
+        let html = dioxus_ssr::render_element(rsx! { Home {} });
+
+        assert!(html.contains("text-[clamp(1.5rem,7.2vw,4rem)]"), "{html}");
+        assert!(html.contains("[word-spacing:0.3em]"), "{html}");
+        assert!(!html.contains("7.5vw"), "{html}");
+    }
+
+    /// 0049: the expansion's start and end are measured in the card row (`100cqw`), so the row is
+    /// the inline-size container in the app too.
+    #[test]
+    fn the_card_row_is_the_expansions_container() {
+        let html = dioxus_ssr::render_element(rsx! { Home {} });
+
+        assert!(html.contains("[container-type:inline-size]"), "{html}");
+    }
+
+    /// 0052: the hover is a static glow (opacity only) and a 1.02 transform. No shadow is
+    /// animated, and the artwork is no longer clipped into a flat plane (`overflow-hidden`).
+    #[test]
+    fn the_card_hover_is_the_prototypes_quiet_glow() {
+        let html = dioxus_ssr::render_element(rsx! { Home {} });
+
+        assert!(html.contains("card-glow"), "{html}");
+        assert!(html.contains("blur-2xl"), "{html}");
+        assert!(html.contains("bg-brut-gold-light"), "{html}");
+        assert!(html.contains("pointer-events-none"), "{html}");
+        assert!(!html.contains("hover:shadow"), "{html}");
+        assert!(!html.contains("hover:scale-[1.03]"), "{html}");
+        assert!(
+            !html.contains("transition-[transform,box-shadow]"),
+            "{html}"
+        );
+        assert!(!html.contains("overflow-hidden"), "{html}");
+    }
+
+    /// The frame takes an `EventHandler`, which is built at `rsx!` time; a probe component supplies
+    /// it inside its render, where Dioxus has a runtime.
+    #[component]
+    fn FrameProbe(show_video: bool) -> Element {
+        rsx! {
+            CardVideo { show_video: show_video, onclose: move |_| {} }
+        }
+    }
+
+    fn render_frame(show_video: bool) -> String {
+        dioxus_ssr::render_element(rsx! { FrameProbe { show_video: show_video } })
+    }
+
+    /// 0051/0053: the frame has no title, keeps its bar height and names itself; the expander is
+    /// its only edge, and the content sits 6px inside it.
+    #[test]
+    fn the_open_frame_has_no_title_and_one_edge() {
+        let html = render_frame(false);
+
+        assert!(html.contains(r#"id="card-video""#), "{html}");
+        assert!(html.contains(r#"role="dialog""#), "{html}");
+        assert!(html.contains(r#"aria-modal="true""#), "{html}");
+        assert!(html.contains(r#"aria-label="Video""#), "{html}");
+        assert!(!html.contains("aria-labelledby"), "{html}");
+        assert!(!html.contains("card-video-title"), "{html}");
+        assert!(!html.contains("The Dancer"), "{html}");
+        assert!(html.contains("justify-end"), "{html}");
+        assert!(html.contains("min-h-[41px]"), "{html}");
+        assert!(
+            html.contains(
+                "relative z-40 -mx-4 w-[calc(100%+2rem)] shrink-0 flex-col rounded-xl p-[6px]"
+            ),
+            "{html}"
+        );
+        assert!(html.contains("relative z-30 flex flex-col"), "{html}");
+        assert!(html.contains(r#"id="card-expander""#), "{html}");
+        assert!(html.contains(r#"id="card-video-close""#), "{html}");
+    }
+
+    /// 0034: the embed is created only in the open state, so nothing third-party loads before the
+    /// click and playback stops when the frame is closing.
+    #[test]
+    fn the_embed_exists_only_when_the_frame_is_open() {
+        let closed = render_frame(false);
+        let open = render_frame(true);
+
+        assert!(!closed.contains("<iframe"), "{closed}");
+        assert!(open.contains("<iframe"), "{open}");
+        assert!(
+            open.contains("https://www.youtube-nocookie.com/embed/"),
+            "{open}"
+        );
+    }
+
+    /// 0054: the embed mounts when the back has landed. The app's timer and the stylesheet's
+    /// content-fade delay are one number, so neither can drift silently.
+    #[test]
+    fn the_embed_mounts_when_the_frames_content_fades_in() {
+        let css = include_str!("../../tailwind.css");
+        assert!(
+            css.contains(&format!(
+                "card-content-in 180ms {EXPAND_MS:?}ms ease-out both"
+            )),
+            "{css}"
+        );
     }
 }

@@ -1,6 +1,6 @@
 # 0037 - Card flip, expand and video
 
-Status: review
+Status: done
 Phase: prototype
 Blocked by: 0036
 Blocks: 0034

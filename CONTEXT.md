@@ -47,6 +47,15 @@ See `SPEC/DESIGN.md` for design rules and `SPEC/WORKFLOW.md` for the enforceable
 
 ## Changelog
 
+- **2026-11-16** - Soultek home page shipped (plan 0030, tickets 0031-0054): one screen with the
+  `ImMoRtAL MemORIES` title, the tarot card and the listening/newsletter footer. Prototype rounds
+  1-8 settled the card's transition - one flip, the black back expanding into the 16:9 frame with
+  the expander as its only edge, content fading in at final size, no flip on close; the hover is a
+  static glow with a 1.02 transform; the video frame carries no title. The Dioxus port (`Direction`,
+  `CardVideo`, `EXPAND_MS`) keeps every id and `data-proto`, and the embed is created 400ms after
+  `open`, never inside the motion. Comments validated and archived; the review run rotated to
+  `r002`. Checks: commit gate `--full` exit 0, `npm run check` 12/12 + 28/28, `card-video` 24/24.
+
 Newest first. One entry per committed change: date, what changed, which `SPEC/` documents it produced.
 
 - **2026-11-16** - Prototype round 6 (ticket 0048): the card-to-video transition is four states -

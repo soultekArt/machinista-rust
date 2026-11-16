@@ -3739,6 +3739,8 @@ version = "0.1.0"
 dependencies = [
  "axum",
  "dioxus",
+ "dioxus-ssr",
+ "gloo-timers",
  "reqwest",
  "serde",
  "serde_json",

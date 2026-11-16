@@ -1,6 +1,6 @@
 # 0042 - Brand icons on the listen links
 
-Status: review
+Status: done
 Phase: prototype
 Blocked by: 0038
 Blocks: 0035

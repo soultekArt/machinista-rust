@@ -1,6 +1,6 @@
 # 0046 - Listening marks are white, above their labels
 
-Status: review
+Status: done
 Phase: prototype
 Blocked by: none
 Blocks: 0035
