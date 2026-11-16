@@ -3,64 +3,101 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <!-- PWA head: same tokens as @theme below; the manifest and icons are served from /assets. -->
   <meta name="theme-color" content="#0A0A0A">
   <link rel="manifest" href="/static/manifest.webmanifest">
   <link rel="icon" href="/static/icons/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
-  <title>Robert Banziziki | Documentary Filmmaker</title>
+  <title>Soultek | Le voyage de Soulcito</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Darker+Grotesque:wght@500;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <!-- One stylesheet for prototype and app: Tailwind v4 built from crates/web/tailwind.css into
-       SPEC/assets, served at /assets by the app in both modes (DESIGN.md section 4). -->
+       SPEC/assets, served at /static by the app in both modes (DESIGN.md section 4). -->
   <link rel="stylesheet" href="/static/tailwind.css">
 </head>
 <body class="font-sans bg-brut-canvas text-brut-text antialiased flex flex-col min-h-screen">
 
   <header id="app-header" data-proto="layout.header" class="border-b border-brut-border">
-    <div class="max-w-6xl mx-auto px-4 md:px-8 py-3 flex flex-col gap-2 md:flex-row md:items-center md:justify-between md:gap-6">
-      <a href="/" class="text-sm font-mono text-brut-text hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">Robert Banziziki</a>
-      <nav id="site-nav" data-proto="layout.nav" aria-label="Main" class="flex flex-wrap gap-x-4 gap-y-1 md:gap-8">
-        <a href="/" aria-current="page" class="text-sm font-mono text-brut-text underline underline-offset-4 focus-visible:text-brut-primary hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">Home</a>
-        <a href="/about" class="text-sm font-mono text-brut-text hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">About</a>
+    <div class="max-w-6xl mx-auto px-4 md:px-8 py-4 flex items-center justify-between gap-6">
+      <a href="/" class="font-display text-lg md:text-xl tracking-wide text-brut-text hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">Soultek</a>
+      <nav id="site-nav" data-proto="layout.nav" aria-label="Main" class="flex gap-6">
+        <a href="mailto:booking@soultek.art" class="font-mono text-xs uppercase tracking-widest text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">Get in touch</a>
       </nav>
     </div>
   </header>
 
-  <main id="main-content" data-proto="layout.main" class="flex-1 max-w-6xl w-full mx-auto px-4 md:px-8">
+  <main id="main-content" data-proto="layout.main" class="flex-1 w-full">
 
-    <section id="home-hero" data-proto="home.hero" aria-labelledby="hero-name" class="relative mt-6 md:mt-8 border border-brut-border overflow-hidden">
-      <img src="/static/hero-dust-road.png" alt="Dusty road at dusk with long shadows across the asphalt" class="w-full h-64 md:h-[420px] object-cover opacity-90" width="160" height="90">
-      <div class="absolute inset-0 flex flex-col justify-center gap-2 px-6 md:px-10 bg-gradient-to-r from-brut-canvas/70 to-transparent">
-        <h1 id="hero-name" class="text-4xl md:text-5xl font-extrabold tracking-tight">Robert Banziziki</h1>
-        <p id="hero-tagline" class="font-mono text-xs md:text-sm uppercase tracking-widest text-brut-muted">Documentary Filmmaker</p>
+    <section id="home-hero" data-proto="home.hero" aria-labelledby="hero-title"
+             class="min-h-[calc(100vh-4.5rem)] flex flex-col items-center justify-center gap-10 px-4 py-16 md:py-24">
+
+      <div class="flex flex-col items-center gap-3 text-center">
+        <h1 id="hero-title" class="font-display text-5xl md:text-7xl tracking-wide text-brut-text">Soultek</h1>
+        <p id="hero-subtitle" class="font-sans italic text-lg md:text-xl text-brut-primary">Le voyage de Soulcito</p>
       </div>
+
+      <!-- The card is the page's one action: it opens the video. In the app it is a button; the
+           prototype shows the same element and the modal markup below. -->
+      <button id="tarot-card" data-proto="home.card" type="button"
+              aria-haspopup="dialog" aria-controls="card-video"
+              aria-label="Play the video for The Dancer"
+              class="group relative block w-[min(78vw,20rem)] md:w-[22rem] border-2 border-brut-primary bg-brut-surface transition-transform duration-200 ease-out hover:-translate-y-0.5 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-brut-primary">
+        <img src="/static/soultek/card-the-dancer.png"
+             alt="The Dancer, card XVI: a black silhouette with gold filigree on a sepia ground"
+             width="827" height="1470"
+             class="block w-full h-auto opacity-95 group-hover:opacity-100 transition-opacity duration-200">
+        <span class="absolute inset-0 flex items-end justify-center pb-6">
+          <span class="flex items-center gap-2 bg-brut-canvas/80 border-2 border-brut-primary px-4 py-2 font-mono text-xs uppercase tracking-widest text-brut-primary">
+            <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            Play
+          </span>
+        </span>
+        <span class="sr-only">The Dancer, card XVI — plays the film on YouTube</span>
+      </button>
+
+      <p class="font-mono text-xs uppercase tracking-widest text-brut-muted">XVI &middot; The Dancer</p>
+
+      <!-- Modal state: hidden until the card is activated. The app loads the YouTube embed here on
+           open (youtube-nocookie.com), so nothing third-party loads before the click. -->
+      <div id="card-video" data-proto="home.card-video" class="fixed inset-0 z-50 items-center justify-center bg-brut-canvas/90 p-4 hidden" role="dialog" aria-modal="true" aria-labelledby="card-video-title">
+        <div class="relative w-full max-w-3xl border-2 border-brut-primary bg-brut-surface">
+          <div class="flex items-center justify-between gap-4 border-b border-brut-border px-4 py-2">
+            <h2 id="card-video-title" class="font-display text-base text-brut-text">The Dancer</h2>
+            <button type="button" data-close-video class="font-mono text-xs uppercase tracking-widest text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">Close</button>
+          </div>
+          <div class="aspect-video w-full bg-brut-canvas flex items-center justify-center">
+            <!-- Replaced by the embed on open. The video id is the CMS-editable field. -->
+            <p class="font-mono text-xs uppercase tracking-widest text-brut-muted">YouTube embed on open &middot; L0pX3p9YzhU</p>
+          </div>
+        </div>
+      </div>
+
     </section>
 
   </main>
 
   <footer id="site-footer" data-proto="layout.footer" class="border-t border-brut-border">
-    <div class="max-w-6xl mx-auto px-4 md:px-8 py-16 grid grid-cols-1 md:grid-cols-3 gap-12">
 
-      <section id="follow-me" data-proto="footer.follow-me" aria-labelledby="follow-me-heading" class="md:col-span-1">
-        <h2 id="follow-me-heading" class="text-2xl font-bold mb-4">Follow Me.</h2>
-        <p id="follow-me-newsletter" data-proto="footer.follow-me-newsletter" class="font-mono text-xs uppercase tracking-widest text-brut-muted mb-2">Newsletter</p>
-        <ul class="flex flex-wrap gap-x-4 gap-y-2 list-none p-0 m-0 mb-8 font-mono text-sm">
-          <li><a href="https://facebook.com/robertbanziziki" class="text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">facebook.</a></li>
-          <li><a href="https://youtube.com/@robertbanziziki" class="text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">youtube.</a></li>
-          <li><a href="https://vimeo.com/robertbanziziki" class="text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">vimeo.</a></li>
-          <li><a href="https://instagram.com/robertbanziziki" class="text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">instagram.</a></li>
-          <li><a href="https://twitter.com/robertbanziziki" class="text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">twitter.</a></li>
+    <section id="listen-links" data-proto="home.listen" aria-labelledby="listen-heading" class="border-b border-brut-border">
+      <div class="max-w-6xl mx-auto px-4 md:px-8 py-12 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <h2 id="listen-heading" class="font-display text-xl text-brut-text">Listen</h2>
+        <ul class="flex flex-wrap gap-x-6 gap-y-3 list-none p-0 m-0 font-mono text-xs uppercase tracking-widest">
+          <li><a href="https://open.spotify.com/album/3BJ4t4KMdyO02ddTeLma8D" rel="noreferrer" target="_blank" class="text-brut-text hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">Spotify</a></li>
+          <li><a href="https://music.youtube.com/playlist?list=OLAK5uy_m5vxU-YpyLbuTazGk4KpoDxz_lH4BTD7s" rel="noreferrer" target="_blank" class="text-brut-text hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">YouTube Music</a></li>
+          <li><a href="https://music.apple.com/nl/album/1800081440" rel="noreferrer" target="_blank" class="text-brut-text hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">Apple Music</a></li>
+          <li><a href="https://www.instagram.com/soul.tek" rel="noreferrer" target="_blank" class="text-brut-text hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">Instagram</a></li>
         </ul>
-        <address class="not-italic font-mono text-sm text-brut-muted leading-relaxed">
-          <a href="mailto:soul.tek.music@gmail.com" class="hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">soul.tek.music@gmail.com</a><br>
-          <a href="tel:+33612345678" class="hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">+33 6 12 34 56 78</a>
-        </address>
+      </div>
+    </section>
+
+    <div class="max-w-6xl mx-auto px-4 md:px-8 py-16 grid grid-cols-1 md:grid-cols-2 gap-12">
+
+      <section id="newsletter" aria-labelledby="newsletter-heading">
+        <h2 id="newsletter-heading" class="font-display text-xl mb-4">Newsletter</h2>
+        <p class="text-brut-muted max-w-md">Occasional notes from the studio: new music, screenings, the next card.</p>
       </section>
 
-      <section id="subscribe-form" data-proto="footer.subscribe" aria-labelledby="subscribe-heading" class="md:col-span-2">
-        <h2 id="subscribe-heading" class="text-2xl font-bold mb-4">Subscribe Form</h2>
+      <section id="subscribe-form" data-proto="footer.subscribe" aria-labelledby="subscribe-heading">
+        <h2 id="subscribe-heading" class="font-display text-xl mb-4">Subscribe</h2>
         <form action="/subscribe" method="post" class="max-w-md flex flex-col gap-4">
           <div class="flex flex-col gap-1">
             <label for="subscribe-email" class="font-mono text-xs uppercase tracking-widest text-brut-muted">Email address <span aria-hidden="true">*</span></label>
@@ -70,80 +107,20 @@
           <div class="flex items-start gap-2">
             <input id="subscribe-consent" name="consent" type="checkbox" required
                    class="mt-1 size-4 bg-brut-surface border-2 border-brut-border accent-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">
-            <label for="subscribe-consent" class="text-sm text-brut-muted font-mono">Yes, subscribe me to your newsletter. <span aria-hidden="true">*</span></label>
+            <label for="subscribe-consent" class="text-sm text-brut-muted font-mono">Yes, subscribe me to the newsletter. <span aria-hidden="true">*</span></label>
           </div>
           <button type="submit" class="self-start bg-brut-text text-brut-canvas font-mono text-sm uppercase tracking-widest border-2 border-brut-text px-6 py-2 hover:border-brut-primary hover:text-brut-primary hover:bg-transparent focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">
             Subscribe
           </button>
         </form>
       </section>
+
     </div>
-
-    <!-- Subscribe states (ticket 0024). The live form above swaps to these three fragments; each
-         is a complete copy of #subscribe-form with a distinct state id, so both displays can be
-         compared. They are illustrative and never submitted from this page. -->
-    <section aria-labelledby="subscribe-states-heading" class="max-w-6xl mx-auto px-4 md:px-8 py-16 border-t border-brut-border">
-      <h2 id="subscribe-states-heading" class="text-2xl font-bold mb-2">Subscribe form: states</h2>
-      <p class="font-mono text-xs uppercase tracking-widest text-brut-muted mb-8">Prototype reference for POST /subscribe</p>
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-
-        <!-- Success: swapped in for the whole section after a successful POST. -->
-        <section id="subscribe-success" data-proto="footer.subscribe-success" aria-labelledby="subscribe-success-heading" class="border border-brut-border p-4">
-          <h3 id="subscribe-success-heading" class="text-2xl font-bold mb-4">Subscribe Form</h3>
-          <div role="status" class="max-w-md border-2 border-brut-success px-4 py-3">
-            <p id="subscribe-success-message" class="text-base">You're on the list.</p>
-            <p id="subscribe-success-email" class="font-mono text-xs text-brut-muted mt-1">name@example.com</p>
-          </div>
-        </section>
-
-        <!-- Invalid e-mail (422): keeps what was typed and says why. -->
-        <section id="subscribe-error" data-proto="footer.subscribe-error" aria-labelledby="subscribe-error-heading" class="border border-brut-border p-4">
-          <h3 id="subscribe-error-heading" class="text-2xl font-bold mb-4">Subscribe Form</h3>
-          <form class="max-w-md flex flex-col gap-4" aria-describedby="subscribe-error-message">
-            <div class="flex flex-col gap-1">
-              <label for="subscribe-error-email" class="font-mono text-xs uppercase tracking-widest text-brut-muted">Email address <span aria-hidden="true">*</span></label>
-              <input id="subscribe-error-email" name="email" type="email" value="not-an-email" aria-invalid="true" aria-describedby="subscribe-error-message"
-                     class="bg-brut-surface border-2 border-brut-border px-3 py-2 text-base text-brut-text placeholder:text-brut-muted focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">
-              <p id="subscribe-error-message" role="alert" class="text-sm text-brut-danger">Enter an email address like name@example.com.</p>
-            </div>
-            <div class="flex items-start gap-2">
-              <input id="subscribe-error-consent" name="consent" type="checkbox" checked
-                     class="mt-1 size-4 bg-brut-surface border-2 border-brut-border accent-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">
-              <label for="subscribe-error-consent" class="text-sm text-brut-muted font-mono">Yes, subscribe me to your newsletter. <span aria-hidden="true">*</span></label>
-            </div>
-            <button type="button" class="self-start bg-brut-text text-brut-canvas font-mono text-sm uppercase tracking-widest border-2 border-brut-text px-6 py-2 hover:border-brut-primary hover:text-brut-primary hover:bg-transparent focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">
-              Subscribe
-            </button>
-          </form>
-        </section>
-
-        <!-- Unavailable (502): the list cannot be reached; try later. -->
-        <section id="subscribe-unavailable" data-proto="footer.subscribe-unavailable" aria-labelledby="subscribe-unavailable-heading" class="border border-brut-border p-4">
-          <h3 id="subscribe-unavailable-heading" class="text-2xl font-bold mb-4">Subscribe Form</h3>
-          <form class="max-w-md flex flex-col gap-4" aria-describedby="subscribe-unavailable-message">
-            <div class="flex flex-col gap-1">
-              <label for="subscribe-unavailable-email" class="font-mono text-xs uppercase tracking-widest text-brut-muted">Email address <span aria-hidden="true">*</span></label>
-              <input id="subscribe-unavailable-email" name="email" type="email" value="name@example.com" aria-invalid="true" aria-describedby="subscribe-unavailable-message"
-                     class="bg-brut-surface border-2 border-brut-border px-3 py-2 text-base text-brut-text placeholder:text-brut-muted focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">
-              <p id="subscribe-unavailable-message" role="alert" class="text-sm text-brut-danger">The list is unavailable right now. Try again in a moment.</p>
-            </div>
-            <div class="flex items-start gap-2">
-              <input id="subscribe-unavailable-consent" name="consent" type="checkbox" checked
-                     class="mt-1 size-4 bg-brut-surface border-2 border-brut-border accent-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">
-              <label for="subscribe-unavailable-consent" class="text-sm text-brut-muted font-mono">Yes, subscribe me to your newsletter. <span aria-hidden="true">*</span></label>
-            </div>
-            <button type="button" class="self-start bg-brut-text text-brut-canvas font-mono text-sm uppercase tracking-widest border-2 border-brut-text px-6 py-2 hover:border-brut-primary hover:text-brut-primary hover:bg-transparent focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">
-              Subscribe
-            </button>
-          </form>
-        </section>
-
-      </div>
-    </section>
 
     <div class="border-t border-brut-border">
-      <p class="max-w-6xl mx-auto px-4 md:px-8 py-4 text-xs font-mono text-brut-muted">© 2025 by Robert Banziziki.</p>
+      <p class="max-w-6xl mx-auto px-4 md:px-8 py-4 text-xs font-mono text-brut-muted">&copy; 2025 Soultek. All rights reserved.</p>
     </div>
+
   </footer>
 
 </body>

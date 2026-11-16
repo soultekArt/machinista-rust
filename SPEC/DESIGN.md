@@ -1,68 +1,82 @@
 # DESIGN.md
 
 Rules for look and feel, and the contract between prototype and implementation.
-Section 2 is the template default (Brutalism); the demo's mockup and its reconciliation are archived in `SPEC/demo/DESIGN.md`. A new project reconciles its own mockup here during `init-app`. Later changes go through a review loop, never silently.
+Section 2 is the project default; a new project reconciles its own brief here during `init-app`.
+Later changes go through a review loop, never silently.
 
 ## 1. Project identity
 
-- Product name: **Robert Banziziki** (`shared::AUTHOR_NAME`; the starting example's identity, change it per project)
-- One-line purpose: portfolio site for a documentary filmmaker - an identity block on the home page and a newsletter list.
-- Audience: festival programmers, distributors, viewers; visitors on mobile and desktop.
-- The starting example is the home hero plus the subscribe form; add the project's own sections as tickets.
+- Product name: **Soultek** (`shared::PRODUCT_NAME`; `shared::AUTHOR_NAME` is the artist)
+- One-line purpose: the official home of Soultek — the music, the tarot world around *Le voyage de
+  Soulcito*, and the ways to listen and book.
+- Audience: listeners and bookers, on phones and desktops; they arrive from social links.
+- Surfaces now: the home page only. `/manage` (content administration) is the next run, not this one.
 
 ## 2. Visual tokens and theme
 
-Category: Bold & Expressive (Brutalism) - flat, square, unadorned, monochrome chrome so film stills carry all the colour.
-Reconciliation with the mockup: dark canvas, single type family, moderate scale; mockup accent decisions recorded in section 7.
+Category: **Tarot editorial** — black stage, warm sepia imagery, one ornamental display face. The
+site's own colours and fonts are the source; the landing-page design (`designs/Soultek-Landing-Page.svg`)
+supplies the accent colours and the composition.
 
 ### Colour
 
 | Token | Hex | Tailwind class | Use |
 | --- | --- | --- | --- |
 | Canvas | `#0A0A0A` | `brut-canvas` | page background |
-| Surface | `#141414` | `brut-surface` | raised blocks, form fields |
-| Border | `#2A2A2A` | `brut-border` | 1-2px rules and dividers |
+| Surface | `#141414` | `brut-surface` | raised blocks, modal |
+| Border | `#2A2A2A` | `brut-border` | rules and dividers |
 | Text | `#F5F5F5` | `brut-text` | body copy and headings |
 | Text muted | `#9CA3AF` | `brut-muted` | metadata, captions, footer |
-| Primary | `#DD614C` | `brut-primary` | hover, focus-visible ring, links, active state only |
-| Success | `#16A34A` | `brut-success` | form success |
-| Warning | `#D97706` | `brut-warning` | cautions |
-| Danger | `#DC2626` | `brut-danger` | form errors |
+| Accent (tan) | `#CB997E` | `brut-primary` | card frame, hover, focus ring, links |
+| Accent (deep red) | `#780000` | `brut-danger` | rare emphasis: the card's roman numeral plate, form errors |
+| Success | `#16A34A` | `brut-success` | subscribe success |
 
-Rules: the page is monochrome at rest - primary is an interaction signal, never a resting fill for large areas. Film stills are the only saturated imagery. No off-palette colours when a token solves it.
+Rules: the page is black at rest; the sepia artwork is the only large colour. Tan is an interaction
+signal and the card's frame; deep red appears at most once per screen. No off-palette colours.
 
 ### Typography
 
-- Family: **Darker Grotesque** everywhere (primary + display); **JetBrains Mono** for labels, metadata and overlines, uppercase with `tracking-widest`. Both from Google Fonts.
-- Weights in use: 500 (body), 700 (headings), 800 (hero). 900 reserved for the poster-title overlays.
-- Moderate, mockup-like scale: hero name `text-4xl`, `md:text-5xl`; section headings `text-2xl md:text-3xl`; body `text-base`/`text-lg`; metadata `text-xs`/`text-sm`.
-- Never flatten hierarchy with one size/weight everywhere.
+- Display: **Cinzel Decorative** (700) — the hero title, the card's label, section headings. It is
+  the face soultek.art uses for its headings.
+- Body: **Libre Baskerville** (400) — paragraphs, links, footer; the face the site uses for copy.
+- Labels/metadata: **JetBrains Mono** uppercase, `tracking-widest`, for overlines and the roman
+  numeral.
+- Scale: hero `text-5xl md:text-7xl` (Cinzel); subtitle `text-lg md:text-xl` (Libre Baskerville
+  italic); body `text-base`; metadata `text-xs`/`text-sm`.
+- Both display and body come from Google Fonts; no other family is introduced.
 
 ### Spacing and grid
 
 - Spacing scale 4/8/12/16/24/32 (Tailwind `1/2/3/4/6/8`). No ad-hoc offsets.
-- Sections: `py-16 md:py-24`, rhythm consistent across the page.
+- One section per screen: the hero fills the first viewport at 1440×900; the card sits centred
+  under the title. Sections `py-16 md:py-24`.
 - Content column: `main#main-content`, `max-w-6xl mx-auto px-4 md:px-8`.
-- Film grids: 1 column below `sm`, 2 at `sm`, 3 at `md`; gap `gap-4`.
+- The card is a fixed-ratio block (2:3.55, the artwork's 827×1470); it never crops the figure.
 
 ### Shape and elevation
 
-- Sharp corners everywhere (`rounded-none`). No soft shadows; separation via border (`brut-border`) and whitespace.
-- Hero image bleeds to the content edges, no card frame.
+- Square edges on chrome (buttons, inputs, the modal frame). The card keeps its own painted,
+  irregular border — the image's, not a CSS radius.
+- No soft shadows on content; the modal may dim the page behind it (overlay only).
 
 ### Motion and interaction signal
 
-- 150-250ms `ease-out`. Primary is the interaction signal: link hover and focus-visible ring (`outline-4 outline-offset-2 outline-brut-primary`), poster hover (slight scale or overlay at low opacity).
-- Explicit hover, focus-visible, active, disabled and loading states.
+- 150–250ms `ease-out`. Tan is the interaction signal: link hover, focus-visible ring
+  (`outline-4 outline-offset-2 outline-brut-primary`), card hover (slight lift and a tan glow).
+- The card opens a video in a modal; the modal traps focus, closes on Escape and on the backdrop,
+  and the video stops when it closes.
+- Explicit hover, focus-visible, active and disabled states.
 
 ### Voice
 
-- Concise, confident, first person ("Follow Me."). UI labels literal ("Subscribe", "Screening Events"). No filler.
+- Spoken, not advertised. Short lines. "Soultek" as the title, "Le voyage de Soulcito" as the
+  subtitle, then the work. No marketing filler, no exclamation marks.
 
 ### Anti-patterns
 
-- No off-palette colours, gradients, glassmorphism, soft rounded cards, or drop shadows.
-- No flat type hierarchy, no decorative effects that hurt contrast.
+- No gradients as decoration, no glassmorphism, no rounded cards, no drop shadows on text.
+- No stock-looking "band template" grid of three features; the page is title, card, listening links.
+- Never autoplay audio or video before the visitor asks (the card click is the ask).
 
 ## 3. Components
 
@@ -76,68 +90,68 @@ Keep this table up to date; it is how an Inspect comment finds the code.
 | `main-content` | `layout.main` | `crates/web/src/layout.rs` |
 | `site-footer` | `layout.footer` | `crates/web/src/layout.rs` |
 | `home-hero` | `home.hero` | `crates/web/src/pages/home.rs` |
-| `hero-tagline` | (inside `home.hero`) | `crates/web/src/pages/home.rs` |
-| `about-hero` | `about.hero` | `crates/web/src/pages/about.rs` |
-| `follow-me` | `footer.follow-me` | `crates/web/src/layout.rs` |
+| `hero-title` | (inside `home.hero`) | `crates/web/src/pages/home.rs` |
+| `hero-subtitle` | (inside `home.hero`) | `crates/web/src/pages/home.rs` |
+| `tarot-card` | `home.card` | `crates/web/src/pages/home.rs` |
+| `card-video` | `home.card-video` | `crates/web/src/pages/home.rs` |
+| `listen-links` | `home.listen` | `crates/web/src/pages/home.rs` |
 | `subscribe-form` | `footer.subscribe` | `crates/web/src/subscribe.rs` |
 | `subscribe-success` | `footer.subscribe-success` | `crates/web/src/subscribe.rs` |
 | `subscribe-error` | `footer.subscribe-error` | `crates/web/src/subscribe.rs` |
 | `subscribe-unavailable` | `footer.subscribe-unavailable` | `crates/web/src/subscribe.rs` |
 
 Component rules:
-- Buttons: primary action is text-colour fill with canvas text (inverse), square, 2px border; hover switches border/text to primary. Secondary actions are outlined in `brut-border`.
-- Inputs: visible label (mono overline), 2px `brut-border`, `brut-surface` fill; focus-visible primary ring; error message in danger linked with `aria-describedby`.
-- Cards/sections: square, no padding inside poster cards - the still fills the tile.
-- Film poster title overlays are part of the still image in the prototype (not re-typeset in HTML) until real assets exist.
-- The subscribe form's three states share the `#subscribe-form` section id and are distinguished by
-  `data-proto`; the state ids above are the join keys for comments.
-- rust-ui components are copied into `crates/web/src/ui/` (source commit in the file header) and
-  use their own variant sets. Tailwind maps their semantic names (`primary`, `border`, `ring`) onto
-  the `brut-*` tokens, and every radius is zero, so a rust-ui component keeps the template's look.
-  A component's layout may change a rule here; that change is recorded in this file first.
+- Buttons: square, 2px border; primary action is tan fill with canvas text; secondary is outlined.
+- The card is a `button`: its accessible name is "Play the video for The Dancer", it shows the
+  artwork, and it opens the modal. Hover lifts it 2px and draws a tan ring.
+- The modal (`#card-video`) is a `dialog`-like overlay with the YouTube embed in a 16:9 frame, a
+  close button, and no autoplay until the click that opened it.
+- Listening links are a labelled list (`Spotify`, `YouTube Music`, `Apple Music`, `Instagram`), each
+  an external link with `rel="noreferrer"`.
+- The subscribe section keeps the template's three states and ids; it is the one backend affordance
+  on the page.
 
 ## 4. Prototype rules
 
 - One file per view: `SPEC/html/index.html` (home). Other routes are tickets.
-- Standalone: fonts from Google, and the stylesheet at `/static/tailwind.css`, which is the Tailwind
-  v4 build of `crates/web/tailwind.css` (`npm run css`). No htmx, no browser CDN: the prototype and
-  the app load the same compiled file, so a token change lands in both at once.
-- Shared files are served at `/static/*`, not `/assets/*`: Dioxus ships its wasm bundle under
-  `/assets` in release builds and owns that path. The folder on disk is still `SPEC/assets/`.
-- Every commentable element has a stable `id` from section 3. kebab-case, never reused, renamed only with this table.
+- Standalone: Google Fonts and the stylesheet at `/static/tailwind.css`, the Tailwind v4 build of
+  `crates/web/tailwind.css` (`npm run css`). No htmx, no browser CDN.
+- Shared files are served at `/static/*`; the folder on disk is `SPEC/assets/` and Soultek imagery
+  lives in `SPEC/assets/soultek/`. Dioxus owns `/assets` (its wasm bundle).
+- Imagery comes from the design and the artist's site, extracted into `SPEC/assets/soultek/` and
+  downscaled; nothing is hotlinked. `designs/Soultek-Landing-Page.svg` is reference only (24 MB).
+- Every commentable element has a stable `id` from section 3. kebab-case, never reused, renamed
+  only with this table.
 - Same classes in prototype and Dioxus - copy the class string. The `brut-*` tokens live once, in
-  `crates/web/tailwind.css` under `@theme`, and both sides consume that one file.
-- Poster and hero images: local placeholder files in `SPEC/assets/` referenced by relative path; no hotlinks.
-- Content is realistic sample data.
+  `crates/web/tailwind.css` under `@theme`.
 
 ## 5. Accessibility and responsiveness
 
-- Landmarks (`header`, `nav`, `main`, `footer`), one `h1` (the hero name), keyboard-reachable nav and form.
-- Contrast: `#F5F5F5` on `#0A0A0A` passes AA; muted `#9CA3AF` is for short metadata only; primary `#DD614C` on dark passes for text, never as a fill under small text without contrast check.
-- Mobile first: verify at 360px, 768px and 1280px. No horizontal scroll at any width: the header stacks (brand, then nav) below `md` and the nav wraps rather than overflowing.
+- Landmarks (`header`, `nav`, `main`, `footer`), one `h1` (the title), keyboard-reachable card and
+  links. The card is reachable by keyboard and opens with Enter or Space.
+- The modal moves focus into itself, returns focus to the card on close, and announces its title.
+- Contrast: `#F5F5F5` on `#0A0A0A` passes AA; tan `#CB997E` on black passes for text and borders;
+  deep red is used as a fill under light text only.
+- Mobile first: verify at 375, 768 and 1280. The title wraps rather than shrinks; the card keeps its
+  ratio and never causes horizontal scroll.
 
 ## 6. Interaction rules
 
-- Navigation is Dioxus routing (client-side links, server-rendered first paint). No htmx, no
-  fragment-versus-full-page branch: every route returns a complete document.
-- The subscribe form calls a Dioxus server function. It keeps the entered e-mail on error, disables
-  the button while pending, and reports one of the three prototype states.
+- Navigation is Dioxus routing; no htmx, no fragment-versus-full-page branch.
+- The card opens the video modal. The embed is loaded only on open (`youtube-nocookie.com`), so the
+  page ships no third-party script until the visitor asks for it.
+- The subscribe form calls a Dioxus server function and keeps its entered address on error.
 - Loading and error states are part of the prototype.
-- Rationale for the change (plan 0029): htmx and Maud are replaced by Dioxus 0.7 fullstack so the
-  rust-ui component registry and Tailwind v4 can be used (ADR 0004). The prototype stays the visual
-  source; only the markup technology moved.
 
-## 7. Initialisation decisions (template starting example)
-
-What the template's default design inherits; a new project answers the questionnaire in
-`SPEC/templates/design/questionnaire.md` and records its own answers here.
+## 7. Initialisation decisions
 
 | Question | Decision |
 | --- | --- |
-| Palette | Dark canvas, monochrome at rest, primary only for hover/focus/links. |
-| Typography | Darker Grotesque site-wide, JetBrains Mono for labels. |
-| Scale | Moderate scale, not the maximal brutalist display scale. |
-| Scope | Home hero + subscribe form; `/about` is the second page. Everything else is a ticket. |
-| PWA | Manifest, icons and service worker in `SPEC/assets/`; theme colour `#0A0A0A`; the worker never caches HTML. |
-| Footer legal line | "© 2025 by <author>" kept as sample text. |
-| Demo | The filmmaker catalogue that validated the workflow (films, posters, coming-soon grid) lives in `SPEC/demo/` and `SPEC/archive/`, not in the template. |
+| Palette | Black canvas and white text from soultek.art; tan `#CB997E` and deep red `#780000` from the landing design as accents. |
+| Typography | Cinzel Decorative (display) and Libre Baskerville (body), both used by soultek.art; JetBrains Mono for labels. |
+| Imagery | Extracted from `designs/Soultek-Landing-Page.svg` and the artist's site into `SPEC/assets/soultek/`, downscaled, never hotlinked. |
+| Scope | Home page only, with the newsletter form in the footer. `/manage` and content editing are the next run. |
+| Video | The tarot card opens `https://www.youtube.com/watch?v=L0pX3p9YzhU` in a modal, loaded on click. |
+| Subscribe | Kept from the template: the footer form writes to PocketBase. |
+| PWA | Manifest, icons and service worker stay; theme colour follows the canvas. |
+| Reference | `designs/Soultek-Landing-Page.svg` (reference only) and `https://soultek.art` (content, fonts, colours). |

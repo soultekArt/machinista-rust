@@ -1,4 +1,6 @@
 /target
+# Reference artwork only (24 MB SVG); the app uses SPEC/assets/soultek.
+/designs
 /pocketbase/pb_data
 .env
 !/.env.example

@@ -1,6 +1,6 @@
 # Context
 
-**Purpose.** This repository is an agent-driven template for web apps: a design (jpeg, Canva or PSD) becomes an HTML prototype, the prototype is reviewed by a human, then implemented in Rust + HTMX on the server crate and shipped in a container as a PWA-capable web app.
+**Purpose.** This project is **Soultek**, built with the agent-driven template: a design becomes an HTML prototype, the prototype is reviewed by a human, then implemented in Rust with Dioxus and shipped in a container as a PWA-capable web app. The template's own starting example has been replaced by this project's home page.
 
 **One visual source.** `SPEC/html/<view>.html` is the prototype; Rust views translate it and are promoted to prod as features validate. There is no intermediate HTML copy and no separate demo view: the preview serves `SPEC/html` raw and the app serves `/static` from `SPEC/assets`, so prototype and app load the same images.
 
@@ -36,7 +36,7 @@ Backend changes go through the same loop: the prototype is updated first.
 - Prototype element ids (`id="..."`) are the join key between comments, prototype HTML and Rust source.
 - Preview mode is a cargo feature (`preview`); prod builds do not ship review code.
 
-Visual identity is the template's Brutalism design system (see `SPEC/DESIGN.md` sections 2 and 7; the demo's reconciliation is in `SPEC/demo/DESIGN.md`): `brut-*` token classes, dark canvas `#0A0A0A`, primary `#DD614C` only as an interaction signal, square shapes, Darker Grotesque + JetBrains Mono, moderate type scale.
+Visual identity is **Tarot editorial** (`SPEC/DESIGN.md` sections 2 and 7): `brut-*` token classes, black canvas `#0A0A0A`, tan `#CB997E` as the interaction signal and the card's frame, deep red `#780000` for rare emphasis, Cinzel Decorative for display, Libre Baskerville for body, JetBrains Mono for labels.
 
 Numbering: next plan/ticket id = highest 4-digit id + 1 across `SPEC/*` and `SPEC/demo/*` (`SPEC/NUMBERING.md`).
 
@@ -48,6 +48,14 @@ See `SPEC/DESIGN.md` for design rules and `SPEC/WORKFLOW.md` for the enforceable
 ## Changelog
 
 Newest first. One entry per committed change: date, what changed, which `SPEC/` documents it produced.
+
+- **2026-11-16** - `init-app` for Soultek (plan 0030): DESIGN.md rewritten for the band (palette
+  from soultek.art plus the landing design's tan and deep red; Cinzel Decorative + Libre Baskerville
+  from the site's computed styles), the filmmaker example retired, `/about` dropped, the newsletter
+  form kept. Imagery extracted from `designs/Soultek-Landing-Page.svg` and downloaded from the
+  artist's site into `SPEC/assets/soultek/` (downscaled, never hotlinked). Tickets 0031-0032 are the
+  prototype phase, 0033-0035 the implementation phase. The CMS (inspect editing, `/manage`) is the
+  next run.
 
 - **2026-11-16** - Plan 0029 phase B: the app is Dioxus 0.7 fullstack (ADR 0004). `crates/server`
   (Axum + Maud + htmx) is deleted; `crates/web` holds routes, pages, the vendored rust-ui `Button`

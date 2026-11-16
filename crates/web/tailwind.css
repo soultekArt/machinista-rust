@@ -1,11 +1,14 @@
-@import url("https://fonts.googleapis.com/css2?family=Darker+Grotesque:wght@500;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap");
 @import "tailwindcss";
 
 @source "./src";
+/* The prototype uses the same classes, so its markup is a source too: one build serves both. */
+@source "../../SPEC/html";
 
 /* SPEC/DESIGN.md section 2: the brut-* tokens are the source of truth. */
 @theme {
-  --font-sans: "Darker Grotesque", system-ui, sans-serif;
+  --font-sans: "Libre Baskerville", Georgia, serif;
+  --font-display: "Cinzel Decorative", Georgia, serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
   --color-brut-canvas: #0a0a0a;
