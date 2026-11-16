@@ -94,6 +94,68 @@
       </section>
     </div>
 
+    <!-- Subscribe states (ticket 0024). The live form above swaps to these three fragments; each
+         is a complete copy of #subscribe-form with a distinct state id, so both displays can be
+         compared. They are illustrative and never submitted from this page. -->
+    <section aria-labelledby="subscribe-states-heading" class="max-w-6xl mx-auto px-4 md:px-8 py-16 border-t border-brut-border">
+      <h2 id="subscribe-states-heading" class="text-2xl font-bold mb-2">Subscribe form: states</h2>
+      <p class="font-mono text-xs uppercase tracking-widest text-brut-muted mb-8">Prototype reference for POST /subscribe</p>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+
+        <!-- Success: swapped in for the whole section after a successful POST. -->
+        <section id="subscribe-success" data-proto="footer.subscribe-success" aria-labelledby="subscribe-success-heading" class="border border-brut-border p-4">
+          <h3 id="subscribe-success-heading" class="text-2xl font-bold mb-4">Subscribe Form</h3>
+          <div role="status" class="max-w-md border-2 border-brut-success px-4 py-3">
+            <p id="subscribe-success-message" class="text-base">You're on the list.</p>
+            <p id="subscribe-success-email" class="font-mono text-xs text-brut-muted mt-1">name@example.com</p>
+          </div>
+        </section>
+
+        <!-- Invalid e-mail (422): keeps what was typed and says why. -->
+        <section id="subscribe-error" data-proto="footer.subscribe-error" aria-labelledby="subscribe-error-heading" class="border border-brut-border p-4">
+          <h3 id="subscribe-error-heading" class="text-2xl font-bold mb-4">Subscribe Form</h3>
+          <form class="max-w-md flex flex-col gap-4" aria-describedby="subscribe-error-message">
+            <div class="flex flex-col gap-1">
+              <label for="subscribe-error-email" class="font-mono text-xs uppercase tracking-widest text-brut-muted">Email address <span aria-hidden="true">*</span></label>
+              <input id="subscribe-error-email" name="email" type="email" value="not-an-email" aria-invalid="true" aria-describedby="subscribe-error-message"
+                     class="bg-brut-surface border-2 border-brut-border px-3 py-2 text-base text-brut-text placeholder:text-brut-muted focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">
+              <p id="subscribe-error-message" role="alert" class="text-sm text-brut-danger">Enter an email address like name@example.com.</p>
+            </div>
+            <div class="flex items-start gap-2">
+              <input id="subscribe-error-consent" name="consent" type="checkbox" checked
+                     class="mt-1 size-4 bg-brut-surface border-2 border-brut-border accent-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">
+              <label for="subscribe-error-consent" class="text-sm text-brut-muted font-mono">Yes, subscribe me to your newsletter. <span aria-hidden="true">*</span></label>
+            </div>
+            <button type="button" class="self-start bg-brut-text text-brut-canvas font-mono text-sm uppercase tracking-widest border-2 border-brut-text px-6 py-2 hover:border-brut-primary hover:text-brut-primary hover:bg-transparent focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">
+              Subscribe
+            </button>
+          </form>
+        </section>
+
+        <!-- Unavailable (502): the list cannot be reached; try later. -->
+        <section id="subscribe-unavailable" data-proto="footer.subscribe-unavailable" aria-labelledby="subscribe-unavailable-heading" class="border border-brut-border p-4">
+          <h3 id="subscribe-unavailable-heading" class="text-2xl font-bold mb-4">Subscribe Form</h3>
+          <form class="max-w-md flex flex-col gap-4" aria-describedby="subscribe-unavailable-message">
+            <div class="flex flex-col gap-1">
+              <label for="subscribe-unavailable-email" class="font-mono text-xs uppercase tracking-widest text-brut-muted">Email address <span aria-hidden="true">*</span></label>
+              <input id="subscribe-unavailable-email" name="email" type="email" value="name@example.com" aria-invalid="true" aria-describedby="subscribe-unavailable-message"
+                     class="bg-brut-surface border-2 border-brut-border px-3 py-2 text-base text-brut-text placeholder:text-brut-muted focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">
+              <p id="subscribe-unavailable-message" role="alert" class="text-sm text-brut-danger">The list is unavailable right now. Try again in a moment.</p>
+            </div>
+            <div class="flex items-start gap-2">
+              <input id="subscribe-unavailable-consent" name="consent" type="checkbox" checked
+                     class="mt-1 size-4 bg-brut-surface border-2 border-brut-border accent-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">
+              <label for="subscribe-unavailable-consent" class="text-sm text-brut-muted font-mono">Yes, subscribe me to your newsletter. <span aria-hidden="true">*</span></label>
+            </div>
+            <button type="button" class="self-start bg-brut-text text-brut-canvas font-mono text-sm uppercase tracking-widest border-2 border-brut-text px-6 py-2 hover:border-brut-primary hover:text-brut-primary hover:bg-transparent focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">
+              Subscribe
+            </button>
+          </form>
+        </section>
+
+      </div>
+    </section>
+
     <div class="border-t border-brut-border">
       <p class="max-w-6xl mx-auto px-4 md:px-8 py-4 text-xs font-mono text-brut-muted">© 2025 by Robert Banziziki.</p>
     </div>

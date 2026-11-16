@@ -80,12 +80,17 @@ Keep this table up to date; it is how an Inspect comment finds the code.
 | `about-hero` | `about.hero` | `crates/server/src/routes/about.rs` |
 | `follow-me` | `footer.follow-me` | `crates/server/src/views/layout.rs` |
 | `subscribe-form` | `footer.subscribe` | `crates/server/src/views/subscribe_form.rs` |
+| `subscribe-success` | `footer.subscribe-success` | `crates/server/src/views/subscribe_form.rs` |
+| `subscribe-error` | `footer.subscribe-error` | `crates/server/src/views/subscribe_form.rs` |
+| `subscribe-unavailable` | `footer.subscribe-unavailable` | `crates/server/src/views/subscribe_form.rs` |
 
 Component rules:
 - Buttons: primary action is text-colour fill with canvas text (inverse), square, 2px border; hover switches border/text to primary. Secondary actions are outlined in `brut-border`.
 - Inputs: visible label (mono overline), 2px `brut-border`, `brut-surface` fill; focus-visible primary ring; error message in danger linked with `aria-describedby`.
 - Cards/sections: square, no padding inside poster cards - the still fills the tile.
 - Film poster title overlays are part of the still image in the prototype (not re-typeset in HTML) until real assets exist.
+- The subscribe form's three states live under `subscribe-states-heading` in the prototype and swap
+  the whole `#subscribe-form` section on POST; the state ids above are the join keys for comments.
 
 ## 4. Prototype rules
 

@@ -25,6 +25,8 @@ const SERVICE_WORKER: &str = include_str!("../../../../SPEC/assets/sw.js");
 
 /// The compiled-in copy of the prototype's files: the image ships `SPEC/assets` too, but serving
 /// these from the binary means the manifest is correct even if a deploy forgets the assets dir.
+/// Both are `include_str!`d into every build, so review-only route names must stay out of them
+/// (`scripts/prod-smoke.sh` fails if `__preview` shows up in a prod binary).
 pub fn manifest() -> &'static str {
     MANIFEST
 }

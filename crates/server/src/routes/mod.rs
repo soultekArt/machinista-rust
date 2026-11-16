@@ -1,6 +1,7 @@
 pub mod about;
 pub mod home;
 pub mod pwa;
+pub mod subscribe;
 
 use axum::{
     extract::Request,
@@ -57,6 +58,7 @@ fn base() -> Router {
         .route("/about", get(about::about_handler))
         .route("/__health", get(crate::health))
         .route("/sw.js", get(service_worker))
+        .route("/subscribe", axum::routing::post(subscribe::handler))
         .nest_service("/assets", ServeDir::new("SPEC/assets"))
         .layer(TraceLayer::new_for_http())
 }
@@ -97,6 +99,7 @@ fn base() -> Router {
         .route("/about", get(about))
         .route("/__health", get(crate::health))
         .route("/sw.js", get(service_worker))
+        .route("/subscribe", axum::routing::post(subscribe::handler))
         .nest_service("/assets", ServeDir::new("SPEC/assets"))
         .layer(TraceLayer::new_for_http())
 }
@@ -119,6 +122,7 @@ async fn service_worker() -> axum::response::Response {
         .into_response()
 }
 
+// Review-tooling naming: every user of this file is behind the `preview` feature.
 /// The shell's frame asks for the page without the shell: `?__preview_frame=1`.
 pub const FRAME_PARAM: &str = "__preview_frame";
 

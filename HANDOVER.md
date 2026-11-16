@@ -85,9 +85,11 @@ npm run check                                        12/12 (three widths) and 26
    (highest + 1 across `SPEC/*` and `SPEC/demo/*`), prototype, review, implement, archive.
 5. **Demo history stays in `SPEC/demo/`** (design + `demo-` prefixed plans/tickets/archive). Do not
    renumber it; `./scripts/check-skills.sh` enforces the prefix and rejects duplicates.
-6. **Container images were not built in the final state** except the preview image; the prod
-   `Containerfile` was changed (it copies `SPEC/assets` and creates `/app/SPEC/html`), so run
-   `podman-compose --profile prod build app` once before relying on prod.
+6. **Container images are built.** The prod image was rebuilt and checked by ticket 0022:
+   `./scripts/prod-smoke.sh` builds it, asserts the review split (200s, 404s, no review chrome in
+   responses or the binary, service worker free of review routes) and stops it.
+   `./scripts/dev-stack.sh --prod` runs it on `PROD_PORT`. The deploy story (cwd, env vars, assets,
+   PocketBase, reverse proxy) lives in `README.md` "Deploying".
 7. **Review run keys**: comments carry `run` (`shared::REVIEW_RUNS`, currently `r001`). Starting a
    new pass means adding the next key and setting processed comments to `archived`.
 

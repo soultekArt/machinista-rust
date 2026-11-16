@@ -1,0 +1,115 @@
+#!/usr/bin/env bash
+# Prod smoke check (ticket 0022): build the image, run it, assert the review tooling is absent and
+# the review surfaces are 404, inspect the binary, then stop the service. Read the docker/podman
+# file so the image it runs is exactly what the app itself serves.
+#   ./scripts/prod-smoke.sh             # build (if stale) + run + assert + stop
+#   ./scripts/prod-smoke.sh --keep      # leave the service running afterwards
+#   ./scripts/prod-smoke.sh --expect-fail  # CI self-test: exit 0 only if it DID fail
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+readonly COMPOSE=(podman-compose --profile prod)
+readonly port="${PROD_PORT:-3000}"
+readonly app_url="http://127.0.0.1:$port"
+readonly service_id="web-app-rust_app_1"
+mode=${1:-}
+failures=0
+
+case "$mode" in
+"" | --keep | --expect-fail) ;;
+*)
+  echo "unknown option: $mode (use --keep or --expect-fail)" >&2
+  exit 2
+  ;;
+esac
+
+# .env holds PB_ADMIN_PASSWORD, which compose requires to start the stack; create it if absent.
+[[ -f .env ]] || cp .env.example .env
+
+check() { # label, expected, actual
+  local label=$1 expected=$2 actual=$3
+  if [[ $actual == "$expected" ]]; then
+    printf 'ok   %-46s %s\n' "$label" "$actual"
+  else
+    printf 'FAIL %-46s expected %s, got %s\n' "$label" "$expected" "$actual" >&2
+    failures=$((failures + 1))
+  fi
+}
+
+code() { curl -s -o /dev/null -w '%{http_code}' "$1"; }
+
+echo "building the prod image (no review feature)"
+"${COMPOSE[@]}" build app
+
+echo "starting the prod service on :$port"
+# --force-recreate: a stopped container from an earlier image would otherwise be inspected
+# instead of the one just built, which is exactly how a stale binary passes a smoke check.
+PROD_PORT=$port "${COMPOSE[@]}" up -d --no-build --force-recreate app 2>/dev/null ||
+  PROD_PORT=$port "${COMPOSE[@]}" up -d --no-build --force-recreate app
+
+# The health route is the readiness signal; a crash-looping app never answers it.
+for _ in $(seq 60); do
+  [[ $(code "$app_url/__health") == 200 ]] && break
+  sleep 1
+done
+
+echo "routes"
+check "/ answers 200" 200 "$(code "$app_url/")"
+check "/about answers 200" 200 "$(code "$app_url/about")"
+check "/assets/hero-dust-road.png answers 200" 200 "$(code "$app_url/assets/hero-dust-road.png")"
+check "/sw.js answers 200" 200 "$(code "$app_url/sw.js")"
+for path in /__preview/prototype/index /__preview/inspect.js /__preview/comments /__preview/run; do
+  check "$path answers 404" 404 "$(code "$app_url$path")"
+done
+
+echo "responses carry no review chrome"
+for path in / /about; do
+  for needle in preview-bar preview-prototype-panel inspect.js __preview; do
+    hits=$(curl -fsS "$app_url$path" | grep -cF -- "$needle" || true)
+    check "$path free of '$needle'" 0 "$hits"
+  done
+done
+
+# The worker is `include_str!`d into the binary (pwa.rs), so it is both served and compiled in.
+worker=$(curl -fsS "$app_url/sw.js" | grep -cF '/assets/manifest.webmanifest' || true)
+check "/sw.js served from the binary" 1 "$worker"
+worker=$(curl -fsS "$app_url/sw.js" | grep -cF '__preview' || true)
+check "/sw.js free of '__preview'" 0 "$worker"
+
+echo "the running binary carries no review tooling"
+# `strings` is not in the runtime image, so lift the binary out and inspect it on the host.
+# mktemp -d, not /tmp: podman's copier refuses a host path that resolves through a symlinked
+# /tmp ("too many levels of symbolic links").
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+binary=$scratch/prod-smoke-server
+strings_file=$scratch/prod-smoke-strings
+podman cp "$service_id:/app/server" "$binary"
+strings "$binary" >"$strings_file"
+# An empty or truncated binary would make every grep below count 0 and pass: fail loudly instead.
+check "binary lifted and non-empty" 1 "$([[ $(wc -c <"$binary") -gt 1000000 ]] && echo 1 || echo 0)"
+for needle in preview-bar __preview inspect.js pocketbase_comments; do
+  hits=$(grep -cF -- "$needle" "$strings_file" || true)
+  check "binary free of '$needle'" 0 "$hits"
+done
+
+# Not in the ticket's list but the same claim: the health route says which binary this is.
+check "/__health reports preview:false" '{"preview":false,"status":"ok"}' "$(curl -fsS "$app_url/__health" | tr -d ' \n' | python3 -c 'import json,sys;print(json.dumps(json.load(sys.stdin),sort_keys=True,separators=(",",":")))')"
+
+if [[ $mode != --keep ]]; then
+  echo "stopping the prod service"
+  "${COMPOSE[@]}" stop app >/dev/null
+fi
+
+if ((failures > 0)); then
+  echo "prod smoke: $failures failure(s)" >&2
+  # Self-test: the assertions must be able to fail. Report that honestly rather than passing.
+  [[ $mode == --expect-fail ]] && exit 0
+  exit 1
+fi
+if [[ $mode == --expect-fail ]]; then
+  echo "prod smoke: passed, but --expect-fail was asked for" >&2
+  exit 1
+fi
+echo "prod smoke: ok"

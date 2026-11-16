@@ -3,6 +3,7 @@
 # Non-destructive to data: the pb_data volume is kept, containers are recreated around it.
 #   ./scripts/dev-stack.sh           # start / restart both, refresh the admin token
 #   ./scripts/dev-stack.sh --build   # also rebuild the preview image (after Rust changes)
+#   ./scripts/dev-stack.sh --prod    # build + start the prod image on PROD_PORT (default 3000)
 #   ./scripts/dev-stack.sh --status  # print state and stop
 #
 # Containers are recreated by podman-compose, not by hand: compose tracks the container
@@ -12,6 +13,8 @@ set -euo pipefail
 project_root=$(cd "$(dirname "$0")/.." && pwd)
 readonly project_root
 readonly COMPOSE=(podman-compose --profile preview)
+# The prod image is its own profile, and the two share a port only by override.
+readonly COMPOSE_PROD=(podman-compose --profile prod)
 readonly pb_url="http://127.0.0.1:${PB_PORT:-8090}"
 readonly app_url="http://127.0.0.1:${PREVIEW_PORT:-3001}"
 
@@ -43,8 +46,23 @@ wait_for() { # url label timeout
   echo " up"
 }
 
+# -a: a review image left stopped-but-present and the prod image both matter to --status.
 show_stack() {
-  podman ps --format '{{.Names}}\t{{.Status}}\t{{.Ports}}' | grep web-app-rust || echo "stack not running"
+  podman ps -a --format '{{.Names}}\t{{.Status}}\t{{.Ports}}' | grep web-app-rust || echo "stack not running"
+}
+
+# Prod build + run: no review tooling, no admin token, its own port. `scripts/prod-smoke.sh` is the
+# scripted version of this that also asserts the split.
+run_prod() {
+  local url="http://127.0.0.1:${PROD_PORT:-3000}"
+  "${COMPOSE_PROD[@]}" build app
+  "${COMPOSE[@]}" up -d --no-build pocketbase
+  wait_for "$pb_url/api/health" pocketbase 60
+  PROD_PORT="${PROD_PORT:-3000}" "${COMPOSE_PROD[@]}" up -d --no-build app
+  wait_for "$url/__health" "prod app" 30
+  show_stack
+  echo "prod app:    $url (APP_MODE=prod, no review routes)"
+  echo "stop it:     podman-compose --profile prod stop app"
 }
 
 if [[ "${1:-}" == "--status" ]]; then
@@ -55,12 +73,16 @@ fi
 # Only --build rebuilds; any other argument is a typo that would otherwise be ignored.
 case "${1:-}" in
 "" | --build) ;;
+--prod)
+  run_prod
+  exit 0
+  ;;
 --status | -h | --help)
-  sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'
   exit 0
   ;;
 *)
-  echo "unknown option: $1 (use --build or --status)" >&2
+  echo "unknown option: $1 (use --build, --prod or --status)" >&2
   exit 2
   ;;
 esac

@@ -46,8 +46,14 @@ APP_MODE=preview POCKETBASE_URL=http://127.0.0.1:8090 POCKETBASE_ADMIN_TOKEN=<to
 Production image (the `prod` profile drops the review tooling):
 
 ```bash
-podman-compose --profile prod build app
+podman-compose --profile prod build app    # build only
+./scripts/dev-stack.sh --prod              # build + run on :3000 (PROD_PORT overrides)
+./scripts/prod-smoke.sh                    # build, run, assert, stop: the release gate
 ```
+
+What a host must provide (see [Deploying](#deploying)); `prod-smoke.sh` asserts the split:
+`/`, `/about`, `/assets/*` and `/sw.js` answer 200, every `/__preview/*` path answers 404, no
+response and no stored string in the binary carries review chrome.
 
 A fresh clone must recreate the empty history folders that git does not track:
 `SPEC/plans/ SPEC/tickets/ SPEC/archive/ SPEC/demo/plans/ SPEC/demo/tickets/ SPEC/demo/archive/`
@@ -68,6 +74,12 @@ in that file):
 `SPEC_HTML_DIR` (default `SPEC/html`, `:`-separated list allowed) and `PORT` are read by the app
 and set in `compose.yaml`.
 
+The subscribe form writes through `POST /subscribe` to the PocketBase `newsletter` collection
+(migration `1750000300_newsletter.js`): anyone may create a record, nobody may list, view, update or
+delete one over the API - read the list as a superuser in the dashboard. A duplicate address or a
+record PocketBase itself rejects comes back as 422 with the address kept in the form; an outage is
+502 with a retry message. The reason is logged, never shown.
+
 ## Tests
 
 ```bash
@@ -80,6 +92,7 @@ cargo test -p server --features preview   # preview/review shell
 npm run lint                              # JS syntax + shellcheck/shfmt (needs both on PATH)
 ./scripts/check-skills.sh                 # skills, mirrors, AGENTS.md index, SPEC numbering
 ./scripts/commit-gate.sh                  # all of the above plus cargo audit, except npm run check
+./scripts/prod-smoke.sh                   # build the prod image, assert the review split, stop it
 cargo audit                               # RustSec advisories for Cargo.lock (cargo install cargo-audit)
 ./scripts/commit-gate.sh --full           # also npm run check (needs the stack on :3001)
 ```
@@ -91,6 +104,30 @@ that no script can do.
 inspect script changed. `npm run shots` runs only the screenshots and measured tokens, `npm run
 prototype` only the Prototype-button leg (see `e2e/README.md` for their environment variables).
 A failing check blocks `validated` on a comment and `done` on a ticket (`SPEC/WORKFLOW.md`).
+
+## Deploying
+
+The prod image is the contract; everything in it is already built, so a host sets the environment
+and mounts the assets.
+
+- **Working directory is the deploy root.** The binary resolves `SPEC/assets` (and, in a review
+  build, `SPEC/html`) relative to its cwd, so run it from `/app` (the image's workdir) or from a
+  directory that holds the same folders. A wrong cwd returns 404 for `/assets/*`, not an error.
+- **Environment:** `PORT` (default 3000), `POCKETBASE_URL` (the app's PocketBase), `APP_MODE=prod`
+  (a review build set to `prod` starts in review mode; a prod build refuses `preview` and exits 2).
+  Review-only settings (`POCKETBASE_ADMIN_TOKEN`, `SPEC_HTML_DIR`) are ignored by the prod image.
+- **Assets:** the image bakes `SPEC/assets` in; mounting a host copy at `/app/SPEC/assets:ro` lets
+  you change images without rebuilding. `compose.yaml` does exactly that.
+- **PocketBase:** the app needs a reachable `POCKETBASE_URL` for the 0024 subscribe write once that
+  lands; pages render without it today. The superuser is created on the dev instance's first boot
+  from `PB_ADMIN_EMAIL` / `PB_ADMIN_PASSWORD` - for a host, create it out of band and never ship
+  a token in the image (the prod image takes none).
+- **Reverse proxy:** terminate TLS in front of the container; the app speaks plain HTTP on `PORT`
+  and sets no `Host` allowlist. The service worker only caches `/assets/*`, so proxy caching of
+  documents is safe but not required.
+
+`./scripts/prod-smoke.sh` is the check to run before promoting an image; `--keep` leaves the
+service up for a manual look and `--expect-fail` is its self-test.
 
 ## Where things live
 

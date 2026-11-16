@@ -1,6 +1,7 @@
-// Service worker for offline visits. Static files only: every page and every /__preview route goes
-// to the network, because a cached page could resurrect the review shell. `precache()` in
-// `crates/server/src/routes/pwa.rs` mirrors this list, and a test keeps the two identical.
+// Service worker for offline visits. Static files only: documents, and every review route, go to the
+// network, because a cached document could resurrect the review shell when the app runs in review
+// mode. `PRECACHE` in `crates/server/src/routes/pwa.rs` mirrors this list, and a test keeps the two
+// identical; keep review-only route names out of this file - it is compiled into every build.
 const CACHE = "web-app-v1";
 const PRECACHE = [
   "/assets/manifest.webmanifest",

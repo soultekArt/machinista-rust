@@ -10,6 +10,7 @@ description: Close out a change: verify test-first evidence, run the full check 
 1. Confirm a ticket exists and its acceptance tests are present.
 2. Run `./scripts/check-toolchain.sh`, `./scripts/check-skills.sh`, `cargo clippy --all-targets --all-features -- -D warnings`, `cargo fmt --check`, `cargo test`, and `npm run check` against the live stack. Report failures as-is.
 3. Compare each touched component against its prototype id: `npm run check` gives the measured diff, then inspect `e2e/screenshots/` for what the numbers cannot see.
+   For a change that touches the prod build, `Containerfile`, assets or anything behind `cfg(feature = "preview")`, also run `./scripts/prod-smoke.sh` (builds the prod image, asserts the review split, stops it).
 4. List drift and either fix it or open tickets; never silently accept.
 5. Move finished tickets to `SPEC/archive/`, update CONTEXT.md changelog.
 

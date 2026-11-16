@@ -66,3 +66,12 @@ async fn home_page_shows_the_review_bar_only_with_the_feature() {
         cfg!(feature = "preview")
     );
 }
+
+/// The subscribe write is app behaviour, not review tooling: it exists in both builds, and a GET
+/// on it is a 405 rather than a 404, which is what "the route is mounted" looks like.
+#[tokio::test]
+async fn the_subscribe_route_exists_in_both_builds() {
+    let app = server::routes::create_router();
+    let (status, _) = get(app, "/subscribe").await;
+    assert_eq!(status, StatusCode::METHOD_NOT_ALLOWED);
+}
