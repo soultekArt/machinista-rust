@@ -1,7 +1,16 @@
 mod app;
+mod layout;
 mod pages;
+mod subscribe;
 mod ui;
 
+#[cfg(feature = "preview")]
+mod preview;
+
+#[cfg(feature = "server")]
+mod serve;
+
+#[cfg(not(feature = "server"))]
 use app::App;
 
 fn main() {
@@ -9,5 +18,5 @@ fn main() {
     dioxus::launch(App);
 
     #[cfg(feature = "server")]
-    dioxus::serve(|| async { Ok(dioxus::server::router(App)) });
+    serve::main();
 }

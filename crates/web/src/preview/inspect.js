@@ -1,0 +1,282 @@
+// Review shell: the bar and the sidebar are the shell's chrome; the reviewed page lives in one frame
+// whose src switches between the app route and the raw prototype (neither carries review chrome).
+// Style is the shell stylesheet's (#preview-inspect rules), never Tailwind: the sidebar is built at
+// runtime, after Tailwind has compiled what it saw in the page head.
+(() => {
+  const bar = document.getElementById("preview-bar");
+  const frame = document.getElementById("preview-frame");
+  const panel = document.getElementById("preview-inspect");
+  if (!bar || !frame || !panel) return;
+
+  const root = document.documentElement;
+  const view = frame.dataset.view;
+  // Any navigation inside the frame (a link, a reload) must keep asking for the frame document;
+  // without the flag the server answers with the whole shell and the frame shows a second bar.
+  frame.addEventListener("load", () => {
+    const inner = frame.contentWindow;
+    const doc = inner?.document;
+    if (!doc) return;
+    // Last line of defence: a nested shell must never stand. If the server ever answers the frame
+    // with a shell, replace it with the clean document; the load above re-runs the interceptors.
+    const nested = doc.querySelector("#preview-bar");
+    if (nested) {
+      const clean = new URL(inner.location.href);
+      clean.searchParams.set("__preview_frame", "1");
+      // A nested shell's own frame already carries the clean page; borrow that instead of looping.
+      const src = nested.getElementById?.("preview-frame")?.getAttribute("src");
+      const target = src ? new URL(src, inner.location.href) : clean;
+      target.searchParams.set("__preview_frame", "1");
+      if (target.href !== inner.location.href) inner.location.replace(target.href);
+      return;
+    }
+    // The guard is re-attached here on purpose: this function is registered on every load.
+    // A frame document with no page in it (an unknown route's empty 404) is not a review subject:
+    // send the frame back to the app it started from, so the reviewer is never stranded.
+    if (!doc.body || doc.body.children.length === 0) {
+      const home = new URL(appSrc, location.href);
+      home.searchParams.set("__preview_frame", "1");
+      if (home.href !== inner.location.href) inner.location.replace(home.href);
+      return;
+    }
+    doc.addEventListener("click", (event) => {
+      const link = event.target.closest?.("a[href]");
+      if (!link || link.target || link.hasAttribute("download")) return;
+      const url = new URL(link.getAttribute("href"), doc.baseURI);
+      if (url.origin !== location.origin || url.searchParams.get("__preview_frame") === "1") return;
+      event.preventDefault();
+      url.searchParams.set("__preview_frame", "1");
+      inner.location.assign(url.href);
+    }, true);
+    doc.addEventListener("submit", (event) => {
+      const form = event.target;
+      if (!form || form.method.toLowerCase() !== "get") return;
+      event.preventDefault();
+      const url = new URL(form.action || doc.baseURI, doc.baseURI);
+      new URLSearchParams(new FormData(form)).forEach((value, key) => url.searchParams.set(key, String(value)));
+      url.searchParams.set("__preview_frame", "1");
+      inner.location.assign(url.href);
+    }, true);
+  });
+  // The frame's clean URL (it keeps `?__preview_frame=1`): the app without the shell. It is the
+  // page that was wrapped, not always `/`: `/about` opens on `/about`.
+  const appSrc = frame.getAttribute("src") ?? "/?__preview_frame=1";
+  // The page to return to after a prototype: the server names its path on the frame (`data-path`),
+  // because the view name alone does not say which route owns it.
+  let pagePath = frame.dataset.path || "/";
+  let picked = { id: "", proto: "" };
+  // Current run, handled comments out of the way by default.
+  //   active = this run, still actionable | open = every run, still actionable
+  //   all    = this run, validated and skipped included (archived never)
+  let scope = "active";
+
+  const toggle = (el, open) => (el.hidden = !open);
+  const isOpen = (el) => !el.hidden;
+  const button = (action) => bar.querySelector(`[data-preview-action="${action}"]`);
+
+  // Prototype is a toggle; the wrapper never moves, only the frame's src does.
+  function showPrototype(show) {
+    const toggle = button("prototype");
+    if (!toggle) return;
+    toggle.setAttribute("aria-pressed", String(show));
+    frame.dataset.display = show ? "prototype" : "app";
+    // The raw file, never the app route: no review chrome can appear inside the frame.
+    frame.src = show
+      ? `/__preview/prototype/${view}?path=${encodeURIComponent(pagePath)}`
+      : appSrc;
+    resetPicked();
+  }
+
+  // Screen presets size the frame only (the CSS lives in the shell stylesheet). They live in the
+  // sidebar; desktop is the default and the one restored when a sidebar render leaves none pressed.
+  const SCREEN_LABELS = [["desktop", "Desktop"], ["tablet", "Tablet"], ["mobile", "Mobile"]];
+  function setScreen(screen) {
+    frame.dataset.screen = screen;
+    for (const preset of document.querySelectorAll("[data-screen]")) {
+      preset.setAttribute("aria-pressed", String(preset.dataset.screen === screen));
+    }
+  }
+
+  // Picking happens inside the frame's own document; it only picks while Inspect is open.
+  // The frame picks by default: the sidebar floats over the page and never covers what is shown to
+  // the left of it, so a click on a visible element always selects that element - Inspect open or
+  // not. The message only stands the frame down (it is not sent by the sidebar's own clicks).
+  function tellFramePicking() {
+    frame.contentWindow?.postMessage({ type: "preview-pick-mode", on: true }, location.origin);
+  }
+
+  // Every frame navigation loads a fresh document, so the mode is re-sent after each one.
+  frame.addEventListener("load", tellFramePicking);
+
+  // Inspect is a region: opening it narrows the frame rather than covering it.
+  function setInspect(open) {
+    toggle(panel, open);
+    root.dataset.side = open ? "open" : "closed";
+    // The bar must say what the shell is doing: pressed while the sidebar is showing.
+    button("inspect").setAttribute("aria-pressed", String(open));
+    tellFramePicking();
+    if (open) render();
+  }
+
+  const statusFor = (code) =>
+    ({ 400: "The request was rejected.", 422: "Write a comment first.", 503: "PocketBase is not configured." }[code] ||
+      "Could not reach PocketBase.");
+
+  bar.addEventListener("click", (event) => {
+    const action = event.target.dataset.previewAction;
+    if (!action) return;
+    // Only when the view has a prototype: the server leaves the button out otherwise.
+    if (action === "prototype") return showPrototype(frame.dataset.display !== "prototype");
+    if (action === "inspect") setInspect(!isOpen(panel));
+  });
+
+  // Clicks happen inside the frame, a document of its own: its picker posts the selection here.
+  // The origin is this page's own, so a page that embeds us cannot drive the sidebar.
+  globalThis.addEventListener("message", (event) => {
+    if (event.origin !== location.origin || !event.data) return;
+    // The prototype document reports the page it was opened for while it is showing.
+    if (event.data.type === "preview-frame" && typeof event.data.path === "string") {
+      if (frame.dataset.display === "prototype") pagePath = event.data.path;
+      return;
+    }
+    if (event.data.type !== "preview-pick") return;
+    selectElement(String(event.data.id ?? ""), String(event.data.proto ?? ""));
+  });
+
+  function resetPicked() {
+    picked = { id: "", proto: "" };
+    const badge = document.getElementById("inspect-picked");
+    if (!badge) return;
+    badge.dataset.state = "";
+    badge.textContent = "Click an element in the page to select it.";
+  }
+
+  function selectElement(id, proto) {
+    picked = { id, proto };
+    const badge = document.getElementById("inspect-picked");
+    if (!badge) return;
+    badge.dataset.state = "selected";
+    badge.textContent = id ? `#${id}` : proto;
+  }
+
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+  async function loadComments() {
+    const res = await fetch(`/__preview/comments?view=${encodeURIComponent(view)}&scope=${scope}`);
+    if (!res.ok) throw new Error(statusFor(res.status));
+    return res.json();
+  }
+
+  // Status keys are dash-free; labels read like prose.
+  const STATUS_LABELS = {
+    open: "Open",
+    in_progress: "In progress",
+    prototype_ready: "Prototype ready",
+    implemented: "Implemented",
+    validated: "Validated",
+    wontfix: "Won't fix",
+    archived: "Archived",
+  };
+  const statusLabel = (key) => STATUS_LABELS[key] ?? key;
+
+  function screenBar() {
+    const current = frame.dataset.screen || "desktop";
+    const chip = ([value, label]) =>
+      `<button type="button" class="chip" data-screen="${value}" aria-pressed="${current === value}">${label}</button>`;
+    return `<div class="screens" role="group" aria-label="Frame width">${SCREEN_LABELS.map(chip).join("")}</div>`;
+  }
+
+  function filterBar() {
+    const chip = (value, label) =>
+      `<button type="button" class="chip" data-scope="${value}" aria-pressed="${scope === value}">${label}</button>`;
+    return `<div class="chips" role="group" aria-label="Comment scope">${chip("active", "This run")}${chip("open", "Open")}${chip("all", "All")}</div>`;
+  }
+
+  async function render() {
+    panel.innerHTML = `<p class="meta">Loading comments…</p>`;
+    let comments;
+    try {
+      comments = await loadComments();
+    } catch (err) {
+      panel.innerHTML = `<p role="alert" class="danger">${esc(err.message)}</p>`;
+      return;
+    }
+    const list =
+      comments
+        .map(
+          (c) => `<li class="comment">
+            <p class="meta">${esc(c.element_id)} · ${esc(statusLabel(c.status))}</p>
+            <p>${esc(c.body)}</p>
+            <button type="button" class="chip" data-archive="${esc(c.id)}">Archive</button></li>`,
+        )
+        .join("") ||
+      `<li class="meta">${scope === "all" ? "No comments in this run." : "No comments to review."}</li>`;
+    panel.innerHTML = `
+      <h2>Inspect</h2>
+      ${screenBar()}
+      <p class="meta">${esc(view)} · ${comments.length} ${scope === "all" ? "comment(s)" : "to review"}</p>
+      ${filterBar()}
+      <div id="inspect-picked" class="picked">Click an element in the page to select it.</div>
+      <p id="inspect-root" class="meta"></p>
+      <label for="inspect-body" class="meta">Comment</label>
+      <textarea id="inspect-body" rows="3"></textarea>
+      <button type="button" class="save" id="inspect-save">Save comment</button>
+      <p id="inspect-status" role="status"></p>
+      <ul id="inspect-list">${list}</ul>`;
+    // A pick made before the panel rendered still shows.
+    if (picked.id || picked.proto) selectElement(picked.id, picked.proto);
+    document.getElementById("inspect-save").addEventListener("click", save);
+    loadRun();
+    for (const archive of panel.querySelectorAll("[data-archive]")) {
+      archive.addEventListener("click", async () => {
+        await fetch(`/__preview/comments/${encodeURIComponent(archive.dataset.archive)}/archive`, { method: "POST" });
+        render();
+      });
+    }
+    for (const preset of panel.querySelectorAll("[data-screen]")) {
+      preset.addEventListener("click", () => setScreen(preset.dataset.screen));
+    }
+    for (const chip of panel.querySelectorAll("[data-scope]")) {
+      chip.addEventListener("click", () => {
+        scope = chip.dataset.scope;
+        render();
+      });
+    }
+  }
+
+  // Current run and where archived comments live, so "Archived" is not a mystery status.
+  async function loadRun() {
+    const node = document.getElementById("inspect-root");
+    if (!node) return;
+    try {
+      const res = await fetch("/__preview/run");
+      const { run, label } = await res.json();
+      node.textContent = `run ${run} · ${label} · archived comments: SPEC/archive`;
+    } catch {
+      node.textContent = "archived comments: SPEC/archive";
+    }
+  }
+
+  async function save() {
+    const status = document.getElementById("inspect-status");
+    const body = document.getElementById("inspect-body").value.trim();
+    const fail = (message) => {
+      status.className = "danger";
+      status.textContent = message;
+    };
+    if (!picked.id) return fail("Select an element first.");
+    if (!body) return fail("Write a comment first.");
+    const res = await fetch("/__preview/comments", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ view, element_id: picked.id, proto_path: picked.proto, body }),
+    });
+    if (!res.ok) return fail(statusFor(res.status));
+    const savedOn = picked.id;
+    await render();
+    document.getElementById("inspect-picked").dataset.state = "selected";
+    document.getElementById("inspect-picked").textContent = `Saved on #${savedOn}`;
+    const now = document.getElementById("inspect-status");
+    now.className = "success";
+    now.textContent = "Comment saved.";
+  }
+})();

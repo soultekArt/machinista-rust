@@ -11,8 +11,8 @@
     "prototype": "node e2e/prototype.mjs",
     "subscribe-states": "node e2e/subscribe-states.mjs",
     "check": "node e2e/shots.mjs && node e2e/prototype.mjs",
-    "css": "tailwindcss -i crates/web/tailwind.css -o crates/web/assets/tailwind.css --minify",
-    "css:check": "tailwindcss -i crates/web/tailwind.css -o /tmp/tailwind-check.css --minify && git diff --no-index --exit-code --stat /tmp/tailwind-check.css crates/web/assets/tailwind.css"
+    "css": "tailwindcss -i crates/web/tailwind.css -o SPEC/assets/tailwind.css --minify",
+    "css:check": "tailwindcss -i crates/web/tailwind.css -o /tmp/tailwind-check.css --minify && git diff --no-index --exit-code --stat /tmp/tailwind-check.css SPEC/assets/tailwind.css"
   },
   "devDependencies": {
     "@tailwindcss/cli": "4.3.5",
