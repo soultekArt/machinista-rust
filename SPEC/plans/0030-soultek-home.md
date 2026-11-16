@@ -66,6 +66,12 @@ Four comments: three became tickets (0036-0038, all `Phase: prototype`); `ih8n8k
 elements can be picked granularly, which is what that click was. The subscribe form itself toggles
 when Inspect is closed (verified in the browser).
 
+## Review round 2 (2026-11-16)
+
+One comment: `ov3o0qe7qsuq97f` (app-header, "Update the logo with the provided logo file"). The file
+supplied with it is `soultek.webp` (256x45, white on transparent). Became ticket 0039
+(`Phase: prototype`).
+
 ## Outcome
 
 (pending)
