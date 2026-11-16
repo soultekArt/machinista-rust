@@ -95,6 +95,12 @@ the shell. Fixed by injecting the picker from the shell (`/__preview/picker.js`)
 `__preview_frame=1` through the router's history writes (ticket 0045, verified in the browser).
 `d7xrin77d2m9yoj` (white stacked marks) and `6rc96uip4qj05ie` (hero spacing) became 0046 and 0047.
 
+## Review round 5 (2026-11-16)
+
+Three comments on the card-to-video transition (`3dc573xv6dmub8w`, `h2r1x2met3y2b9d`,
+`qrltqqrqp3lcyso`) are one defect: the card stayed visible behind an absolutely-positioned panel and
+the sequence was wrong. Became ticket 0048, with the title fixed in place by decision.
+
 ## Outcome
 
 (pending)
