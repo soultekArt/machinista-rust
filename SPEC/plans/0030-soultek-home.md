@@ -79,6 +79,14 @@ Three comments: `a2w3iymaun1wxj9` (card glow), `u6459gf5zc9du5n` (two-word centr
 was measured on soultek.art rather than guessed (`linear-gradient` black to `#DCC49E`, inner border
 `#634F36`), and both colours join the token set.
 
+## Implementation (2026-11-16)
+
+All six tickets are built: 0033-0035 (the Dioxus port) and 0039-0042 (logo, gradient edge,
+two-word title, brand icons, applied to the prototype first and then translated). Evidence:
+`cargo clippy --workspace --all-targets --all-features -D warnings` clean, `cargo test -p web` in
+both feature sets (5 and 9 tests), `npm run check` 12/12 app + 27/27 shell, `npm run
+subscribe-states` 5/5, `npm run css:check` and `npm run lint` clean, `/about` answers 404.
+
 ## Outcome
 
 (pending)

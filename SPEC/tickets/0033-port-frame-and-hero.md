@@ -1,6 +1,6 @@
 # 0033 - Port the Soultek frame and hero to Dioxus
 
-Status: todo
+Status: review
 Phase: implement
 Blocked by: 0031
 Blocks: 0034
@@ -24,4 +24,7 @@ Plan: `SPEC/plans/0030-soultek-home.md`
 
 ## Outcome
 
-(pending)
+The frame and hero are Dioxus: `layout.rs` carries the header (logo + booking link), the
+listen band, the newsletter grid and the notice; `pages/home.rs` carries the hero. `/about` was
+removed from the router and answers 404 (checked live). `shared` holds the Soultek identity, the
+single nav entry, the four listening links and the new PWA copy. Both test sets pass; clippy clean.

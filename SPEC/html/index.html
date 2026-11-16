@@ -43,7 +43,9 @@
 
   <header id="app-header" data-proto="layout.header" class="border-b border-brut-border">
     <div class="max-w-6xl mx-auto px-4 md:px-8 py-4 flex items-center justify-between gap-6">
-      <a href="/" class="font-display text-lg md:text-xl tracking-wide text-brut-text hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">Soultek</a>
+      <a href="/" class="inline-flex items-center hover:opacity-80 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-brut-primary transition-opacity duration-150">
+          <img src="/static/soultek/soultek-logo.webp" alt="Soultek" width="256" height="45" class="h-6 md:h-7 w-auto">
+        </a>
       <nav id="site-nav" data-proto="layout.nav" aria-label="Main" class="flex gap-6">
         <a href="mailto:booking@soultek.art" class="inline-flex min-h-11 items-center font-mono text-xs uppercase tracking-widest text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">Get in touch</a>
       </nav>
@@ -54,24 +56,26 @@
 
     <!-- One section per screen: title and card together fill the first viewport. -->
     <section id="home-hero" data-proto="home.hero" data-state="rest" aria-labelledby="hero-title"
-             class="flex-1 flex flex-col items-center justify-center gap-6 px-4 py-8">
+             class="flex-1 flex flex-col px-4 py-6">
 
-      <h1 id="hero-title" class="font-display text-[clamp(1.5rem,7.5vw,4rem)] leading-tight tracking-wide text-brut-text text-center max-w-full">ImMoRtALMemORIES</h1>
+      <div class="flex-1 flex items-center justify-center">
+        <h1 id="hero-title" class="font-display text-[clamp(1.5rem,7.5vw,4rem)] leading-tight tracking-wide text-brut-text text-center max-w-full">ImMoRtAL MemORIES</h1>
+      </div>
 
-      <div class="relative flex items-center justify-center w-full">
+      <div class="relative flex items-end justify-center w-full">
         <!-- The card is the page's one action: it flips, then opens the video. Rest, hover, flipped
              and open are the four states; only rest and hover exist until it is activated. -->
         <button id="tarot-card" data-proto="home.card" type="button"
                 aria-haspopup="dialog" aria-controls="card-video"
                 aria-label="Play the video for The Dancer"
-                class="group relative block h-[min(62vh,34rem)] aspect-[827/1470] border-2 border-brut-primary bg-brut-surface motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out motion-safe:hover:scale-[1.03] focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-brut-primary">
-          <span class="card-inner relative block h-full w-full motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-out">
+                class="group relative block h-[min(52vh,30rem)] aspect-[827/1470] rounded-xl p-1 bg-[linear-gradient(to_bottom_right,#000_0%,#000_70%,var(--color-brut-gold-light)_100%)] bg-brut-canvas motion-safe:transition-[transform,box-shadow] motion-safe:duration-200 motion-safe:ease-out motion-safe:hover:scale-[1.03] motion-safe:hover:shadow-[0_0_28px_rgba(220,196,158,0.35)] focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-brut-primary">
+          <span class="card-inner relative block h-full w-full overflow-hidden rounded-lg border-2 border-brut-gold bg-brut-canvas motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-out">
             <img src="/static/soultek/card-the-dancer.png"
                  alt="The Dancer, card XVI: a black silhouette with gold filigree on a sepia ground"
                  width="827" height="1470"
-                 class="absolute inset-0 h-full w-full object-cover [backface-visibility:hidden]">
+                 class="absolute inset-0 h-full w-full object-cover rounded-lg [backface-visibility:hidden]">
             <!-- The black back the card turns to before it opens. -->
-            <span class="absolute inset-0 bg-brut-canvas border-2 border-brut-primary [transform:rotateY(180deg)] [backface-visibility:hidden]" aria-hidden="true"></span>
+            <span class="absolute inset-0 rounded-lg border-2 border-brut-gold bg-brut-canvas [transform:rotateY(180deg)] [backface-visibility:hidden]" aria-hidden="true"></span>
           </span>
         </button>
 
@@ -104,10 +108,10 @@
       <div class="max-w-6xl mx-auto px-4 md:px-8 py-12 flex flex-col gap-4">
         <h2 id="listen-heading" class="font-display text-xl text-brut-text">Listen</h2>
         <ul class="flex flex-wrap gap-x-6 gap-y-3 list-none p-0 m-0 font-mono text-xs uppercase tracking-widest">
-          <li><a href="https://open.spotify.com/album/3BJ4t4KMdyO02ddTeLma8D" rel="noreferrer" target="_blank" class="inline-flex min-h-11 items-center text-brut-text hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">Spotify</a></li>
-          <li><a href="https://music.youtube.com/playlist?list=OLAK5uy_m5vxU-YpyLbuTazGk4KpoDxz_lH4BTD7s" rel="noreferrer" target="_blank" class="inline-flex min-h-11 items-center text-brut-text hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">YouTube Music</a></li>
-          <li><a href="https://music.apple.com/nl/album/1800081440" rel="noreferrer" target="_blank" class="inline-flex min-h-11 items-center text-brut-text hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">Apple Music</a></li>
-          <li><a href="https://www.instagram.com/soul.tek" rel="noreferrer" target="_blank" class="inline-flex min-h-11 items-center text-brut-text hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">Instagram</a></li>
+          <li><a href="https://open.spotify.com/album/3BJ4t4KMdyO02ddTeLma8D" rel="noreferrer" target="_blank" class="inline-flex min-h-11 items-center gap-2 text-brut-text hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150"><img src="/static/soultek/icon-spotify.png" alt="" aria-hidden="true" width="64" height="64" class="size-5">Spotify</a></li>
+          <li><a href="https://music.youtube.com/playlist?list=OLAK5uy_m5vxU-YpyLbuTazGk4KpoDxz_lH4BTD7s" rel="noreferrer" target="_blank" class="inline-flex min-h-11 items-center gap-2 text-brut-text hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150"><img src="/static/soultek/icon-youtube.png" alt="" aria-hidden="true" width="64" height="64" class="size-5">YouTube Music</a></li>
+          <li><a href="https://music.apple.com/nl/album/1800081440" rel="noreferrer" target="_blank" class="inline-flex min-h-11 items-center gap-2 text-brut-text hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150"><img src="/static/soultek/icon-apple-music.png" alt="" aria-hidden="true" width="64" height="64" class="size-5">Apple Music</a></li>
+          <li><a href="https://www.instagram.com/soul.tek" rel="noreferrer" target="_blank" class="inline-flex min-h-11 items-center gap-2 text-brut-text hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150"><img src="/static/soultek/icon-instagram.png" alt="" aria-hidden="true" width="64" height="64" class="size-5">Instagram</a></li>
         </ul>
       </div>
     </section>
@@ -137,6 +141,21 @@
             Subscribe
           </button>
         </form>
+
+        <!-- The form's three states, as they appear in the app after a submit. The ids are the
+             comment join keys (DESIGN.md section 3); the app renders one at a time, so these carry
+             no data-proto and the marker order stays identical to the app. -->
+        <p id="subscribe-states-heading" class="font-mono text-xs uppercase tracking-widest text-brut-muted mt-8 mb-3">States</p>
+        <div id="subscribe-success" class="border-2 border-brut-success px-4 py-3 mb-3">
+          <p class="text-base">You're on the list.</p>
+          <p class="font-mono text-xs text-brut-muted mt-1">name@example.com</p>
+        </div>
+        <div id="subscribe-error" class="border-2 border-brut-danger px-4 py-3 mb-3">
+          <p class="text-sm text-brut-danger">Enter an email address like name@example.com.</p>
+        </div>
+        <div id="subscribe-unavailable" class="border-2 border-brut-border px-4 py-3">
+          <p class="text-sm text-brut-muted">The list is unavailable right now. Try again in a moment.</p>
+        </div>
       </section>
 
     </div>

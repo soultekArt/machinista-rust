@@ -61,6 +61,8 @@ pub fn router() -> axum::Router {
     // SPEC/assets is served at `/static`, not `/assets`: Dioxus puts its own wasm bundle under
     // `/assets` in release builds, and Axum panics when two services claim one path.
     let app = dioxus::server::router(App)
+        // The project is one page: the retired route answers 404 instead of the SPA fallback.
+        .route("/about", get(|| async { StatusCode::NOT_FOUND }))
         .route("/__health", get(health))
         .route("/sw.js", get(service_worker))
         .nest_service("/static", ServeDir::new("SPEC/assets"))

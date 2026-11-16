@@ -13,3 +13,4 @@ e2e/screenshots/
 .toolchain-status
 .DS_Store
 /e2e/checks.json
+crates/web/assets/

@@ -1,15 +1,13 @@
 use dioxus::prelude::*;
 
 use crate::layout::Shell;
-use crate::pages::{about::About, home::Home};
+use crate::pages::home::Home;
 
 #[derive(Clone, Debug, PartialEq, Routable)]
 pub enum Route {
     #[layout(Shell)]
     #[route("/")]
     Home {},
-    #[route("/about")]
-    About {},
 }
 
 /// The document head, shared by the page and the review shell: same manifest, icons, theme colour
@@ -26,6 +24,12 @@ fn Head() -> Element {
         document::Link { rel: "preconnect", href: "https://fonts.gstatic.com", crossorigin: "anonymous" }
         // One stylesheet for prototype and app: Tailwind v4 built into SPEC/assets (DESIGN.md 4).
         document::Link { rel: "stylesheet", href: "/static/tailwind.css" }
+        document::Meta { name: "description", content: "Soultek — ImMoRtAL MemORIES. The music, the tarot world of Le voyage de Soulcito, and where to listen." }
+        document::Meta { property: "og:title", content: "ImMoRtAL MemORIES | Soultek" }
+        document::Meta { property: "og:description", content: "Soultek — ImMoRtAL MemORIES. The music, the tarot world of Le voyage de Soulcito, and where to listen." }
+        document::Meta { property: "og:image", content: "/static/soultek/card-the-dancer.png" }
+        document::Meta { property: "og:type", content: "website" }
+        document::Meta { name: "twitter:card", content: "summary_large_image" }
     }
 }
 

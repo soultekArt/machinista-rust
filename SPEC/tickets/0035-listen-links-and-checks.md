@@ -1,6 +1,6 @@
 # 0035 - Listening links, footer identity and the browser checks
 
-Status: todo
+Status: review
 Phase: implement
 Blocked by: 0034
 Blocks: none
@@ -22,4 +22,7 @@ Plan: `SPEC/plans/0030-soultek-home.md`
 
 ## Outcome
 
-(pending)
+Meta description and og/twitter tags added; `e2e/checks.json` now measures
+`#hero-title`, `#app-header`, `#home-hero`, `#tarot-card`, `#listen-links`. `npm run check` is
+12/12 app and 27/27 shell, `npm run subscribe-states` 5/5. The filmmaker hero image and copy are
+gone.

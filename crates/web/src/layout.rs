@@ -1,38 +1,34 @@
 use dioxus::prelude::*;
-use shared::{CONTACT_EMAIL, CONTACT_PHONE_DISPLAY, CONTACT_PHONE_HREF, NAV, SOCIAL_LINKS};
+use shared::{LISTEN_LINKS, NAV};
 
 use crate::subscribe::SubscribeForm;
 
-pub const HEADER_LINK: &str = "text-sm font-mono text-brut-text hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150";
-pub const FOOTER_LINK: &str = "text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150";
+pub const HEADER_LINK: &str = "inline-flex min-h-11 items-center font-mono text-xs uppercase tracking-widest text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150";
+pub const FOOTER_LINK: &str = "inline-flex min-h-11 items-center gap-2 text-brut-text hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150";
 
-/// Mirrors `#app-header` and `#site-nav` in SPEC/html (DESIGN.md section 3).
+/// Mirrors the prototype's `#app-header`: the supplied wordmark, and one way to reach the artist.
 #[component]
-pub fn Header(active: &'static str) -> Element {
-    let items: Vec<(&'static str, &'static str, bool)> = NAV
-        .iter()
-        .map(|(label, href)| (*label, *href, *href == active))
-        .collect();
-
+pub fn Header() -> Element {
     rsx! {
         header {
             id: "app-header",
             "data-proto": "layout.header",
             class: "border-b border-brut-border",
-            div { class: "max-w-6xl mx-auto px-4 md:px-8 py-3 flex flex-col gap-2 md:flex-row md:items-center md:justify-between md:gap-6",
-                a { href: "/", class: HEADER_LINK, {shared::PRODUCT_NAME} }
-                nav {
-                    id: "site-nav",
-                    "data-proto": "layout.nav",
-                    "aria-label": "Main",
-                    class: "flex flex-wrap gap-x-4 gap-y-1 md:gap-8",
-                    for (label, href, current) in items {
-                        a {
-                            href,
-                            "aria-current": current.then_some("page"),
-                            class: if current { format!("{HEADER_LINK} underline underline-offset-4") } else { HEADER_LINK.to_string() },
-                            {label}
-                        }
+            div { class: "max-w-6xl mx-auto px-4 md:px-8 py-4 flex items-center justify-between gap-6",
+                a {
+                    href: "/",
+                    class: "inline-flex items-center hover:opacity-80 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-brut-primary transition-opacity duration-150",
+                    img {
+                        src: "/static/soultek/soultek-logo.webp",
+                        alt: shared::PRODUCT_NAME,
+                        width: "256",
+                        height: "45",
+                        class: "h-6 md:h-7 w-auto",
+                    }
+                }
+                nav { id: "site-nav", "data-proto": "layout.nav", "aria-label": "Main", class: "flex gap-6",
+                    for (label, href) in NAV {
+                        a { href: href, class: HEADER_LINK, {label} }
                     }
                 }
             }
@@ -41,27 +37,24 @@ pub fn Header(active: &'static str) -> Element {
 }
 
 /// The shared page frame: header, the page's own `main`, footer. A layout route, so it can read the
-/// active route for `aria-current` while the pages stay section-only (they mirror their prototypes).
+/// active route while the pages stay section-only (they mirror their prototypes).
 #[component]
 pub fn Shell() -> Element {
-    let active = match use_route::<crate::app::Route>() {
-        crate::app::Route::Home {} => "/",
-        crate::app::Route::About {} => "/about",
-    };
-
     rsx! {
-        Header { active }
-        main {
-            id: "main-content",
-            "data-proto": "layout.main",
-            class: "flex-1 max-w-6xl w-full mx-auto px-4 md:px-8",
-            Outlet::<crate::app::Route> {}
+        div { class: "min-h-screen flex flex-col",
+            Header {}
+            main {
+                id: "main-content",
+                "data-proto": "layout.main",
+                class: "flex-1 max-w-6xl w-full mx-auto px-4 md:px-8 flex flex-col",
+                Outlet::<crate::app::Route> {}
+            }
         }
         Footer {}
     }
 }
 
-/// Mirrors `#site-footer`; the subscribe section lives in `subscribe.rs` so the page holds it once.
+/// Mirrors `#site-footer`: where to listen, the newsletter, the notice.
 #[component]
 pub fn Footer() -> Element {
     rsx! {
@@ -69,35 +62,48 @@ pub fn Footer() -> Element {
             id: "site-footer",
             "data-proto": "layout.footer",
             class: "border-t border-brut-border",
-            div { class: "max-w-6xl mx-auto px-4 md:px-8 py-16 grid grid-cols-1 md:grid-cols-3 gap-12",
-                section {
-                    id: "follow-me",
-                    "data-proto": "footer.follow-me",
-                    "aria-labelledby": "follow-me-heading",
-                    class: "md:col-span-1",
-                    h2 { id: "follow-me-heading", class: "text-2xl font-bold mb-4", "Follow Me." }
-                    p {
-                        id: "follow-me-newsletter",
-                        "data-proto": "footer.follow-me-newsletter",
-                        class: "font-mono text-xs uppercase tracking-widest text-brut-muted mb-2",
-                        "Newsletter"
-                    }
-                    ul { class: "flex flex-wrap gap-x-4 gap-y-2 list-none p-0 m-0 mb-8 font-mono text-sm",
-                        for (label, href) in SOCIAL_LINKS.iter() {
-                            li { a { href: *href, class: FOOTER_LINK, {*label} } }
+            section {
+                id: "listen-links",
+                "data-proto": "home.listen",
+                "aria-labelledby": "listen-heading",
+                class: "border-b border-brut-border",
+                div { class: "max-w-6xl mx-auto px-4 md:px-8 py-12 flex flex-col gap-4",
+                    h2 { id: "listen-heading", class: "font-display text-xl text-brut-text", "Listen" }
+                    ul { class: "flex flex-wrap gap-x-6 gap-y-3 list-none p-0 m-0 font-mono text-xs uppercase tracking-widest",
+                        for (label, href, icon) in LISTEN_LINKS {
+                            li {
+                                a {
+                                    href: href,
+                                    rel: "noreferrer",
+                                    target: "_blank",
+                                    class: FOOTER_LINK,
+                                    img {
+                                        src: format!("/static/soultek/{icon}.png"),
+                                        alt: "",
+                                        "aria-hidden": "true",
+                                        width: "64",
+                                        height: "64",
+                                        class: "size-5",
+                                    }
+                                    {label}
+                                }
+                            }
                         }
                     }
-                    address { class: "not-italic font-mono text-sm text-brut-muted leading-relaxed",
-                        a { href: format!("mailto:{CONTACT_EMAIL}"), class: FOOTER_LINK, {CONTACT_EMAIL} }
-                        br {}
-                        a { href: format!("tel:{CONTACT_PHONE_HREF}"), class: FOOTER_LINK, {CONTACT_PHONE_DISPLAY} }
+                }
+            }
+            div { class: "max-w-6xl mx-auto px-4 md:px-8 py-16 grid grid-cols-1 md:grid-cols-2 gap-12",
+                section { id: "newsletter", "aria-labelledby": "newsletter-heading",
+                    h2 { id: "newsletter-heading", class: "font-display text-xl mb-4", "Newsletter" }
+                    p { class: "text-brut-muted max-w-md",
+                        "Occasional notes from the studio: new music, screenings, the next card."
                     }
                 }
                 SubscribeForm {}
             }
             div { class: "border-t border-brut-border",
                 p { class: "max-w-6xl mx-auto px-4 md:px-8 py-4 text-xs font-mono text-brut-muted",
-                    "© 2025 by " {shared::AUTHOR_NAME} "."
+                    "© 2025 Soultek. All rights reserved."
                 }
             }
         }

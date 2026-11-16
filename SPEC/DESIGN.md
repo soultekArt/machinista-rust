@@ -116,7 +116,9 @@ Component rules:
   an external link with `rel="noreferrer"`, stacked directly under the "Listen" heading and
   left-aligned with it.
 - The subscribe section keeps the template's three states and ids; it is the one backend affordance
-  on the page.
+  on the page. The app renders one state at a time; the prototype shows all three under
+  `#subscribe-states-heading`, carrying the state ids but no `data-proto`, so the marker order stays
+  identical between app and prototype.
 
 ## 4. Prototype rules
 

@@ -1,6 +1,6 @@
 # 0041 - Title is two words, centred above the card
 
-Status: todo
+Status: review
 Phase: prototype
 Blocked by: 0037
 Blocks: 0033
@@ -28,4 +28,7 @@ Comments: `u6459gf5zc9du5n` (home-hero)
 
 ## Outcome
 
-(pending)
+The title is `ImMoRtAL MemORIES` (the app reads it from `shared::PRODUCT_TAGLINE`) and
+sits in a `flex-1` row that centres it between the header and the card; the card anchors at the
+bottom of the first screen. Measured at 390x844 and 1440x900: title centre within ~12px of the gap
+midpoint, card inside the viewport, no horizontal scroll.

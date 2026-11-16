@@ -91,20 +91,22 @@ pub fn comment_status_label(key: &str) -> &str {
 
 /// The author's identity, in one place: hero, header, title, copyright and the footer contact all
 /// read these (review ticket 0026). Change the author by editing this block, nothing else.
-pub const AUTHOR_NAME: &str = "Robert Banziziki";
+pub const AUTHOR_NAME: &str = "Soultek";
 pub const PRODUCT_NAME: &str = AUTHOR_NAME;
-pub const PRODUCT_TAGLINE: &str = "Documentary Filmmaker";
+/// The work's title, exactly as the artist writes it; the page's only `h1`.
+pub const PRODUCT_TAGLINE: &str = "ImMoRtAL MemORIES";
 /// Footer contact. Display/href pairs: the phone is written the way it is dialled and the way it is
 /// read (`tel:` takes digits only).
-pub const CONTACT_EMAIL: &str = "soul.tek.music@gmail.com";
+pub const CONTACT_EMAIL: &str = "booking@soultek.art";
 pub const CONTACT_PHONE_DISPLAY: &str = "+33 6 12 34 56 78";
 pub const CONTACT_PHONE_HREF: &str = "+33612345678";
 
 /// What the web app manifest says about the installed app. Fixed copy, not demo content: rename the
 /// product here and the installed name follows (`SPEC/assets/manifest.webmanifest` is the prototype's
 /// copy and is checked against this by the server tests).
-pub const PWA_DESCRIPTION: &str = "Documentary filmmaker portfolio and newsletter.";
-pub const PWA_SHORT_NAME: &str = "Robert Banziziki";
+pub const PWA_DESCRIPTION: &str =
+    "Soultek: the music, the tarot world of Le voyage de Soulcito, and where to listen.";
+pub const PWA_SHORT_NAME: &str = "Soultek";
 
 /// Social profiles: the author's own accounts, not the demo's (review ticket 0026).
 pub const SOCIAL_LINKS: [(&str, &str); 5] = [
@@ -115,21 +117,43 @@ pub const SOCIAL_LINKS: [(&str, &str); 5] = [
     ("twitter.", "https://twitter.com/robertbanziziki"),
 ];
 
-/// Nav entries as (label, path).
-pub const NAV: [(&str, &str); 2] = [("Home", "/"), ("About", "/about")];
+/// Where to listen: label, destination, and the brand mark in `SPEC/assets/soultek/`.
+pub const LISTEN_LINKS: [(&str, &str, &str); 4] = [
+    (
+        "Spotify",
+        "https://open.spotify.com/album/3BJ4t4KMdyO02ddTeLma8D",
+        "icon-spotify",
+    ),
+    (
+        "YouTube Music",
+        "https://music.youtube.com/playlist?list=OLAK5uy_m5vxU-YpyLbuTazGk4KpoDxz_lH4BTD7s",
+        "icon-youtube",
+    ),
+    (
+        "Apple Music",
+        "https://music.apple.com/nl/album/1800081440",
+        "icon-apple-music",
+    ),
+    (
+        "Instagram",
+        "https://www.instagram.com/soul.tek",
+        "icon-instagram",
+    ),
+];
+
+/// Nav entries as (label, path). One page, one way to reach the artist.
+pub const NAV: [(&str, &str); 1] = [("Get in touch", "mailto:booking@soultek.art")];
 
 /// Paths a page can be, so a handler and its nav entry cannot drift apart.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PagePath {
     Home,
-    About,
 }
 
 impl PagePath {
     pub const fn as_str(self) -> &'static str {
         match self {
             PagePath::Home => "/",
-            PagePath::About => "/about",
         }
     }
 }
@@ -176,13 +200,18 @@ mod tests {
     }
 
     #[test]
-    fn nav_has_home_and_about_only() {
-        assert_eq!(NAV.map(|(label, _)| label), ["Home", "About"]);
-        // Every nav entry names a page the app can answer.
-        assert_eq!(
-            NAV.map(|(_, href)| href),
-            [PagePath::Home.as_str(), PagePath::About.as_str()]
-        );
+    fn the_nav_is_the_booking_link() {
+        assert_eq!(NAV.map(|(label, _)| label), ["Get in touch"]);
+        assert!(NAV[0].1.starts_with("mailto:"));
+    }
+
+    #[test]
+    fn the_four_listening_links_have_a_brand_icon_each() {
+        assert_eq!(LISTEN_LINKS.len(), 4);
+        for (label, href, icon) in LISTEN_LINKS {
+            assert!(!label.is_empty() && href.starts_with("https://"), "{label}");
+            assert!(icon.starts_with("icon-"), "{label}");
+        }
     }
 
     #[test]
@@ -194,9 +223,6 @@ mod tests {
     #[test]
     fn the_pwa_copy_is_the_products_identity() {
         assert_eq!(PWA_SHORT_NAME, PRODUCT_NAME);
-        assert_eq!(
-            PWA_DESCRIPTION,
-            "Documentary filmmaker portfolio and newsletter."
-        );
+        assert!(PWA_DESCRIPTION.contains("Soultek"));
     }
 }

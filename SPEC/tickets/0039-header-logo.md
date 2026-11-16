@@ -1,6 +1,6 @@
 # 0039 - Header uses the supplied Soultek logo
 
-Status: todo
+Status: review
 Phase: prototype
 Blocked by: none
 Blocks: 0033
@@ -28,4 +28,5 @@ Comments: `ov3o0qe7qsuq97f` (app-header)
 
 ## Outcome
 
-(pending)
+The supplied wordmark is `SPEC/assets/soultek/soultek-logo.webp` (256x45), rendered at
+`h-6 md:h-7` with `alt="Soultek"`; the header link keeps its focus ring and points to `/`.

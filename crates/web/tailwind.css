@@ -20,6 +20,9 @@
   --color-brut-success: #16a34a;
   --color-brut-warning: #d97706;
   --color-brut-danger: #dc2626;
+  /* The card frame, measured on soultek.art: inner border + gradient end. */
+  --color-brut-gold: #634f36;
+  --color-brut-gold-light: #dcc49e;
 
   /* rust-ui components use shadcn semantic names; they resolve to the brut tokens here, so a copied
      component renders in the template's palette. Primary is inverse text at rest (DESIGN.md section 3),

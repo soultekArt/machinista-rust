@@ -20,7 +20,7 @@ tower-http = { version = "0.6", features = ["fs", "trace"], optional = true }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 wasm-bindgen = "0.2"
-web-sys = { version = "0.3", features = ["Document", "Window", "Element", "HtmlInputElement"] }
+web-sys = { version = "0.3", features = ["Document", "Window", "Element", "HtmlElement", "HtmlInputElement"] }
 
 [features]
 default = ["web"]

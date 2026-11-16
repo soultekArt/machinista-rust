@@ -49,6 +49,13 @@ See `SPEC/DESIGN.md` for design rules and `SPEC/WORKFLOW.md` for the enforceable
 
 Newest first. One entry per committed change: date, what changed, which `SPEC/` documents it produced.
 
+- **2026-11-16** - Soultek home implemented in Dioxus (plan 0030, tickets 0033-0035 and
+  0039-0042): the header carries the supplied wordmark and one booking link, the hero reads
+  `ImMoRtAL MemORIES` centred above the tarot card, the card uses the site's gradient-gold edge and
+  opens the YouTube video in a 16:9 frame loaded only on click (Escape and Close restore focus), the
+  listen band carries the four brand marks, and the footer keeps the newsletter. `/about` answers
+  404. `e2e/checks.json` measures the new ids; suites 12/12 and 27/27, subscribe 5/5.
+
 - **2026-11-16** - `init-app` for Soultek (plan 0030): DESIGN.md rewritten for the band (palette
   from soultek.art plus the landing design's tan and deep red; Cinzel Decorative + Libre Baskerville
   from the site's computed styles), the filmmaker example retired, `/about` dropped, the newsletter

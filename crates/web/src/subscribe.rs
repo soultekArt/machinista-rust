@@ -264,6 +264,13 @@ pub fn SubscribeForm() -> Element {
                             pending.set(false);
                         });
                     },
+                    p {
+                        id: "subscribe-status",
+                        role: "status",
+                        "aria-live": "polite",
+                        class: "sr-only",
+                        {message.unwrap_or_default()}
+                    }
                     div { class: "flex flex-col gap-1",
                         label { r#for: "subscribe-email", class: "font-mono text-xs uppercase tracking-widest text-brut-muted",
                             "Email address " span { "aria-hidden": "true", "*" }
@@ -296,7 +303,7 @@ pub fn SubscribeForm() -> Element {
 
                         }
                         label { r#for: "subscribe-consent", class: "text-sm text-brut-muted font-mono",
-                            "Yes, subscribe me to your newsletter. " span { "aria-hidden": "true", "*" }
+                            "Yes, subscribe me to the newsletter. " span { "aria-hidden": "true", "*" }
                         }
                     }
                     button {

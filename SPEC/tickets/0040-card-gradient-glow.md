@@ -1,6 +1,6 @@
 # 0040 - Card edge becomes the site's gradient glow
 
-Status: todo
+Status: review
 Phase: prototype
 Blocked by: 0037
 Blocks: 0034
@@ -34,4 +34,7 @@ Replace the 2px tan border with the treatment measured on soultek.art:
 
 ## Outcome
 
-(pending)
+The card is the site's edge: `p-1` wrapper with
+`linear-gradient(to bottom right, #000 0%, #000 70%, var(--color-brut-gold-light) 100%)`, inner
+`border-2 border-brut-gold`, `rounded-lg`; hover adds a soft `#DCC49E` glow. Tokens `brut-gold`
+(#634F36) and `brut-gold-light` (#DCC49E) live in `tailwind.css`.

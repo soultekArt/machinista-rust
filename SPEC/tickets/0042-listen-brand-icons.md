@@ -1,6 +1,6 @@
 # 0042 - Brand icons on the listen links
 
-Status: todo
+Status: review
 Phase: prototype
 Blocked by: 0038
 Blocks: 0035
@@ -30,4 +30,7 @@ Comments: `xgyym8fcod31arl` (listen-links)
 
 ## Outcome
 
-(pending)
+Each link carries its brand mark (`icon-spotify`, `icon-youtube`, `icon-apple-music`,
+`icon-instagram`), 20px with `alt=""`/`aria-hidden`, so the label stays the accessible name. The
+Instagram mark was downloaded from the artist's site (the extracted set had Apple, Spotify, YouTube
+and a chevron); the unused `svg-04`/`svg-05` remain as extracted reference.

@@ -1,6 +1,6 @@
 # 0034 - Card interaction and video modal in Dioxus
 
-Status: todo
+Status: review
 Phase: implement
 Blocked by: 0032, 0033
 Blocks: 0035
@@ -23,4 +23,7 @@ Plan: `SPEC/plans/0030-soultek-home.md`
 
 ## Outcome
 
-(pending)
+The card sets `open`, the 16:9 frame renders only then, with
+`youtube-nocookie.com/embed/L0pX3p9YzhU?autoplay=1`. Verified in the browser: no iframe before the
+click, focus moves to Close on open, Escape closes, focus returns to the card, and the iframe is
+unmounted (playback stops).
