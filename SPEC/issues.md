@@ -10,7 +10,7 @@ Reviewed 2026-11-02, after the template/demo split.
 3. **Re-measured elements.** When a project changes a measured id, edit `e2e/checks.json`; the
    checks fail loudly when a selector matches nothing.
 4. **Skills are read, not invoked.** The session runner loads only its own skills; every skill is
-   `cat .claude/skills/<name>/SKILL.md` (see `AGENTS.md`).
+   `cat .agents/skills/<name>/SKILL.md` (see `AGENTS.md`).
 
 - Prototype served as a standalone page: `GET /__preview/prototype/<view>` returns the raw
   `SPEC/html/<view>.html` (relative `/assets/...` references work because the app serves them), and

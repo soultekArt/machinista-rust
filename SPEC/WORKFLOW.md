@@ -1,6 +1,6 @@
 # WORKFLOW.md
 
-The enforceable development contract for this template. Skills in `.claude/skills/` implement it; this file is the source they are checked against.
+The enforceable development contract for this template. Skills in `.agents/skills/` implement it; this file is the source they are checked against.
 
 ## Rules
 
@@ -64,11 +64,14 @@ The two stay in sync: a comment's `in-progress` means its linked ticket is `in-p
 
 | Skill | Invoked | Enforces |
 | --- | --- | --- |
-| `init-app` | user | Rule 7, 1: questionnaire over default + provided DESIGN.md, writes CONTEXT.md and SPEC skeleton. |
-| `spec-feature` | user | Rule 1: plan + tracer-bullet tickets in SPEC. |
-| `prototype` | model | Rule 2, 4: produce/update SPEC/html with stable ids. |
-| `feature` | user | Rules 1-8: single entry point for a new feature; delegates to the skills below. |
-| `apply-comments` | user | Rules 2-6: read PocketBase comments, update prototype, then Rust, keep statuses in sync. |
-| `review-change` | user | Rules 3, 5: test-first evidence, checks run, preview comparison. |
+| `resume-run` | user or model | Rule 8: reads run state (plans, tickets, comments, git) and names the next skill. Read-only. |
+| `init-app` | user | Rules 1, 7: reads FEATURE.md, grills the spec, writes DESIGN.md and the phase 1 + 2 tickets. |
+| `prototype` | model | Rules 2, 4: builds SPEC/html with stable ids via design-taste-frontend; visual review. |
+| `apply-comments` | user | Rules 2, 4, 5: reads PocketBase comments, clarifies them, creates tickets; statuses stay in sync. |
+| `add-feature` | user | Rules 1, 2: clarifies a feature, plans it, creates prototype and implement tickets. |
+| `implement` | user | Rules 3, 5, 8: test-first backend work on the ready frontier; UI review; human handover. |
+| `close-run` | user | Rules 3, 6: refuses with pending work; otherwise gate, archive, changelog, one commit. |
+| `design-taste-frontend` | model | Rule 2: layout, copy and motion for the prototype; its checker runs on every visual change. |
 
-Inspired by mattpocock/skills: grill-with-docs (questioning + shared language), to-spec, to-tickets, tdd, implement, code-review.
+Vendored engineering skills (`mattpocock/`, listed in `AGENTS.md`) used by these: grill-with-docs,
+domain-modeling, to-tickets, implement-spec, tdd, code-review, to-spec.

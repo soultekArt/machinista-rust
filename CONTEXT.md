@@ -16,7 +16,7 @@
 - `SPEC/` - template scaffolding: `DESIGN.md`, `WORKFLOW.md`, `NUMBERING.md`, `issues.md`, `templates/`, and the versioned history of your project in `plans/`, `tickets/`, `archive/`, `html/`.
 - `SPEC/html/` + `SPEC/assets/` - prototypes and the images they (and the app) load.
 - `SPEC/demo/` - the validation run's history only (design, demo-prefixed plans/tickets/archive).
-- `.claude/skills/<name>/SKILL.md` - template skills (start a feature with `feature`) that enforce the workflow, mirrored byte-for-byte in `.gg/skills/`. Load any of them with `cat .claude/skills/<name>/SKILL.md`; `AGENTS.md` indexes them and `scripts/check-skills.sh` keeps folder, mirror and index in step.
+- `.agents/skills/<name>/SKILL.md` - the agent-neutral skill folder (ADR 0005): the template's lifecycle skills (start with `resume-run`), the vendored `mattpocock/` engineering skills and `design-taste-frontend`. Load any of them with `cat .agents/skills/<name>/SKILL.md`; `.claude/skills` and `.gg/skills` are symlinks to it; `AGENTS.md` indexes them and `scripts/check-skills.sh` keeps folder, links and index in step.
 - `pocketbase/` - review-phase migrations and setup notes.
 - `scripts/dev-stack.sh` - starts/refreshes the review stack (`--build` after Rust changes, `--status` to inspect).
 - `scripts/check-toolchain.sh` - verifies (or with `--setup` installs) cargo/clippy/rustfmt, podman, Node, Playwright + Chromium; writes `.toolchain-status`.
@@ -48,6 +48,8 @@ See `SPEC/DESIGN.md` for design rules and `SPEC/WORKFLOW.md` for the enforceable
 ## Changelog
 
 Newest first. One entry per committed change: date, what changed, which `SPEC/` documents it produced.
+
+- **2026-11-16** - Plan 0029 phase A (uncommitted, awaiting approval): skills moved to one agent-neutral folder `.agents/skills/` (ADR 0005), with `.claude/skills` and `.gg/skills` as symlinks; the template's own workflow is now `init-app`, `prototype`, `apply-comments`, `add-feature`, `implement`, `resume-run`, `close-run` (`feature`, `spec-feature`, `review-change` retired); vendored `design-taste-frontend` (`Leonxlnx/taste-skill`, MIT) added; the mattpocock bucket keeps only the seven skills the workflow calls; `scripts/check-skills.sh` checks the layout and the links; `AGENTS.md`, `SPEC/WORKFLOW.md`, `README.md`, `HANDOVER.md` and the `/commit` command point at the new names. `SPEC/adr/0004` (Dioxus replaces Maud + htmx) and `0005` recorded. Dioxus migration is phase B, not started.
 
 - **2026-11-16** - Ticket 0024: the reference HTMX -> PocketBase write - the subscribe form's three prototype states, a `newsletter` collection (public create, no public read), `POST /subscribe` in the base router with trimmed validation and real status codes (422 for the visitor, 502 for an outage, raw errors never rendered), pinned by route and view tests; `npm run subscribe-states` proves it live. Fixed on the way: a dead 400->422 arm, fragments that always answered 200, `double..dot@` passing validation, and missing state markers.
 - **2026-11-16** - Ticket 0022: the prod image is built and gated - `scripts/prod-smoke.sh` builds it, asserts the review split (200s, review routes 404, no review chrome in responses, `/sw.js` or the binary) and stops it, with `--expect-fail` as its self-test; it caught `__preview` leaking into every build through a comment in `SPEC/assets/sw.js`. `dev-stack.sh --prod` runs the prod service, `--status` lists stopped containers too; the deploy story is `README.md` "Deploying"; `review-change` gained the optional prod gate.

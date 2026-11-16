@@ -19,7 +19,7 @@ files are not used: this is a single-context repo.
 
 The vendored skills call each other by name (`Call the Skill tool with "domain-modeling"`, "run
 `/grill-with-docs`"). This session runner loads only its own built-in skills, so a named skill means
-`cat .claude/skills/mattpocock/<name>/SKILL.md` and then follow it. Names not in the AGENTS.md table
+`cat .agents/skills/mattpocock/<name>/SKILL.md` and then follow it. Names not in the AGENTS.md table
 (`grilling`, `grill-me`, `handoff`, `to-questionnaire`, `wait-what`, `writing-for-agents`) were not
 vendored: do that step by hand against `CONTEXT.md` and `SPEC/adr/`.
 

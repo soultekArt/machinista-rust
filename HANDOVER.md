@@ -32,7 +32,7 @@ npm run check                                        12/12 (three widths) and 26
 
 **Next steps for new features**
 
-1. Start with `cat .claude/skills/feature/SKILL.md` (grill -> plan -> tickets -> prototype ->
+1. Start with `cat .agents/skills/resume-run/SKILL.md`; for a new feature, `cat .agents/skills/add-feature/SKILL.md` (grill -> plan -> tickets -> prototype ->
    review -> implement -> close). Numbers come from `SPEC/NUMBERING.md`, never hard-coded.
 2. Remove the demo content first if the project is new (section 3.1) and write
    `e2e/checks.json` from the new `DESIGN.md` section 3 ids - it is gitignored, so a fresh clone has
@@ -81,7 +81,7 @@ npm run check                                        12/12 (three widths) and 26
    bar, the Inspect sidebar and one frame. **Prototype** swaps the frame to the raw `SPEC/html` file
    (same `/assets`), **Desktop/Tablet/Mobile** resize that frame only, and the wrapper never moves.
    `npm run check` measures the app's clean document (`?__preview_frame=1`) against the prototype.
-4. **Adding a view** follows the `feature` skill: plan/ticket numbers from `SPEC/NUMBERING.md`
+4. **Adding a view** follows the `add-feature` skill: plan/ticket numbers from `SPEC/NUMBERING.md`
    (highest + 1 across `SPEC/*` and `SPEC/demo/*`), prototype, review, implement, archive.
 5. **Demo history stays in `SPEC/demo/`** (design + `demo-` prefixed plans/tickets/archive). Do not
    renumber it; `./scripts/check-skills.sh` enforces the prefix and rejects duplicates.

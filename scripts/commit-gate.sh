@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pre-commit gate: the checks `review-change` lists, in one command. Run from the repo root.
+# Pre-commit gate: the mechanical checks `close-run` runs before its review, in one command. Run from the repo root.
 #   ./scripts/commit-gate.sh          # fmt, clippy, both test sets, toolchain, lint
 #   ./scripts/commit-gate.sh --full   # also `npm run check`, which needs the stack on :3001
 # cargo audit needs python3 to read its JSON; without either, the audit leg is skipped.

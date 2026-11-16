@@ -5,7 +5,7 @@ This template is driven by `SPEC/WORKFLOW.md`; the skills below are the enforcem
 ## Check once per session
 
 - `./scripts/check-toolchain.sh` exits 0 (tools present; `--setup` only installs Playwright, never Rust/podman). Exit 3 = missing.
-- `./scripts/check-skills.sh` exits 0 (skills present, mirrors identical, this index complete; also ids). It is called by the toolchain gate.
+- `./scripts/check-skills.sh` exits 0 (skills present, runner paths linked, this index complete; also ids). It is called by the toolchain gate.
 - `./scripts/dev-stack.sh` starts the review stack (preview app on :3001, PocketBase on :8090).
 Human-facing setup, configuration and check commands: `README.md` (single home); don't repeat them elsewhere.
 
@@ -15,34 +15,46 @@ The session runner only loads its built-in skills, so project skills are read, n
 name. One rule for all of them:
 
 ```bash
-cat .claude/skills/<name>/SKILL.md
+cat .agents/skills/<name>/SKILL.md
 ```
 
-`.gg/skills/` is a byte-identical mirror (some runners read that path); `./scripts/check-skills.sh`
-keeps both in step and fails if this table and the folders disagree.
+All skills live in `.agents/skills/`, the one agent-neutral folder (ADR 0005). `.claude/skills` and
+`.gg/skills` are symlinks to it for runners that read those paths. `./scripts/check-skills.sh` fails
+if a link is a copy or this table and the folders disagree.
+
+The project lifecycle, in the order a run uses them:
 
 | Skill | Use when |
 | --- | --- |
-| `init-app` | Start of a project: questionnaire, DESIGN.md, CONTEXT.md, SPEC skeleton. |
-| `spec-feature` | Turning a request into plan + tickets (steps 2-3 of `feature`). |
-| `prototype` | Creating or updating HTML in `SPEC/html/` with stable ids. |
-| `feature` | **Adding a feature**: grill, plan, tickets, prototype, review, implement, close. Start here. |
-| `apply-comments` | Review comments are waiting in PocketBase; run the loop for them. |
-| `review-change` | Before marking a ticket done or committing: checks, screenshots, drift. |
+| `resume-run` | Start of any session, or "where are we": reads the run state and names the next skill. Read-only. |
+| `init-app` | Start of a project: reads `FEATURE.md`, grills the spec, writes DESIGN.md and phase 1 + 2 tickets. |
+| `prototype` | Phase 1: builds the visual prototype in `SPEC/html/` with `design-taste-frontend`, then reviews it. |
+| `apply-comments` | Review comments are waiting in PocketBase: clarify them and turn them into tickets. |
+| `add-feature` | A new feature or page on an initialised project: clarify, plan, tickets. |
+| `implement` | Phase 2 or pending tickets: backend work test-first, UI review, handover for human review. |
+| `close-run` | Nothing pending: review, archive, changelog and one commit for the run. |
+| `design-taste-frontend` | Used by `prototype` and by `implement`'s UI checks (see its vendoring note below). |
 
-Start a feature with `cat .claude/skills/feature/SKILL.md`; it points at the rest.
+Start a project with `cat .agents/skills/init-app/SKILL.md`; start any session with `resume-run`.
+
+### Vendored design skill
+
+`design-taste-frontend` is [`Leonxlnx/taste-skill`](https://github.com/Leonxlnx/taste-skill)
+(`skills/taste-skill/`, MIT, Copyright (c) 2026 Leonxlnx), copied unmodified with its `scripts/`,
+`assets/` and `references/`, and its `LICENSE` beside it. Its own Stop hook is not registered here.
+The project's `SPEC/DESIGN.md` tokens and guardrails win over its palette and layout suggestions.
 
 ### Vendored engineering skills
 
 Matt Pocock's engineering skills are vendored unmodified from
 [`mattpocock/skills`](https://github.com/mattpocock/skills) (`skills/engineering/`, commit
 `5863806dd4e15c63174bee4e7515a4256792ecfa`), mirrored like the project skills and listed as
-`mattpocock/<name>` so no name collides with the template's own `prototype`, `to-spec` and
-`implement` equivalents. The MIT licence and the upstream `README.md` sit once, bucket-level, in
-`.claude/skills/mattpocock/` (no per-folder licence); `check-skills.sh` fails if either loses its
-upstream text. To update, copy `skills/engineering/` over
-`.claude/skills/mattpocock/`, copy it to `.gg/skills/mattpocock/`, run `./scripts/check-skills.sh`,
-and bump the commit here.
+`mattpocock/<name>` so no name collides with the template's own `prototype` and `implement`. Only the
+seven skills this workflow calls are kept; the rest were stripped (`SPEC/plans/0029`, decision 10).
+The MIT licence and the upstream `README.md` sit once, bucket-level, in `.agents/skills/mattpocock/`
+(no per-folder licence); `check-skills.sh` fails if either loses its upstream text. To update, copy
+the kept skills from `skills/engineering/` over `.agents/skills/mattpocock/`, run
+`./scripts/check-skills.sh`, and bump the commit here.
 
 They read a domain glossary and ADRs; in this repo those are `CONTEXT.md` (plus `SPEC/DESIGN.md`) and
 `SPEC/adr/`, as `docs/agents/domain.md` (next to this table) states. They assume the setup in
@@ -51,37 +63,23 @@ Issues. Where a vendored skill and `SPEC/WORKFLOW.md` disagree, the workflow win
 
 | Skill | Use when |
 | --- | --- |
-| `mattpocock/ask-matt` | Deciding which vendored skill or flow fits a situation. |
 | `mattpocock/code-review` | Two-axis review of the diff since a fixed point (standards + spec). |
-| `mattpocock/codebase-design` | Designing deep modules: small interfaces, clean seams. |
-| `mattpocock/diagnosing-bugs` | Disciplined diagnosis loop for a hard bug or a performance regression. |
 | `mattpocock/domain-modeling` | Sharpening project terminology and recording decisions, inline. |
 | `mattpocock/grill-with-docs` | Grilling a plan or design while writing glossary entries and ADRs. |
-| `mattpocock/implement` | Implementing a spec or ticket, TDD at pre-agreed seams. |
-| `mattpocock/implement-spec` | Implementing a whole spec on one branch, across the ready frontier. |
-| `mattpocock/improve-codebase-architecture` | Scanning for deepening opportunities as an HTML report. |
-| `mattpocock/pr` | Writing a pull request body with before/after evidence and a merge-danger call. |
-| `mattpocock/prototype` | A throwaway prototype to answer a design question (not this repo's `SPEC/html`). |
-| `mattpocock/research` | Investigating a question from primary sources into a cited note. |
-| `mattpocock/retro` | Improving the agent environment (checks, steering, tooling) after a session. |
-| `mattpocock/setup-matt-pocock-skills` | Re-configuring the vendored skills' tracker and domain-doc layout. |
+| `mattpocock/implement-spec` | Implementing a whole spec on one branch, across the ready frontier (model for `implement`). |
 | `mattpocock/tdd` | Test-first red-green-refactor loops. |
 | `mattpocock/to-spec` | Turning a conversation into a spec document. |
 | `mattpocock/to-tickets` | Breaking a plan into tracer-bullet tickets with blocking edges. |
-| `mattpocock/triage` | Moving issues through triage roles with labels. |
-| `mattpocock/wayfinder` | Mapping work too large for one session as decision tickets. |
-| `mattpocock/wizard` | Generating a bash wizard for steps only a human can run. |
 
-Load one with `cat .claude/skills/mattpocock/<name>/SKILL.md`.
+Load one with `cat .agents/skills/mattpocock/<name>/SKILL.md`.
 
 Their text assumes a harness that resolves skills by name - `Call the Skill tool with "tdd"`, "run
-`/grill-with-docs`", "`/setup-matt-pocock-skills`". Here nothing is loaded by name, so read the file
-instead: `Cat the skill tdd` means `cat .claude/skills/mattpocock/tdd/SKILL.md`, and `/grill-me`,
-`/grilling` or `/to-questionnaire` are upstream *productivity* skills that were not vendored -
-do that step by hand, as `spec-feature` / `feature` describe. Specific to `grill-with-docs`: its line
-"Call the Skill tool twice, for `grilling` and `domain-modeling`" means read
-`.claude/skills/mattpocock/domain-modeling/SKILL.md` and run the interview yourself, since
-`grilling` is not installed (see `docs/agents/domain.md`).
+`/grill-with-docs`". Here nothing is loaded by name, so read the file instead: `Cat the skill tdd`
+means `cat .agents/skills/mattpocock/tdd/SKILL.md`, and `/grill-me`, `/grilling` or
+`/to-questionnaire` are upstream *productivity* skills that were not vendored - do that step by hand,
+as the project skills describe. Specific to `grill-with-docs`: its line "Call the Skill tool twice,
+for `grilling` and `domain-modeling`" means read `.agents/skills/mattpocock/domain-modeling/SKILL.md`
+and run the interview yourself, since `grilling` is not installed (see `docs/agents/domain.md`).
 
 ## Numbers and where things live
 
@@ -181,6 +179,6 @@ The bar and the Inspect sidebar are the **shell's** chrome; the page is what a *
 - Review stack: `dev-stack.sh` starts PocketBase first (force-recreating it if it is left exited by
   a failed migration), then the preview app. Never `podman run` these containers by hand, never
   `down -v`; teardown is `podman-compose --profile preview down`.
-- Skills are mirrored in `.claude/skills` and `.gg/skills` and must stay byte-identical; edit both
-  and run `./scripts/check-skills.sh`.
+- Skills live once in `.agents/skills`; `.claude/skills` and `.gg/skills` are symlinks to it. Edit
+  the folder and run `./scripts/check-skills.sh`.
 <!-- gg:init:end -->

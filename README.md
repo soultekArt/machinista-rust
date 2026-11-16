@@ -97,7 +97,7 @@ cargo audit                               # RustSec advisories for Cargo.lock (c
 ./scripts/commit-gate.sh --full           # also npm run check (needs the stack on :3001)
 ```
 
-Run `./scripts/commit-gate.sh` before committing; `review-change` adds the prototype drift review
+Run `./scripts/commit-gate.sh` before committing; `close-run` adds the prototype drift review
 that no script can do.
 
 `npm run check` reuses whatever answers on :3001; rebuild the container first if Rust or the
@@ -141,10 +141,11 @@ service up for a manual look and `--expect-fail` is its self-test.
   `SPEC/issues.md` lists the open template items
 - `HANDOVER.md` - where the template stands and what the next agent must adjust
 - `pocketbase/` - review-phase migrations; `scripts/` - toolchain, skills and stack scripts
-- `.claude/skills/` (mirrored in `.gg/skills/`) - load a skill with `cat .claude/skills/<name>/SKILL.md`;
-  `mattpocock/` holds Matt Pocock's engineering skills, vendored unmodified (MIT, see its
-  `LICENSE`) and indexed in AGENTS.md, with their setup notes in `docs/agents/`;
-  start a feature with `feature`
+- `.agents/skills/` - the agent-neutral skill folder; load a skill with `cat .agents/skills/<name>/SKILL.md`
+  (`.claude/skills` and `.gg/skills` link to it). `mattpocock/` holds Matt Pocock's engineering skills,
+  vendored unmodified (MIT, see its `LICENSE`) and indexed in AGENTS.md, with their setup notes in
+  `docs/agents/`; `design-taste-frontend/` is vendored from Leonxlnx/taste-skill (MIT).
+  Start a session with `resume-run`, a new project with `init-app`
 
 ## Licence
 

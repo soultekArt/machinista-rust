@@ -1,95 +1,106 @@
 #!/usr/bin/env bash
-# Validate the project skills and the SPEC numbering: every skill folder has SKILL.md, the
-# mirror is identical, AGENTS.md indexes exactly the skills that exist, and plan/ticket ids are
-# unique (demo ids carry a `demo-` prefix). The vendored `mattpocock` subcategory is walked too,
-# one level deeper, and listed as `mattpocock/<name>`; as vendored code it may carry companion
-# files, which the project's own skills may not. Exit 1 on any problem, listing all of them.
+# Validate the agent skills and the SPEC numbering. Skills live in .agents/skills, one folder per
+# skill. A project skill is a flat folder holding SKILL.md and nothing else. Two vendored sources
+# keep their upstream files: `mattpocock/` (a bucket of skills, with the upstream README and LICENSE
+# once at bucket level) and `design-taste-frontend/` (one vendored skill, companions allowed, MIT
+# LICENSE beside it). .claude/skills and .gg/skills must be symlinks to that folder, not copies.
+# AGENTS.md indexes every skill exactly once. Exit 1 on any problem, listing all of them.
 #   ./scripts/check-skills.sh
 set -euo pipefail
 
 project_root=$(cd "$(dirname "$0")/.." && pwd)
 readonly project_root
-readonly canonical="$project_root/.claude/skills"
-readonly mirror="$project_root/.gg/skills"
+readonly canonical="$project_root/.agents/skills"
 readonly agents_file="$project_root/AGENTS.md"
 problems=()
 
 folders() { find "$1" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort | xargs -n 1 basename 2>/dev/null || true; }
 
-# The vendored skills ship with a README, LICENSE and per-skill companion files (docs, yaml,
-# scripts); they are listed as `mattpocock/<name>` so they cannot collide with a project skill.
-readonly vendored_subdir="mattpocock"
+# Vendored sources. The bucket's skills are listed as `mattpocock/<name>`; the single vendored skill
+# keeps its own name.
+readonly vendored_bucket="mattpocock"
+readonly vendored_single="design-taste-frontend"
 # sha256 of the upstream README.md body between its two marker lines (commit 5863806).
 readonly upstream_readme_sha="32d9469dda4e6103d952909cb83e657b7bec01bc582b6be4cec3b493f66920fd"
 
-# Skill names as AGENTS.md must index them: project folders flat, vendored folders prefixed.
+is_vendored() { [[ "$1" == "$vendored_bucket" || "$1" == "$vendored_single" ]]; }
+
+# Skill names as AGENTS.md must index them: project folders flat, bucket skills prefixed.
 skill_names() {
-  local dir=$1 name
-  for name in $(folders "$dir"); do
-    [[ "$name" == "$vendored_subdir" ]] && continue
+  local name
+  for name in $(folders "$canonical"); do
+    [[ "$name" == "$vendored_bucket" ]] && continue
     echo "$name"
   done
-  if [[ -d "$dir/$vendored_subdir" ]]; then
-    for name in $(folders "$dir/$vendored_subdir"); do
-      echo "$vendored_subdir/$name"
-    done
-  fi
+  for name in $(folders "$canonical/$vendored_bucket"); do
+    echo "$vendored_bucket/$name"
+  done
 }
 
 [[ -d "$canonical" ]] || problems+=("missing $canonical")
 
-# 1. Every skill folder carries SKILL.md, and a project skill has nothing else beside it.
-#    Vendored skills may carry companions; their names land in the AGENTS.md index instead.
+# 1. Project skills: SKILL.md with a matching frontmatter name, nothing else beside it.
 for dir in "$canonical"/*/; do
   [[ -d "$dir" ]] || continue
   name=$(basename "$dir")
-  if [[ "$name" != "$vendored_subdir" ]]; then
-    [[ -f "$dir/SKILL.md" ]] || problems+=("$name: no SKILL.md")
-    # Shell-quoted list so a stray file shows up as "foo.txt".
-    extra=$(find "$dir" -mindepth 1 -maxdepth 1 ! -name SKILL.md -print -quit)
-    [[ -z "$extra" ]] || problems+=("$name: unexpected ${extra#"$dir"}")
-    continue
-  fi
-  [[ -f "$dir/LICENSE" ]] || problems+=("$name: vendored skills need their LICENSE")
-  # The upstream README is the attribution body a MIT vendoring owes; require it intact. A
-  # fingerprint would let an appended paragraph through, so the whole body is pinned: two
-  # generated blocks mark its ends and the middle is hashed (upstream commit 5863806).
-  [[ -f "$dir/README.md" ]] || problems+=("$name: vendored skills need their upstream README.md")
-  if [[ -f "$dir/README.md" ]]; then
-    body=$(sed -n '/BEGIN-UPSTREAM-README/,/END-UPSTREAM-README/p' "$dir/README.md" | sed '1d;$d')
+  is_vendored "$name" && continue
+  [[ -f "$dir/SKILL.md" ]] || problems+=("$name: no SKILL.md")
+  grep -qxF "name: $name" "$dir/SKILL.md" 2>/dev/null || problems+=("$name: frontmatter name does not match the folder")
+  extra=$(find "$dir" -mindepth 1 -maxdepth 1 ! -name SKILL.md -print -quit)
+  [[ -z "$extra" ]] || problems+=("$name: unexpected ${extra#"$dir"}")
+done
+
+# 2. The mattpocock bucket: upstream README unmodified, LICENSE with its copyright, each skill has
+#    SKILL.md with a frontmatter name. The README body is pinned by hash; two generated blocks mark
+#    its ends, so an appended paragraph cannot slip through.
+bucket="$canonical/$vendored_bucket"
+if [[ -d "$bucket" ]]; then
+  [[ -f "$bucket/LICENSE" ]] || problems+=("$vendored_bucket: needs its LICENSE")
+  grep -qF 'Copyright (c) 2026 Matt Pocock' "$bucket/LICENSE" 2>/dev/null ||
+    problems+=("$vendored_bucket: LICENSE lost its upstream copyright line")
+  [[ -f "$bucket/README.md" ]] || problems+=("$vendored_bucket: needs the upstream README.md")
+  if [[ -f "$bucket/README.md" ]]; then
+    body=$(sed -n '/BEGIN-UPSTREAM-README/,/END-UPSTREAM-README/p' "$bucket/README.md" | sed '1d;$d')
     digest=$(printf '%s\n' "$body" | shasum -a 256 | cut -d' ' -f1)
     [[ -n "$body" && "$digest" == "$upstream_readme_sha" ]] ||
-      problems+=("$name: README.md is not the upstream body unmodified")
+      problems+=("$vendored_bucket: README.md is not the upstream body unmodified")
   fi
-  grep -qF 'Copyright (c) 2026 Matt Pocock' "$dir/LICENSE" 2>/dev/null ||
-    problems+=("$name: LICENSE lost its upstream copyright line")
-  for vendored in "$dir"/*/; do
+  for vendored in "$bucket"/*/; do
     [[ -d "$vendored" ]] || continue
-    [[ -f "$vendored/SKILL.md" ]] || problems+=("$name/$(basename "$vendored"): no SKILL.md")
-    grep -qE '^name: [a-z0-9-]+$' "$vendored/SKILL.md" || problems+=("$name/$(basename "$vendored"): no frontmatter name")
+    vname=$(basename "$vendored")
+    [[ -f "$vendored/SKILL.md" ]] || problems+=("$vendored_bucket/$vname: no SKILL.md")
+    grep -qE '^name: [a-z0-9-]+$' "$vendored/SKILL.md" 2>/dev/null ||
+      problems+=("$vendored_bucket/$vname: no frontmatter name")
   done
+else
+  problems+=("missing $vendored_bucket bucket")
+fi
+
+# 3. The single vendored skill: SKILL.md with a name, MIT licence beside it.
+single="$canonical/$vendored_single"
+if [[ -d "$single" ]]; then
+  [[ -f "$single/SKILL.md" ]] || problems+=("$vendored_single: no SKILL.md")
+  grep -qE '^name: [a-z0-9-]+$' "$single/SKILL.md" 2>/dev/null || problems+=("$vendored_single: no frontmatter name")
+  grep -qF 'MIT License' "$single/LICENSE" 2>/dev/null || problems+=("$vendored_single: needs its MIT LICENSE")
+else
+  problems+=("missing $vendored_single")
+fi
+
+# 4. The runner paths are links to the one folder, never copies.
+for link in .claude/skills .gg/skills; do
+  path="$project_root/$link"
+  if [[ ! -L "$path" ]]; then
+    problems+=("$link: must be a symlink to ../.agents/skills")
+  elif [[ "$(readlink "$path")" != "../.agents/skills" ]]; then
+    problems+=("$link: points to $(readlink "$path"), expected ../.agents/skills")
+  fi
 done
 
-# 2. The mirror is the same tree, byte for byte.
-canon_names=$(skill_names "$canonical")
-mirror_names=$(skill_names "$mirror")
-for name in $canon_names; do
-  [[ -d "$mirror/$name" ]] || problems+=("$name: missing from .gg/skills")
-done
-for name in $mirror_names; do
-  [[ -d "$canonical/$name" ]] || problems+=("$name: only in .gg/skills")
-done
-for name in $canon_names; do
-  [[ -d "$mirror/$name" ]] || continue
-  diff -r -q "$canonical/$name" "$mirror/$name" >/dev/null || problems+=("$name: .claude and .gg copies differ")
-done
-
-# 3. AGENTS.md indexes each skill exactly once, and nothing that does not exist - in both
-#    directions: a vendored `mattpocock/<name>` row for a deleted folder fails, and every vendored
-#    folder must carry its own row (step 4's load instruction is the same, one level deeper).
+# 5. AGENTS.md indexes each skill exactly once, and nothing that does not exist.
 if [[ ! -f "$agents_file" ]]; then
   problems+=("missing AGENTS.md")
 else
+  canon_names=$(skill_names)
   for name in $canon_names; do
     # shellcheck disable=SC2016
     count=$(grep -cF "| \`$name\` |" "$agents_file" || true)
@@ -97,33 +108,15 @@ else
   done
   # Table rows look like: | `name` | use when... |; the backtick is a literal, not a command.
   # shellcheck disable=SC2016
-  listed_skills=$(grep -oE '^\| `[a-z0-9-]+` \|' "$agents_file" | cut -d'`' -f2)
+  listed_skills=$(grep -oE '^\| `[a-z0-9/-]+` \|' "$agents_file" | cut -d'`' -f2 || true)
   for listed in $listed_skills; do
-    [[ -d "$canonical/$listed" ]] || problems+=("AGENTS.md: lists $listed but .claude/skills/$listed is missing")
+    [[ -d "$canonical/$listed" ]] || problems+=("AGENTS.md: lists $listed but .agents/skills/$listed is missing")
   done
-  # The loop above reads `[a-z0-9-]+`, so a prefixed `mattpocock/<name>` row is invisible to it;
-  # this is the vendored half, both ways round.
-  # shellcheck disable=SC2016
-  vendored_listed=$(grep -oE '^\| `mattpocock/[a-z0-9-]+` \|' "$agents_file" | cut -d'`' -f2 || true)
-  for listed in $vendored_listed; do
-    [[ -d "$canonical/$listed" ]] || problems+=("AGENTS.md: lists $listed but .claude/skills/$listed is missing")
-  done
-  for name in $canon_names; do
-    [[ "$name" == "$vendored_subdir/"* ]] || continue
-    # shellcheck disable=SC2016
-    grep -qF "| \`$name\` |" "$agents_file" ||
-      problems+=("AGENTS.md: $name has a folder but no table row")
-  done
+  grep -qF 'cat .agents/skills/<name>/SKILL.md' "$agents_file" ||
+    problems+=("AGENTS.md: no load instruction cat .agents/skills/<name>/SKILL.md")
 fi
 
-# 4. The single load instruction promised by AGENTS.md still works.
-for name in $canon_names; do
-  grep -qF "cat .claude/skills/$name/SKILL.md" "$agents_file" 2>/dev/null ||
-    grep -qF 'cat .claude/skills/<name>/SKILL.md' "$agents_file" ||
-    problems+=("AGENTS.md: no load instruction for $name")
-done
-
-# 5. Plan and ticket numbers: 4-digit ids, unique, and demo-run ids prefixed `demo-` so they can
+# 6. Plan and ticket numbers: 4-digit ids, unique, and demo-run ids prefixed `demo-` so they can
 #    never look like a fresh template number (see AGENTS.md for the next-number rule).
 check_ids() { # label dir
   local label=$1 dir=$2 file dup
@@ -153,5 +146,5 @@ if ((${#problems[@]} > 0)); then
   printf 'FAIL %s\n' "${problems[@]}" >&2
   exit 1
 fi
-echo "ok   skills: $(echo "$canon_names" | tr '\n' ' ')"
+echo "ok   skills: $(skill_names | tr '\n' ' ')"
 echo "skills ready"

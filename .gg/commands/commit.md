@@ -4,7 +4,7 @@ description: Commit a change: run the project's checks, review the drift, then c
 
 # /commit
 
-Two halves: `./scripts/commit-gate.sh` is the mechanical half (the gates), the `review-change`
+Two halves: `./scripts/commit-gate.sh` is the mechanical half (the gates), the `close-run`
 skill is the review half (screenshots and prototype drift). A commit needs both.
 
 ## Steps
@@ -16,7 +16,7 @@ skill is the review half (screenshots and prototype drift). A commit needs both.
 2. `npm run check` reuses whatever answers on :3001, and the preview container is stale after
    Rust or `inspect.js` changes. If it changed, rebuild first (`./scripts/dev-stack.sh --build`)
    and run the gate again, so the browser checks test the code being committed.
-3. Walk `cat .claude/skills/review-change/SKILL.md`: confirm the ticket and its acceptance tests,
+3. Walk `cat .agents/skills/close-run/SKILL.md`: confirm the ticket and its acceptance tests,
    compare each touched component against its prototype id, look at `e2e/screenshots/` for what
    the numbers cannot see, and list drift (fix it or open a ticket).
 4. Run `./scripts/check-skills.sh` on its own and read the verdict: skills present, `.claude` and
