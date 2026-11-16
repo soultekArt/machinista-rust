@@ -56,19 +56,17 @@
 
     <!-- One section per screen: title and card together fill the first viewport. -->
     <section id="home-hero" data-proto="home.hero" data-state="rest" aria-labelledby="hero-title"
-             class="flex-1 flex flex-col px-4 py-6">
+             class="flex-1 flex flex-col px-4 pt-6 pb-6 gap-6">
 
-      <div class="flex-1 flex items-center justify-center">
-        <h1 id="hero-title" class="font-display text-[clamp(1.5rem,7.5vw,4rem)] leading-tight tracking-wide text-brut-text text-center max-w-full">ImMoRtAL MemORIES</h1>
-      </div>
+      <h1 id="hero-title" class="font-display text-[clamp(1.5rem,7.5vw,4rem)] leading-tight tracking-wide text-brut-text text-center max-w-full">ImMoRtAL MemORIES</h1>
 
-      <div class="relative flex items-end justify-center w-full">
+      <div class="relative flex-1 min-h-0 flex items-stretch justify-center w-full">
         <!-- The card is the page's one action: it flips, then opens the video. Rest, hover, flipped
              and open are the four states; only rest and hover exist until it is activated. -->
         <button id="tarot-card" data-proto="home.card" type="button"
                 aria-haspopup="dialog" aria-controls="card-video"
                 aria-label="Play the video for The Dancer"
-                class="group relative block h-[min(52vh,30rem)] aspect-[827/1470] rounded-xl p-1 bg-[linear-gradient(to_bottom_right,#000_0%,#000_70%,var(--color-brut-gold-light)_100%)] bg-brut-canvas motion-safe:transition-[transform,box-shadow] motion-safe:duration-200 motion-safe:ease-out motion-safe:hover:scale-[1.03] motion-safe:hover:shadow-[0_0_28px_rgba(220,196,158,0.35)] focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-brut-primary">
+                class="group relative block h-[calc(100vh-15rem)] w-auto max-w-full aspect-[827/1470] rounded-xl p-1 bg-[linear-gradient(to_bottom_right,#000_0%,#000_70%,var(--color-brut-gold-light)_100%)] bg-brut-canvas motion-safe:transition-[transform,box-shadow] motion-safe:duration-200 motion-safe:ease-out motion-safe:hover:scale-[1.03] motion-safe:hover:shadow-[0_0_28px_rgba(220,196,158,0.35)] focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-brut-primary">
           <span class="card-inner relative block h-full w-full overflow-hidden rounded-lg border-2 border-brut-gold bg-brut-canvas motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-out">
             <img src="/static/soultek/card-the-dancer.png"
                  alt="The Dancer, card XVI: a black silhouette with gold filigree on a sepia ground"
@@ -107,11 +105,11 @@
     <section id="listen-links" data-proto="home.listen" aria-labelledby="listen-heading" class="border-b border-brut-border">
       <div class="max-w-6xl mx-auto px-4 md:px-8 py-12 flex flex-col gap-4">
         <h2 id="listen-heading" class="font-display text-xl text-brut-text">Listen</h2>
-        <ul class="flex flex-wrap gap-x-6 gap-y-3 list-none p-0 m-0 font-mono text-xs uppercase tracking-widest">
-          <li><a href="https://open.spotify.com/album/3BJ4t4KMdyO02ddTeLma8D" rel="noreferrer" target="_blank" class="inline-flex min-h-11 items-center gap-2 text-brut-text hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150"><img src="/static/soultek/icon-spotify.png" alt="" aria-hidden="true" width="64" height="64" class="size-5">Spotify</a></li>
-          <li><a href="https://music.youtube.com/playlist?list=OLAK5uy_m5vxU-YpyLbuTazGk4KpoDxz_lH4BTD7s" rel="noreferrer" target="_blank" class="inline-flex min-h-11 items-center gap-2 text-brut-text hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150"><img src="/static/soultek/icon-youtube.png" alt="" aria-hidden="true" width="64" height="64" class="size-5">YouTube Music</a></li>
-          <li><a href="https://music.apple.com/nl/album/1800081440" rel="noreferrer" target="_blank" class="inline-flex min-h-11 items-center gap-2 text-brut-text hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150"><img src="/static/soultek/icon-apple-music.png" alt="" aria-hidden="true" width="64" height="64" class="size-5">Apple Music</a></li>
-          <li><a href="https://www.instagram.com/soul.tek" rel="noreferrer" target="_blank" class="inline-flex min-h-11 items-center gap-2 text-brut-text hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150"><img src="/static/soultek/icon-instagram.png" alt="" aria-hidden="true" width="64" height="64" class="size-5">Instagram</a></li>
+        <ul class="flex flex-wrap gap-x-8 gap-y-4 list-none p-0 m-0 font-mono text-xs uppercase tracking-widest">
+          <li><a href="https://open.spotify.com/album/3BJ4t4KMdyO02ddTeLma8D" rel="noreferrer" target="_blank" class="group inline-flex min-h-11 flex-col items-center gap-1 text-brut-text hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150"><img src="/static/soultek/icon-spotify.png" alt="" aria-hidden="true" width="64" height="64" class="size-6 brightness-0 invert motion-safe:transition-transform motion-safe:duration-200 group-hover:scale-110">Spotify</a></li>
+          <li><a href="https://music.youtube.com/playlist?list=OLAK5uy_m5vxU-YpyLbuTazGk4KpoDxz_lH4BTD7s" rel="noreferrer" target="_blank" class="group inline-flex min-h-11 flex-col items-center gap-1 text-brut-text hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150"><img src="/static/soultek/icon-youtube.png" alt="" aria-hidden="true" width="64" height="64" class="size-6 brightness-0 invert motion-safe:transition-transform motion-safe:duration-200 group-hover:scale-110">YouTube Music</a></li>
+          <li><a href="https://music.apple.com/nl/album/1800081440" rel="noreferrer" target="_blank" class="group inline-flex min-h-11 flex-col items-center gap-1 text-brut-text hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150"><img src="/static/soultek/icon-apple-music.png" alt="" aria-hidden="true" width="64" height="64" class="size-6 brightness-0 invert motion-safe:transition-transform motion-safe:duration-200 group-hover:scale-110">Apple Music</a></li>
+          <li><a href="https://www.instagram.com/soul.tek" rel="noreferrer" target="_blank" class="group inline-flex min-h-11 flex-col items-center gap-1 text-brut-text hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150"><img src="/static/soultek/icon-instagram.png" alt="" aria-hidden="true" width="64" height="64" class="size-6 brightness-0 invert motion-safe:transition-transform motion-safe:duration-200 group-hover:scale-110">Instagram</a></li>
         </ul>
       </div>
     </section>

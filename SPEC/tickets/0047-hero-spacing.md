@@ -1,6 +1,6 @@
 # 0047 - Hero spacing follows the first-screen rhythm
 
-Status: todo
+Status: review
 Phase: prototype
 Blocked by: none
 Blocks: 0033
@@ -29,4 +29,7 @@ first-screen rhythm while keeping the title centred between the header and the c
 
 ## Outcome
 
-(pending)
+Measured at 320/390/768/1440: title 24px under the header rule, card filled to `calc(100vh -
+15rem)` (256x460 at 320, 371x660 at 1440), bottom gap 35-55px, no horizontal scroll. The title is
+now close to the header and the card takes the space, which supersedes 0041's "centred in the gap";
+DESIGN.md section 3 records it.

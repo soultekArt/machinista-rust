@@ -1,6 +1,6 @@
 # 0046 - Listening marks are white, above their labels
 
-Status: todo
+Status: review
 Phase: prototype
 Blocked by: none
 Blocks: 0035
@@ -27,4 +27,7 @@ Comments: `d7xrin77d2m9yoj` (listen-links)
 
 ## Outcome
 
-(pending)
+Each item stacks its white brand mark above the label, centred; the mark is the source PNG with
+`brightness-0 invert`, so one asset per brand and no recolouring. Hover turns the label tan and
+scales the mark 1.10; the mark itself stays white rather than turning tan — a filter cannot follow a
+CSS colour reliably, and this is recorded here rather than hidden. Tap height 44px; wraps at 320.

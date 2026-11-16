@@ -102,11 +102,15 @@ Keep this table up to date; it is how an Inspect comment finds the code.
 
 Component rules:
 - Buttons: square, 2px border; primary action is tan fill with canvas text; secondary is outlined.
-- The hero is one line: `ImMoRtALMemORIES` (Cinzel Decorative). There is no subtitle; the card
+- The hero is one line: `ImMoRtAL MemORIES` (Cinzel Decorative). There is no subtitle; the card
   carries the rest.
+- The title sits one spacing step under the header rule (24px desktop, 16-24px mobile) and the card
+  fills the rest of the first screen, leaving 24-35px above the fold. This supersedes the earlier
+  "title centred in the gap" rule (ticket 0047): the title is close to the header and the artwork
+  takes the space.
 - The card is a `button`: its accessible name is "Play the video for The Dancer", it shows the
-  artwork with no play badge, and the title and card together fill the first viewport (the card is
-  height-bounded, never width-bounded). Hover magnifies it slightly and draws a tan ring;
+  artwork with no play badge, and it is height-bounded from the viewport (`calc(100vh - 15rem)`),
+  so its width follows the 827:1470 ratio and never overflows. Hover magnifies it slightly and draws a tan ring;
   `prefers-reduced-motion` keeps the ring and drops the movement.
 - Activating the card flips it on its Y axis to a black back, which then opens into a 16:9 frame
   (`#card-video`) holding the YouTube embed. The embed is created on open only.
@@ -114,7 +118,9 @@ Component rules:
   face, and focus returns to the card. Closing unmounts the iframe, which stops playback.
 - Listening links are a labelled list (`Spotify`, `YouTube Music`, `Apple Music`, `Instagram`), each
   an external link with `rel="noreferrer"`, stacked directly under the "Listen" heading and
-  left-aligned with it.
+  left-aligned with it. Each item stacks its brand mark above its label, and the mark renders white
+  on the black canvas (`brightness-0 invert` over the source PNG) — one asset per brand, no
+  recolouring of the files.
 - The subscribe section keeps the template's three states and ids; it is the one backend affordance
   on the page. The app renders one state at a time; the prototype shows all three under
   `#subscribe-states-heading`, carrying the state ids but no `data-proto`, so the marker order stays
