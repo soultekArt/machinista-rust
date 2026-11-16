@@ -29,6 +29,38 @@
       if (target.href !== inner.location.href) inner.location.replace(target.href);
       return;
     }
+    // The frame keeps `?__preview_frame=1` across Dioxus's client-side routing, and the picker is
+    // added here rather than by the app: an extra node in the hydrated document would desync
+    // Dioxus's event handlers.
+    try {
+      if (!inner.__previewFlagGuard) {
+        inner.__previewFlagGuard = true;
+        const keep = () => {
+          const url = new URL(inner.location.href);
+          if (url.searchParams.get("__preview_frame") === "1") return;
+          url.searchParams.set("__preview_frame", "1");
+          inner.history.replaceState(inner.history.state, "", url);
+        };
+        for (const method of ["pushState", "replaceState"]) {
+          const original = inner.history[method].bind(inner.history);
+          inner.history[method] = (state, title, url) => {
+            original(state, title, url);
+            keep();
+          };
+        }
+      }
+      if (!doc.querySelector("script[data-preview-picker]")) {
+        const picker = doc.createElement("script");
+        picker.src = "/__preview/picker.js";
+        picker.defer = true;
+        picker.dataset.previewPicker = "1";
+        // The picker learns its mode by message, so it must be told once it has loaded: the
+        // initial message was sent before this script existed.
+        picker.onload = () => tellFramePicking();
+        doc.body.appendChild(picker);
+      }
+    } catch {}
+
     // The guard is re-attached here on purpose: this function is registered on every load.
     // A frame document with no page in it (an unknown route's empty 404) is not a review subject:
     // send the frame back to the app it started from, so the reviewer is never stranded.
@@ -101,12 +133,10 @@
     }
   }
 
-  // Picking happens inside the frame's own document; it only picks while Inspect is open.
-  // The frame picks by default: the sidebar floats over the page and never covers what is shown to
-  // the left of it, so a click on a visible element always selects that element - Inspect open or
-  // not. The message only stands the frame down (it is not sent by the sidebar's own clicks).
+  // Picking happens inside the frame's own document, and only while Inspect is open: with the
+  // sidebar closed the frame is the app, and its forms and card must work.
   function tellFramePicking() {
-    frame.contentWindow?.postMessage({ type: "preview-pick-mode", on: true }, location.origin);
+    frame.contentWindow?.postMessage({ type: "preview-pick-mode", on: !panel.hidden }, location.origin);
   }
 
   // Every frame navigation loads a fresh document, so the mode is re-sent after each one.
@@ -137,6 +167,10 @@
   // Clicks happen inside the frame, a document of its own: its picker posts the selection here.
   // The origin is this page's own, so a page that embeds us cannot drive the sidebar.
   globalThis.addEventListener("message", (event) => {
+    if (event.origin === location.origin && event.data?.type === "preview-pick-mode-request") {
+      tellFramePicking();
+      return;
+    }
     if (event.origin !== location.origin || !event.data) return;
     // The prototype document reports the page it was opened for while it is showing.
     if (event.data.type === "preview-frame" && typeof event.data.path === "string") {

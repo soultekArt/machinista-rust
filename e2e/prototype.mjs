@@ -412,6 +412,14 @@ try {
   for (const display of ["prototype", "app"]) {
     if ((await shell()).display !== display) await click("prototype");
     const target = await frame(display);
+    // A switched frame reloads and the shell injects the picker on load: wait for it, then click.
+    for (let i = 0; i < 40; i += 1) {
+      const ready = await target
+        .evaluate(() => !!globalThis.__previewPicker && document.documentElement.dataset.previewPick === "on")
+        .catch(() => false);
+      if (ready) break;
+      await page.waitForTimeout(100);
+    }
     await target.click("#home-hero", { position: { x: 20, y: 20 } });
     await page.waitForTimeout(400);
     const picked = await page.evaluate(() => {

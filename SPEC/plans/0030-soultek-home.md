@@ -87,6 +87,14 @@ two-word title, brand icons, applied to the prototype first and then translated)
 both feature sets (5 and 9 tests), `npm run check` 12/12 app + 27/27 shell, `npm run
 subscribe-states` 5/5, `npm run css:check` and `npm run lint` clean, `/about` answers 404.
 
+## Review round 4 (2026-11-16)
+
+Four comments. `76zhuhvyeihol3t` (checkbox) and `87j57aohzly07ln` (card click) were one defect: the
+picker script lived inside the app document and desynced Dioxus hydration, so no handler fired in
+the shell. Fixed by injecting the picker from the shell (`/__preview/picker.js`) and keeping
+`__preview_frame=1` through the router's history writes (ticket 0045, verified in the browser).
+`d7xrin77d2m9yoj` (white stacked marks) and `6rc96uip4qj05ie` (hero spacing) became 0046 and 0047.
+
 ## Outcome
 
 (pending)

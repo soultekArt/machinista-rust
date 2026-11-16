@@ -49,6 +49,12 @@ See `SPEC/DESIGN.md` for design rules and `SPEC/WORKFLOW.md` for the enforceable
 
 Newest first. One entry per committed change: date, what changed, which `SPEC/` documents it produced.
 
+- **2026-11-16** - Review round 4 fixed the review frame (ticket 0045): the picker script was rendered
+  inside the app document, which desynced Dioxus hydration, so no handler fired in the shell. The
+  shell now injects `/__preview/picker.js` and keeps `__preview_frame=1` across the router's history
+  writes; picking follows the sidebar (on only while Inspect is open) and the picker asks the shell
+  for its mode on load. The card opens and the consent checkbox toggles with Inspect closed.
+
 - **2026-11-16** - Soultek home implemented in Dioxus (plan 0030, tickets 0033-0035 and
   0039-0042): the header carries the supplied wordmark and one booking link, the hero reads
   `ImMoRtAL MemORIES` centred above the tarot card, the card uses the site's gradient-gold edge and

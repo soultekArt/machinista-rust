@@ -61,6 +61,9 @@ pub fn router() -> Router {
             get(prototype).head(prototype),
         )
         .route("/__preview/inspect.js", get(inspect_js))
+        // The picker, injected by the shell into the frame document. It is not part of the app's own
+        // markup: an extra node in the hydrated tree desyncs Dioxus's event handlers.
+        .route("/__preview/picker.js", get(picker_js))
         .route("/__preview/run", get(comments::current_run))
         .route(
             "/__preview/comments",
@@ -140,6 +143,17 @@ pub fn inspect_js_src() -> String {
         hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
     }
     format!("/__preview/inspect.js?v={hash:016x}")
+}
+
+async fn picker_js() -> Response {
+    (
+        [
+            ("content-type", "text/javascript; charset=utf-8"),
+            ("cache-control", "no-cache"),
+        ],
+        PICKER_JS,
+    )
+        .into_response()
 }
 
 async fn inspect_js() -> Response {

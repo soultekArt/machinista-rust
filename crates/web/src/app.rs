@@ -49,7 +49,6 @@ pub fn App() -> Element {
         return rsx! {
             Head {}
             Router::<Route> {}
-            script { dangerous_inner_html: crate::preview::PICKER_JS }
         };
     }
 

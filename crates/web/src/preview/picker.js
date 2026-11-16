@@ -39,6 +39,11 @@
   }, true);
 })();
 
+// Ask the shell for the current mode: the frame may load after the shell sent it.
+try {
+  parent.postMessage({ type: 'preview-pick-mode-request' }, location.origin);
+} catch {}
+
 // Keep the frame flag on client-side navigations. The Dioxus router changes the URL without a
 // document load, so a route change would drop `__preview_frame=1`; the shell identifies its frame
 // by that URL, and a request without the flag is answered as a shell.
