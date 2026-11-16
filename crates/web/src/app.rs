@@ -12,10 +12,11 @@ pub enum Route {
     About {},
 }
 
+/// The document head, shared by the page and the review shell: same manifest, icons, theme colour
+/// and stylesheet as the prototype.
 #[component]
-pub fn App() -> Element {
+fn Head() -> Element {
     rsx! {
-        // The document head mirrors SPEC/html: same manifest, icons, theme colour and stylesheet.
         document::Meta { name: "viewport", content: "width=device-width, initial-scale=1.0" }
         document::Meta { name: "theme-color", content: "#0A0A0A" }
         document::Link { rel: "manifest", href: "/assets/manifest.webmanifest" }
@@ -25,6 +26,32 @@ pub fn App() -> Element {
         document::Link { rel: "preconnect", href: "https://fonts.gstatic.com", crossorigin: "anonymous" }
         // One stylesheet for prototype and app: Tailwind v4 built into SPEC/assets (DESIGN.md 4).
         document::Link { rel: "stylesheet", href: "/assets/tailwind.css" }
+    }
+}
+
+#[component]
+pub fn App() -> Element {
+    // Review mode wraps the page in the shell; the frame asks for the page alone, with the picker
+    // that reports selections to the shell. Prod renders the page and nothing else (ADR 0001).
+    #[cfg(feature = "preview")]
+    {
+        let request = crate::preview::shell::Request::current();
+        if !request.is_frame {
+            return rsx! {
+                Head {}
+                crate::preview::shell::Shell {}
+            };
+        }
+        return rsx! {
+            Head {}
+            Router::<Route> {}
+            script { dangerous_inner_html: crate::preview::PICKER_JS }
+        };
+    }
+
+    #[cfg(not(feature = "preview"))]
+    rsx! {
+        Head {}
         Router::<Route> {}
     }
 }

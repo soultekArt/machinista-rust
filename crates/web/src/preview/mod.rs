@@ -13,12 +13,18 @@ use axum::{
 };
 use std::path::PathBuf;
 
+pub mod comments;
+pub mod shell;
+
 /// Prototypes live in `SPEC/html`; `SPEC_HTML_DIR` overrides it (a `:`-separated list is allowed).
 pub const DEFAULT_SPEC_HTML_DIR: &str = "SPEC/html";
 
 #[derive(Clone)]
 pub struct PreviewConfig {
     pub html_dirs: Vec<PathBuf>,
+    pub pocketbase_url: String,
+    /// Read from the environment only: it never reaches the browser.
+    pub pocketbase_token: Option<String>,
 }
 
 impl PreviewConfig {
@@ -29,17 +35,41 @@ impl PreviewConfig {
             .filter(|dir| !dir.is_empty())
             .map(PathBuf::from)
             .collect();
-        Self { html_dirs }
+        let pocketbase_url =
+            std::env::var("POCKETBASE_URL").unwrap_or_else(|_| "http://127.0.0.1:8090".to_string());
+        // `dev-stack.sh` writes the token to `.pb_admin_token`; the env var wins when both exist.
+        let pocketbase_token = std::env::var("POCKETBASE_ADMIN_TOKEN")
+            .ok()
+            .filter(|token| !token.is_empty())
+            .or_else(|| std::fs::read_to_string(".pb_admin_token").ok())
+            .map(|token| token.trim().to_string())
+            .filter(|token| !token.is_empty());
+        Self {
+            html_dirs,
+            pocketbase_url,
+            pocketbase_token,
+        }
     }
 }
 
 pub fn router() -> Router {
+    use axum::routing::post;
+
     Router::new()
         .route(
             "/__preview/prototype/{name}",
             get(prototype).head(prototype),
         )
         .route("/__preview/inspect.js", get(inspect_js))
+        .route("/__preview/run", get(comments::current_run))
+        .route(
+            "/__preview/comments",
+            get(comments::list_comments).post(comments::create_comment),
+        )
+        .route(
+            "/__preview/comments/{id}/archive",
+            post(comments::archive_comment),
+        )
         .with_state(PreviewConfig::from_env())
 }
 
