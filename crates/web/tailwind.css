@@ -1,0 +1,59 @@
+@import url("https://fonts.googleapis.com/css2?family=Darker+Grotesque:wght@500;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap");
+@import "tailwindcss";
+
+@source "./src";
+
+/* SPEC/DESIGN.md section 2: the brut-* tokens are the source of truth. */
+@theme {
+  --font-sans: "Darker Grotesque", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --color-brut-canvas: #0a0a0a;
+  --color-brut-surface: #141414;
+  --color-brut-border: #2a2a2a;
+  --color-brut-text: #f5f5f5;
+  --color-brut-muted: #9ca3af;
+  --color-brut-primary: #dd614c;
+  --color-brut-success: #16a34a;
+  --color-brut-warning: #d97706;
+  --color-brut-danger: #dc2626;
+
+  /* rust-ui components use shadcn semantic names; they resolve to the brut tokens here, so a copied
+     component renders in the template's palette. Primary is inverse text at rest (DESIGN.md section 3),
+     never a large coloured fill. */
+  --color-background: var(--color-brut-canvas);
+  --color-foreground: var(--color-brut-text);
+  --color-primary: var(--color-brut-text);
+  --color-primary-foreground: var(--color-brut-canvas);
+  --color-secondary: var(--color-brut-surface);
+  --color-secondary-foreground: var(--color-brut-text);
+  --color-muted: var(--color-brut-surface);
+  --color-muted-foreground: var(--color-brut-muted);
+  --color-accent: var(--color-brut-surface);
+  --color-accent-foreground: var(--color-brut-text);
+  --color-destructive: var(--color-brut-danger);
+  --color-destructive-foreground: var(--color-brut-text);
+  --color-success: var(--color-brut-success);
+  --color-success-foreground: var(--color-brut-text);
+  --color-warning: var(--color-brut-warning);
+  --color-warning-foreground: var(--color-brut-canvas);
+  --color-border: var(--color-brut-border);
+  --color-input: var(--color-brut-border);
+  --color-ring: var(--color-brut-primary);
+
+  /* Sharp corners everywhere (DESIGN.md section 2, shape and elevation). */
+  --radius-xs: 0px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
+  --radius-3xl: 0px;
+  --radius-4xl: 0px;
+}
+
+@layer base {
+  body {
+    @apply bg-brut-canvas text-brut-text font-sans antialiased;
+  }
+}

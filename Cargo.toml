@@ -2,5 +2,6 @@
 members = [
     "crates/server",
     "crates/shared",
+    "crates/web",
 ]
 resolver = "2"

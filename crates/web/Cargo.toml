@@ -1,0 +1,16 @@
+[package]
+name = "web"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+dioxus = { version = "0.7.10", features = ["router", "fullstack"] }
+tw_merge = "0.1"
+shared = { path = "../shared" }
+
+[features]
+default = ["web"]
+web = ["dioxus/web"]
+server = ["dioxus/server"]
+# Review tooling (prototype viewer, inspect sidebar, comments). Never enabled in the prod image.
+preview = []

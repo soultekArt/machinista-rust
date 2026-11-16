@@ -10,9 +10,13 @@
     "shots": "node e2e/shots.mjs",
     "prototype": "node e2e/prototype.mjs",
     "subscribe-states": "node e2e/subscribe-states.mjs",
-    "check": "node e2e/shots.mjs && node e2e/prototype.mjs"
+    "check": "node e2e/shots.mjs && node e2e/prototype.mjs",
+    "css": "tailwindcss -i crates/web/tailwind.css -o crates/web/assets/tailwind.css --minify",
+    "css:check": "tailwindcss -i crates/web/tailwind.css -o /tmp/tailwind-check.css --minify && git diff --no-index --exit-code --stat /tmp/tailwind-check.css crates/web/assets/tailwind.css"
   },
   "devDependencies": {
-    "playwright": "1.64.1"
+    "@tailwindcss/cli": "4.3.5",
+    "playwright": "1.64.1",
+    "tailwindcss": "4.3.5"
   }
 }
