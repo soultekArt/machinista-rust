@@ -105,6 +105,8 @@ A failing check blocks `validated` on a comment and `done` on a ticket (`SPEC/WO
 - `HANDOVER.md` - where the template stands and what the next agent must adjust
 - `pocketbase/` - review-phase migrations; `scripts/` - toolchain, skills and stack scripts
 - `.claude/skills/` (mirrored in `.gg/skills/`) - load a skill with `cat .claude/skills/<name>/SKILL.md`;
+  `mattpocock/` holds Matt Pocock's engineering skills, vendored unmodified (MIT, see its
+  `LICENSE`) and indexed in AGENTS.md, with their setup notes in `docs/agents/`;
   start a feature with `feature`
 
 ## Licence

@@ -32,6 +32,57 @@ keeps both in step and fails if this table and the folders disagree.
 
 Start a feature with `cat .claude/skills/feature/SKILL.md`; it points at the rest.
 
+### Vendored engineering skills
+
+Matt Pocock's engineering skills are vendored unmodified from
+[`mattpocock/skills`](https://github.com/mattpocock/skills) (`skills/engineering/`, commit
+`5863806dd4e15c63174bee4e7515a4256792ecfa`), mirrored like the project skills and listed as
+`mattpocock/<name>` so no name collides with the template's own `prototype`, `to-spec` and
+`implement` equivalents. The MIT licence and the upstream `README.md` sit once, bucket-level, in
+`.claude/skills/mattpocock/` (no per-folder licence); `check-skills.sh` fails if either loses its
+upstream text. To update, copy `skills/engineering/` over
+`.claude/skills/mattpocock/`, copy it to `.gg/skills/mattpocock/`, run `./scripts/check-skills.sh`,
+and bump the commit here.
+
+They read a domain glossary and ADRs; in this repo those are `CONTEXT.md` (plus `SPEC/DESIGN.md`) and
+`SPEC/adr/`, as `docs/agents/domain.md` (next to this table) states. They assume the setup in
+`docs/agents/`; work lives in `SPEC/tickets/` (see `docs/agents/issue-tracker.md`), not GitHub
+Issues. Where a vendored skill and `SPEC/WORKFLOW.md` disagree, the workflow wins.
+
+| Skill | Use when |
+| --- | --- |
+| `mattpocock/ask-matt` | Deciding which vendored skill or flow fits a situation. |
+| `mattpocock/code-review` | Two-axis review of the diff since a fixed point (standards + spec). |
+| `mattpocock/codebase-design` | Designing deep modules: small interfaces, clean seams. |
+| `mattpocock/diagnosing-bugs` | Disciplined diagnosis loop for a hard bug or a performance regression. |
+| `mattpocock/domain-modeling` | Sharpening project terminology and recording decisions, inline. |
+| `mattpocock/grill-with-docs` | Grilling a plan or design while writing glossary entries and ADRs. |
+| `mattpocock/implement` | Implementing a spec or ticket, TDD at pre-agreed seams. |
+| `mattpocock/implement-spec` | Implementing a whole spec on one branch, across the ready frontier. |
+| `mattpocock/improve-codebase-architecture` | Scanning for deepening opportunities as an HTML report. |
+| `mattpocock/pr` | Writing a pull request body with before/after evidence and a merge-danger call. |
+| `mattpocock/prototype` | A throwaway prototype to answer a design question (not this repo's `SPEC/html`). |
+| `mattpocock/research` | Investigating a question from primary sources into a cited note. |
+| `mattpocock/retro` | Improving the agent environment (checks, steering, tooling) after a session. |
+| `mattpocock/setup-matt-pocock-skills` | Re-configuring the vendored skills' tracker and domain-doc layout. |
+| `mattpocock/tdd` | Test-first red-green-refactor loops. |
+| `mattpocock/to-spec` | Turning a conversation into a spec document. |
+| `mattpocock/to-tickets` | Breaking a plan into tracer-bullet tickets with blocking edges. |
+| `mattpocock/triage` | Moving issues through triage roles with labels. |
+| `mattpocock/wayfinder` | Mapping work too large for one session as decision tickets. |
+| `mattpocock/wizard` | Generating a bash wizard for steps only a human can run. |
+
+Load one with `cat .claude/skills/mattpocock/<name>/SKILL.md`.
+
+Their text assumes a harness that resolves skills by name - `Call the Skill tool with "tdd"`, "run
+`/grill-with-docs`", "`/setup-matt-pocock-skills`". Here nothing is loaded by name, so read the file
+instead: `Cat the skill tdd` means `cat .claude/skills/mattpocock/tdd/SKILL.md`, and `/grill-me`,
+`/grilling` or `/to-questionnaire` are upstream *productivity* skills that were not vendored -
+do that step by hand, as `spec-feature` / `feature` describe. Specific to `grill-with-docs`: its line
+"Call the Skill tool twice, for `grilling` and `domain-modeling`" means read
+`.claude/skills/mattpocock/domain-modeling/SKILL.md` and run the interview yourself, since
+`grilling` is not installed (see `docs/agents/domain.md`).
+
 ## Numbers and where things live
 
 - **Plan/ticket ids**: the next one is the highest 4-digit id + 1, counted across `SPEC/plans/`,
