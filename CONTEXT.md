@@ -49,6 +49,16 @@ See `SPEC/DESIGN.md` for design rules and `SPEC/WORKFLOW.md` for the enforceable
 
 Newest first. One entry per committed change: date, what changed, which `SPEC/` documents it produced.
 
+- **2026-11-16** - Plan 0029 phase B: the app is Dioxus 0.7 fullstack (ADR 0004). `crates/server`
+  (Axum + Maud + htmx) is deleted; `crates/web` holds routes, pages, the vendored rust-ui `Button`
+  (`src/ui/`, source commit pinned), the subscribe server function, the PWA bits and the review shell.
+  Tailwind v4 is compiled once into `SPEC/assets/tailwind.css`, which prototype and app both link;
+  the browser CDN and htmx are gone from the prototype too. Server deps are optional behind the
+  `server` feature, `preview` implies `server`, and Dioxus must not own `/assets` (the server drops
+  dx's empty bundle folder and refuses a non-empty one). The frame keeps `__preview_frame=1` across
+  client-side navigation. Gates moved to `cargo test -p web` in both modes plus `npm run css:check`;
+  browser checks 39/39. DESIGN.md sections 3, 4 and 6 updated with the reasons.
+
 - **2026-11-16** - Plan 0029 phase A (uncommitted, awaiting approval): skills moved to one agent-neutral folder `.agents/skills/` (ADR 0005), with `.claude/skills` and `.gg/skills` as symlinks; the template's own workflow is now `init-app`, `prototype`, `apply-comments`, `add-feature`, `implement`, `resume-run`, `close-run` (`feature`, `spec-feature`, `review-change` retired); vendored `design-taste-frontend` (`Leonxlnx/taste-skill`, MIT) added; the mattpocock bucket keeps only the seven skills the workflow calls; `scripts/check-skills.sh` checks the layout and the links; `AGENTS.md`, `SPEC/WORKFLOW.md`, `README.md`, `HANDOVER.md` and the `/commit` command point at the new names. `SPEC/adr/0004` (Dioxus replaces Maud + htmx) and `0005` recorded. Dioxus migration is phase B, not started.
 
 - **2026-11-16** - Ticket 0024: the reference HTMX -> PocketBase write - the subscribe form's three prototype states, a `newsletter` collection (public create, no public read), `POST /subscribe` in the base router with trimmed validation and real status codes (422 for the visitor, 502 for an outage, raw errors never rendered), pinned by route and view tests; `npm run subscribe-states` proves it live. Fixed on the way: a dead 400->422 arm, fragments that always answered 200, `double..dot@` passing validation, and missing state markers.

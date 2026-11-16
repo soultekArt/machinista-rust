@@ -1,6 +1,6 @@
 # Plan 0029 - Dioxus migration, htmx removal and the agent-neutral skill set
 
-Status: approved (2026-11-16)
+Status: phase A and B done (2026-11-16); phase C pending
 Date: 2026-11-16
 Source: `FEATURE.md` and the grill session of 2026-11-16 (decisions below).
 ADRs: `SPEC/adr/0004-dioxus-fullstack-replaces-maud-htmx.md`, `SPEC/adr/0005-agent-neutral-skill-folder.md`.
@@ -98,4 +98,17 @@ Each phase ends with a commit after the user approves it.
 
 ## Outcome
 
-(pending)
+- **Phase A - done** (`438a150`): one `.agents/skills` folder with symlinks, the seven lifecycle
+  skills, `design-taste-frontend` vendored, the mattpocock bucket stripped to the seven kept skills.
+- **Phase B - done** (`58d50de`, `4f91e4d`, `0370a7c`, `5e27b41`): Dioxus 0.7.10 fullstack replaces
+  Axum + Maud + htmx; rust-ui `Button` vendored at `95798e6`; Tailwind v4 compiled into
+  `SPEC/assets/tailwind.css` for prototype and app; review shell and comment store ported; PWA
+  registration and precache kept; gates and e2e repointed. Verified: `cargo test -p web` in both
+  modes, `cargo clippy --all-features -D warnings`, `npm run css:check`, `npm run check` 39/39
+  (12 app + 27 shell), and a prod build that exits 2 on `APP_MODE=preview` with review routes 404.
+- **Phase C - pending**: the demo run (Event RSVP).
+- **Phase D - pending**: handover.
+
+Drift resolutions: D1 and D3 by removing htmx and Maud (ADR 0004); D2 by the built stylesheet in
+both prototype and app; D4 by the new gate commands; D5 by views moving to `crates/web` with the
+prototype still the visual source; D6 deferred until the ticket is picked up; D7 done in phase A.
