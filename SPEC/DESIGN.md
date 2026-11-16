@@ -112,10 +112,15 @@ Component rules:
   artwork with no play badge, and it is height-bounded from the viewport (`calc(100vh - 15rem)`),
   so its width follows the 827:1470 ratio and never overflows. Hover magnifies it slightly and draws a tan ring;
   `prefers-reduced-motion` keeps the ring and drops the movement.
-- Activating the card flips it on its Y axis to a black back, which then opens into a 16:9 frame
-  (`#card-video`) holding the YouTube embed. The embed is created on open only.
-- Closing (a close control or Escape) reverses it: the frame shrinks back, the card flips to its
-  face, and focus returns to the card. Closing unmounts the iframe, which stops playback.
+- Activating the card runs one transition in four states (`data-state` on the hero): **rest** ->
+  **flipped** (Y-axis turn to the black back) -> **faded** (the back goes fully black, the gold
+  border and gradient edge stay) -> **open**. In `open` the card is **hidden** and a 16:9 frame
+  (`#card-video`) replaces it in the flow, spanning the header's content width (the same edges as
+  the wordmark and "Get in touch"). The embed is created only then.
+- The title never moves during the transition.
+- Closing (a close control or Escape) reverses it: the video unmounts (playback stops), the frame
+  shrinks back to the card, the card flips face up, and focus returns to it.
+- `prefers-reduced-motion`: the states are reached instantly, with no 3D turn and no expansion.
 - Listening links are a labelled list (`Spotify`, `YouTube Music`, `Apple Music`, `Instagram`), each
   an external link with `rel="noreferrer"`, stacked directly under the "Listen" heading and
   left-aligned with it. Each item stacks its brand mark above its label, and the mark renders white

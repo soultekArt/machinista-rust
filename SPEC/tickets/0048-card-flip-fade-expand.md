@@ -1,6 +1,6 @@
 # 0048 - Card flips, fades, expands into the video
 
-Status: todo
+Status: review
 Phase: prototype
 Blocked by: 0047
 Blocks: 0034
@@ -43,4 +43,7 @@ Rules:
 
 ## Outcome
 
-(pending)
+Four states implemented in the prototype (`rest`, `flipped`, `faded`, `open`) with the card hidden in
+`open` and the frame in the flow. Measured: frame edges equal the header content edges exactly
+(96/1088 at 1280, 32/704 at 768, 16/358 at 390), the frame fits the viewport at all three, the title's
+box is unchanged, and `prefers-reduced-motion` reaches `open`/`rest` instantly. Prototype suite 27/27.

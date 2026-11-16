@@ -49,6 +49,11 @@ See `SPEC/DESIGN.md` for design rules and `SPEC/WORKFLOW.md` for the enforceable
 
 Newest first. One entry per committed change: date, what changed, which `SPEC/` documents it produced.
 
+- **2026-11-16** - Prototype round 6 (ticket 0048): the card-to-video transition is four states -
+  rest, flipped, faded, open - with the card hidden while open and the 16:9 frame replacing it in the
+  flow at the header's content width; the title never moves and reduced motion is instant. Measured
+  at 390/768/1280; prototype suite 27/27.
+
 - **2026-11-16** - Review round 4 fixed the review frame (ticket 0045): the picker script was rendered
   inside the app document, which desynced Dioxus hydration, so no handler fired in the shell. The
   shell now injects `/__preview/picker.js` and keeps `__preview_frame=1` across the router's history
