@@ -67,10 +67,12 @@ impl Request {
     }
 }
 
-/// The prototype file a path is reviewed against: `/` is `index`, `/about` is `about`.
+/// The prototype file a path is reviewed against: `/` is `index`, `/about` is `about`, `/manage` is
+/// `manage`. The last one is review tooling only: the route that renders it lands with ticket 0060.
 pub fn view_for(path: &str) -> &'static str {
     match path {
         "/about" => "about",
+        "/manage" => "manage",
         _ => "index",
     }
 }

@@ -199,9 +199,119 @@
     if (!badge) return;
     badge.dataset.state = "selected";
     badge.textContent = id ? `#${id}` : proto;
+    loadFields(id);
   }
 
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+  // Content fields of the picked element (ticket 0062). Preview-only writes; a save is live.
+  async function loadFields(anchor) {
+    const box = document.getElementById("preview-edit");
+    if (!box) return;
+    if (!anchor) {
+      box.hidden = true;
+      box.innerHTML = "";
+      return;
+    }
+    try {
+      const res = await fetch(`/__preview/content?anchor=${encodeURIComponent(anchor)}`);
+      if (!res.ok) {
+        box.hidden = true;
+        box.innerHTML = "";
+        return;
+      }
+      const { fields } = await res.json();
+      // 0066: one labelled block per field - full-width label, control and its own Reset line -
+      // with the panel's spacing between blocks. Text is an input, prose a resizable textarea.
+      const control = (field) => {
+        const id = `edit-${esc(field.key)}`;
+        const key = esc(field.key);
+        if (field.kind === "multiline") {
+          return `<textarea id="${id}" rows="3" data-key="${key}">${esc(field.value)}</textarea>`;
+        }
+        const type = field.kind === "url" || field.kind === "email" ? field.kind : "text";
+        return `<input id="${id}" type="${type}" value="${esc(field.value)}" data-key="${key}">`;
+      };
+      const reset = (key) =>
+        `<div class="field-actions"><button type="button" class="chip" data-edit-reset="${esc(key)}">Reset</button></div>`;
+      const block = (field) =>
+        field.kind === "image"
+          ? `<div class="field">
+              <label for="edit-${esc(field.key)}">${esc(field.label)}</label>
+              <img class="art" src="${esc(field.value)}" alt="Current artwork">
+              <input type="file" id="edit-${esc(field.key)}" data-upload="${esc(field.key)}" accept="image/png,image/jpeg,image/webp">
+              <p class="hint">PNG, JPEG or WebP, up to 5 MB</p>
+              ${reset(field.key)}
+            </div>`
+          : `<div class="field">
+              <label for="edit-${esc(field.key)}">${esc(field.label)}</label>
+              ${control(field)}
+              ${reset(field.key)}
+            </div>`;
+      box.hidden = false;
+      box.innerHTML =
+        `<h3>Content</h3><p class="meta">Preview only · saving is live</p>` +
+        fields.map(block).join("") +
+        `<button type="button" class="save" id="edit-save">Save content</button>
+         <p id="edit-status" role="status"></p>`;
+      const status = box.querySelector("#edit-status");
+      box.querySelector("#edit-save").addEventListener("click", async () => {
+        const values = {};
+        for (const input of box.querySelectorAll("[data-key]")) values[input.dataset.key] = input.value;
+        const res = await fetch("/__preview/content", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ values }),
+        });
+        if (res.ok) {
+          status.textContent = "Saved. Reloading the frame…";
+          reloadFrame();
+        } else {
+          status.textContent = `Not saved (${res.status}).`;
+        }
+      });
+      for (const input of box.querySelectorAll("[data-upload]")) {
+        input.addEventListener("change", async () => {
+          if (!input.files || !input.files[0]) return;
+          const form = new FormData();
+          form.append("page", "home");
+          form.append("key", input.dataset.upload);
+          form.append("file", input.files[0]);
+          const res = await fetch("/__preview/media", { method: "POST", body: form });
+          if (res.ok) {
+            status.textContent = "Uploaded. Reloading the frame…";
+            reloadFrame();
+          } else {
+            status.textContent = `Not uploaded (${res.status}).`;
+          }
+        });
+      }
+      for (const button of box.querySelectorAll("[data-edit-reset]")) {
+        button.addEventListener("click", async () => {
+          const res = await fetch("/__preview/content/reset", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ key: button.dataset.editReset }),
+          });
+          if (res.ok) {
+            status.textContent = "Reset. Reloading the frame…";
+            reloadFrame();
+          } else {
+            status.textContent = `Not reset (${res.status}).`;
+          }
+        });
+      }
+    } catch {
+      box.hidden = true;
+    }
+  }
+
+  function reloadFrame() {
+    setTimeout(() => {
+      const frame = document.getElementById("preview-frame");
+      if (frame) frame.src = frame.src;
+    }, 500);
+  }
 
   async function loadComments() {
     const res = await fetch(`/__preview/comments?view=${encodeURIComponent(view)}&scope=${scope}`);
@@ -259,6 +369,7 @@
       <p class="meta">${esc(view)} · ${comments.length} ${scope === "all" ? "comment(s)" : "to review"}</p>
       ${filterBar()}
       <div id="inspect-picked" class="picked">Click an element in the page to select it.</div>
+      <div id="preview-edit" hidden></div>
       <p id="inspect-root" class="meta"></p>
       <label for="inspect-body" class="meta">Comment</label>
       <textarea id="inspect-body" rows="3"></textarea>

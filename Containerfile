@@ -5,18 +5,24 @@ FROM docker.io/library/rust:1.99-alpine AS builder
 
 ARG PREVIEW=false
 
-# musl-dev: libc headers for the musl target. No openssl: reqwest uses rustls (see Cargo.toml),
-# and the current alpine base no longer carries an openssl-dev package under that name.
+# musl-dev: libc headers for the musl target. The app itself uses rustls (see Cargo.toml), but
+# `cargo install dioxus-cli` builds its git2/libgit2 dependency against OpenSSL, so the builder
+# needs openssl-dev + pkgconf to compile and openssl-libs-static to link the musl target's
+# static binary.
 # Node runs the Tailwind v4 build; dx builds the wasm client and the server bundle.
-RUN apk add --no-cache musl-dev nodejs npm
+RUN apk add --no-cache musl-dev nodejs npm pkgconf openssl-dev openssl-libs-static
 RUN rustup target add wasm32-unknown-unknown
 RUN cargo install dioxus-cli --version 0.7.10 --locked
+# dx downloads the glibc build of wasm-bindgen, whose ELF interpreter musl lacks; gcompat
+# provides it, otherwise bundling fails with a bare "No such file or directory".
+RUN apk add --no-cache gcompat
 
 WORKDIR /app
 COPY . .
 
 RUN npm ci && npm run css
-RUN dx build --web --release
+# From the workspace root, dx needs the binary package named.
+RUN dx build --web --release --package web
 
 RUN if [ "$PREVIEW" = "true" ]; then \
       cargo build --release --features "server preview"; \

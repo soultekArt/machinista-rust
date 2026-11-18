@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
 
+pub mod content;
+
 /// Which set of runtime features the server exposes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]

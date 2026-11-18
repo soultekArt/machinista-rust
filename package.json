@@ -5,12 +5,13 @@
   "scripts": {
     "setup": "playwright install chromium",
     "lint": "npm run lint:js && npm run lint:shell",
-    "lint:js": "node --check e2e/lib.mjs && node --check e2e/shots.mjs && node --check e2e/prototype.mjs && node --check crates/web/src/preview/inspect.js && node --check crates/web/src/preview/picker.js && node --check SPEC/assets/sw.js && node --check e2e/subscribe-states.mjs && node --check e2e/card-video.mjs",
+    "lint:js": "node --check e2e/lib.mjs && node --check e2e/shots.mjs && node --check e2e/prototype.mjs && node --check crates/web/src/preview/inspect.js && node --check crates/web/src/preview/picker.js && node --check SPEC/assets/sw.js && node --check e2e/subscribe-states.mjs && node --check e2e/card-video.mjs && node --check e2e/content-editing.mjs",
     "lint:shell": "shellcheck -s bash scripts/*.sh && shfmt -i 2 -ln bash -d scripts/*.sh",
     "shots": "node e2e/shots.mjs",
     "prototype": "node e2e/prototype.mjs",
     "subscribe-states": "node e2e/subscribe-states.mjs",
     "card-video": "node e2e/card-video.mjs",
+    "content-editing": "node e2e/content-editing.mjs",
     "check": "node e2e/shots.mjs && node e2e/prototype.mjs",
     "css": "tailwindcss -i crates/web/tailwind.css -o SPEC/assets/tailwind.css --minify",
     "css:check": "tailwindcss -i crates/web/tailwind.css -o /tmp/tailwind-check.css --minify && git diff --no-index --exit-code --stat /tmp/tailwind-check.css SPEC/assets/tailwind.css"

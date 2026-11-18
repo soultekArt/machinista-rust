@@ -11,7 +11,8 @@ Later changes go through a review loop, never silently.
 - One-line purpose: the official home of Soultek — the music, the tarot world around *Le voyage de
   Soulcito*, and the ways to listen and book.
 - Audience: listeners and bookers, on phones and desktops; they arrive from social links.
-- Surfaces now: the home page only. `/manage` (content administration) is the next run, not this one.
+- Surfaces: the home page and `/manage` (the editor's login and content form). `/manage` has no
+  link on the public page; the next run adds more pages, not more surfaces.
 
 ## 2. Visual tokens and theme
 
@@ -99,6 +100,15 @@ Keep this table up to date; it is how an Inspect comment finds the code.
 | `subscribe-success` | `footer.subscribe-success` | `crates/web/src/subscribe.rs` |
 | `subscribe-error` | `footer.subscribe-error` | `crates/web/src/subscribe.rs` |
 | `subscribe-unavailable` | `footer.subscribe-unavailable` | `crates/web/src/subscribe.rs` |
+| `manage-page` | `manage.page` | `crates/web/src/pages/manage.rs` |
+| `manage-title` | (inside `manage.page`) | `crates/web/src/pages/manage.rs` |
+| `manage-intro` | (inside `manage.page`, editor state only) | `crates/web/src/pages/manage.rs` |
+| `manage-login` | `manage.login` | `crates/web/src/pages/manage.rs` |
+| `manage-email`, `manage-password`, `manage-signin`, `manage-error` | (inside `manage.login`) | `crates/web/src/pages/manage.rs` |
+| `manage-editor` | `manage.editor` | `crates/web/src/pages/manage.rs` |
+| `manage-form`, `manage-save`, `manage-signout`, `manage-status` | (inside `manage.editor`) | `crates/web/src/pages/manage.rs` |
+| `manage-field-hero-title`, `manage-field-card-image`, `manage-field-card-alt`, `manage-field-card-label`, `manage-field-card-video-id`, `manage-field-listen-spotify`, `manage-field-listen-youtube-music`, `manage-field-listen-apple-music`, `manage-field-listen-instagram`, `manage-field-contact-email`, `manage-field-newsletter-body` | (inside `manage.editor`) | `crates/web/src/pages/manage.rs` |
+| `manage-reset-hero-title`, `manage-reset-card-image`, `manage-reset-card-alt`, `manage-reset-card-label`, `manage-reset-card-video-id`, `manage-reset-listen-spotify`, `manage-reset-listen-youtube-music`, `manage-reset-listen-apple-music`, `manage-reset-listen-instagram`, `manage-reset-contact-email`, `manage-reset-newsletter-body` | (inside `manage.editor`) | `crates/web/src/pages/manage.rs` |
 
 Component rules:
 - Buttons: square, 2px border; primary action is tan fill with canvas text; secondary is outlined.
@@ -144,6 +154,13 @@ Component rules:
   on the page. The app renders one state at a time; the prototype shows all three under
   `#subscribe-states-heading`, carrying the state ids but no `data-proto`, so the marker order stays
   identical between app and prototype.
+- `/manage` is a working surface in the same system (black canvas, gold rules, mono labels): one
+  view, two states. Logged out it shows only the email + password form (`#manage-login`); logged in
+  it shows the Home content form (`#manage-editor`) with a reset per field and Sign out. The public
+  page never links to it.
+- Content fields (`ADR 0006`) render the typed registry in `shared`: text, multiline, url, email and
+  image, each with its static fallback. A saved value replaces the fallback; reset removes it. The
+  page's ids and `data-proto` markers stay the same whichever value renders.
 
 ## 4. Prototype rules
 
@@ -176,6 +193,13 @@ Component rules:
 - The card opens the video modal. The embed is loaded only on open (`youtube-nocookie.com`) and
   after the expansion lands, so the page ships no third-party script until the visitor asks for it.
 - The subscribe form calls a Dioxus server function and keeps its entered address on error.
+- `/manage` signs in through PocketBase's editor account (ADR 0007): the session cookie is
+  HttpOnly and scoped to `/manage`, and every write is refused without it.
+- Saving a content field is live on the next request and invalidates the read cache; reset returns
+  the field to its static fallback. Uploads are png/jpeg/webp up to 5 MB, served by the app at
+  `/content/media/...`, never hotlinked.
+- If PocketBase is unavailable the public page renders every static fallback and `/manage` reports
+  the outage without losing the entered values.
 - Loading and error states are part of the prototype.
 
 ## 7. Initialisation decisions
@@ -208,6 +232,11 @@ met, each for a reason recorded here rather than silently.
 | `flush` (WARN) | The card ends 30px above the footer rule: the hero is exactly one screen tall and the footer band starts at the fold, which is the design. |
 | `placeholder` | The subscribe section shows its three result states as sample data (`name@example.com`); no address or number is published. The copy is illustrative until the content run. |
 | `text-contrast` | The error line uses `brut-danger` `#dc2626` on the canvas (4.1:1). The palette's deep red `#780000` is a fill, not text; the token and its text use are settled with the footer/content run, not silently here. |
+| `container-edges`, `hero-screen`, `one-heading`, `one-section`, `section-height`, `text-only`, `copy-headline` on `/manage` | `/manage` is an admin form, not a marketing page: a short intro (the `Manage` h1), one form and a thin copyright footer. It has no hero, picture, moment or several screens; its inner content shares the header's edges, and "Manage" is the page's name, not a claim. |
+| `empty-area` (FAIL/WARN) on `/manage` | The logged-out page is only the centred sign-in card; the air around it is the design (comment `78ppt30mttrsj7y`), not a missing section. |
+| `forms` on `/manage` | The prototype's forms are static by contract: the login form names the real route, but the prototype prevents the submit so a reviewer cannot leave the page; the app posts to `/manage/sign-in`. |
+| `form-fields` (WARN) on `/manage` | The login identifier is an email address but the field is the account name, so it carries `autocomplete="username"` (the password-manager pair) rather than `email`. |
+| `tap-size` (WARN) on `/manage` | The four prototype-only state buttons are a review aid, not app UI; every app control is 44px. |
 
 Everything else the checker reports as PASS stays required: focus rings, alt text, one `h1`,
 landmark order, reduced motion, no autoplay, equal left/right edges of the content column.

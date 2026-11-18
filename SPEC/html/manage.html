@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en" class="bg-brut-canvas text-brut-text" data-type="place">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0A0A0A">
+  <meta name="description" content="Manage the Soultek home page: its words, artwork and links. Editor account only.">
+  <meta property="og:title" content="Manage | Soultek">
+  <meta property="og:description" content="Manage the Soultek home page: its words, artwork and links. Editor account only.">
+  <meta property="og:image" content="/static/soultek/card-the-dancer.png">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="page-type" content="place">
+  <meta name="site-kind" content="place">
+  <meta name="page-kind" content="place">
+  <link rel="manifest" href="/static/manifest.webmanifest">
+  <link rel="icon" href="/static/icons/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
+  <title>Manage | Soultek</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="/static/tailwind.css">
+</head>
+<body class="font-sans bg-brut-canvas text-brut-text antialiased flex flex-col min-h-screen">
+
+  <a href="#main-content" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:bg-brut-text focus:px-4 focus:py-2 focus:font-mono focus:text-xs focus:uppercase focus:tracking-widest focus:text-brut-canvas">Skip to content</a>
+
+  <!-- Prototype-only: switch between the two states and the saved/error variants. Not part of the
+       app (no id, no data-proto); the app picks the state from the editor session. -->
+  <div class="border-b border-brut-border" role="group" aria-label="Prototype state">
+    <div class="max-w-6xl mx-auto px-4 md:px-8 py-2 flex flex-wrap items-center gap-2 font-mono text-[0.65rem] uppercase tracking-widest text-brut-muted">
+      <span class="mr-2">Prototype only</span>
+      <button type="button" data-manage-preview="login" aria-pressed="true"
+              class="px-2 py-1 hover:text-brut-primary aria-pressed:bg-brut-text aria-pressed:text-brut-canvas">Sign in</button>
+      <button type="button" data-manage-preview="login-error" aria-pressed="false"
+              class="px-2 py-1 hover:text-brut-primary aria-pressed:bg-brut-text aria-pressed:text-brut-canvas">Sign in &middot; error</button>
+      <button type="button" data-manage-preview="editor" aria-pressed="false"
+              class="px-2 py-1 hover:text-brut-primary aria-pressed:bg-brut-text aria-pressed:text-brut-canvas">Editor</button>
+      <button type="button" data-manage-preview="editor-saved" aria-pressed="false"
+              class="px-2 py-1 hover:text-brut-primary aria-pressed:bg-brut-text aria-pressed:text-brut-canvas">Editor &middot; saved</button>
+    </div>
+  </div>
+
+  <header id="app-header" data-proto="layout.header" class="border-b border-brut-border">
+    <div class="max-w-6xl mx-auto px-4 md:px-8 py-4 flex items-center justify-between gap-6">
+      <a href="/" class="inline-flex items-center hover:opacity-80 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-brut-primary transition-opacity duration-150">
+        <img src="/static/soultek/soultek-logo.webp" alt="Soultek" width="256" height="45" class="h-6 md:h-7 w-auto">
+      </a>
+      <nav id="site-nav" data-proto="layout.nav" aria-label="Main" class="flex gap-6">
+        <a href="mailto:booking@soultek.art" class="inline-flex min-h-11 items-center font-mono text-xs uppercase tracking-widest text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">Get in touch</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" data-proto="layout.main" class="flex-1 max-w-6xl w-full mx-auto px-4 md:px-8 flex flex-col">
+
+    <section id="manage-page" data-proto="manage.page" data-state="login" class="w-full flex-1 py-10 md:py-16 flex flex-col gap-10 justify-center">
+
+      <header id="manage-intro" class="flex flex-col gap-3" hidden>
+        <p class="font-mono text-xs uppercase tracking-widest text-brut-muted">Soultek &middot; Content</p>
+        <h1 class="font-display text-3xl md:text-4xl leading-tight">Manage</h1>
+        <p class="max-w-xl text-brut-muted">The home page's words, artwork and links. Only the editor account can change them.</p>
+      </header>
+
+      <!-- Logged out: the only thing a visitor to /manage sees. -->
+      <div id="manage-login" data-proto="manage.login" class="w-full max-w-md mx-auto border-2 border-brut-border bg-brut-surface p-6 md:p-8">
+        <h1 id="manage-title" class="font-display text-2xl">Sign in</h1>
+        <p class="mt-2 text-sm text-brut-muted">The editor account, not the public site.</p>
+        <form action="/manage/sign-in" method="post" class="mt-6 flex flex-col gap-5">
+          <div class="flex flex-col gap-2">
+            <label for="manage-email" class="font-mono text-xs uppercase tracking-widest text-brut-muted">Email</label>
+            <input id="manage-email" name="email" type="email" required autocomplete="username"
+                   class="w-full bg-brut-canvas border-2 border-brut-border px-3 py-2 text-base text-brut-text placeholder:text-brut-muted focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">
+          </div>
+          <div class="flex flex-col gap-2">
+            <label for="manage-password" class="font-mono text-xs uppercase tracking-widest text-brut-muted">Password</label>
+            <input id="manage-password" name="password" type="password" required autocomplete="current-password"
+                   class="w-full bg-brut-canvas border-2 border-brut-border px-3 py-2 text-base text-brut-text focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">
+          </div>
+          <p id="manage-error" role="alert" class="border-2 border-brut-danger px-3 py-2 text-sm text-brut-text" hidden>
+            That email and password do not match.
+          </p>
+          <button id="manage-signin" type="submit"
+                  class="inline-flex min-h-11 items-center justify-center bg-brut-primary text-brut-canvas font-mono text-sm uppercase tracking-widest border-2 border-brut-primary px-6 py-2 hover:bg-transparent hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary focus-visible:transition-none transition-colors duration-150">
+            Sign in
+          </button>
+        </form>
+      </div>
+
+      <!-- Logged in: the home page's content fields. -->
+      <div id="manage-editor" class="flex flex-col gap-8" hidden>
+        <div class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+          <div class="flex flex-col gap-2">
+            <h2 class="font-display text-2xl">Home page</h2>
+            <p class="max-w-xl text-sm text-brut-muted">Changes are live as soon as you save. An empty field falls back to the site's default.</p>
+          </div>
+          <form action="/manage/sign-out" method="post">
+            <button id="manage-signout" type="submit"
+                    class="inline-flex min-h-11 items-center font-mono text-xs uppercase tracking-widest text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">
+              Sign out
+            </button>
+          </form>
+        </div>
+
+        <form id="manage-form" class="grid grid-cols-1 gap-6 md:grid-cols-2">
+
+          <div class="flex flex-col gap-2 md:col-span-2">
+            <div class="flex items-center justify-between gap-4">
+              <label for="manage-field-hero-title" class="font-mono text-xs uppercase tracking-widest text-brut-muted">Hero title</label>
+              <div class="flex items-center gap-3">
+                <span data-manage-tag="hero-title" class="font-mono text-[0.65rem] uppercase tracking-widest text-brut-muted border border-brut-border px-1.5 py-0.5">Default</span>
+                <button id="manage-reset-hero-title" type="button"
+                        class="inline-flex min-h-11 items-center font-mono text-xs uppercase tracking-widest text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">Reset</button>
+              </div>
+            </div>
+            <input id="manage-field-hero-title" name="hero.title" type="text" value="ImMoRtAL MemORIES"
+                   class="w-full bg-brut-surface border-2 border-brut-border px-3 py-2 text-base text-brut-text focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">
+          </div>
+
+          <div class="flex flex-col gap-3 md:col-span-2">
+            <div class="flex items-center justify-between gap-4">
+              <label for="manage-field-card-image" class="font-mono text-xs uppercase tracking-widest text-brut-muted">Card artwork</label>
+              <div class="flex items-center gap-3">
+                <span class="font-mono text-[0.65rem] uppercase tracking-widest text-brut-muted border border-brut-border px-1.5 py-0.5">Default</span>
+                <button id="manage-reset-card-image" type="button"
+                        class="inline-flex min-h-11 items-center font-mono text-xs uppercase tracking-widest text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">Reset</button>
+              </div>
+            </div>
+            <div class="flex flex-col gap-4 md:flex-row md:items-start">
+              <img src="/static/soultek/card-the-dancer.png" alt="The current card artwork"
+                   width="827" height="1470"
+                   class="h-[171px] w-auto rounded-lg border-2 border-brut-border bg-brut-canvas">
+              <div class="flex flex-col gap-2">
+                <input id="manage-field-card-image" name="card.image" type="file" accept="image/png,image/jpeg,image/webp"
+                       class="block w-full text-sm text-brut-muted file:mr-4 file:min-h-11 file:cursor-pointer file:border-2 file:border-brut-border file:bg-brut-surface file:px-4 file:font-mono file:text-xs file:uppercase file:tracking-widest file:text-brut-text hover:file:border-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">
+                <p class="text-sm text-brut-muted">PNG, JPEG or WebP, up to 5 MB. Currently the static card artwork.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-2 md:col-span-2">
+            <div class="flex items-center justify-between gap-4">
+              <label for="manage-field-card-alt" class="font-mono text-xs uppercase tracking-widest text-brut-muted">Card alt text</label>
+              <div class="flex items-center gap-3">
+                <span class="font-mono text-[0.65rem] uppercase tracking-widest text-brut-muted border border-brut-border px-1.5 py-0.5">Default</span>
+                <button id="manage-reset-card-alt" type="button"
+                        class="inline-flex min-h-11 items-center font-mono text-xs uppercase tracking-widest text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">Reset</button>
+              </div>
+            </div>
+            <textarea id="manage-field-card-alt" name="card.alt" rows="2"
+                      class="w-full bg-brut-surface border-2 border-brut-border px-3 py-2 text-base text-brut-text min-h-24 resize-y focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">The Dancer, card XVI: a black silhouette with gold filigree on a sepia ground</textarea>
+            <p class="text-sm text-brut-muted">Read by screen readers; describe the artwork, not the video.</p>
+          </div>
+
+          <div class="flex flex-col gap-2">
+            <div class="flex items-center justify-between gap-4">
+              <label for="manage-field-card-label" class="font-mono text-xs uppercase tracking-widest text-brut-muted">Card accessible name</label>
+              <button id="manage-reset-card-label" type="button"
+                      class="inline-flex min-h-11 items-center font-mono text-xs uppercase tracking-widest text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">Reset</button>
+            </div>
+            <input id="manage-field-card-label" name="card.label" type="text" value="Play the video for The Dancer"
+                   class="w-full bg-brut-surface border-2 border-brut-border px-3 py-2 text-base text-brut-text focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">
+          </div>
+
+          <div class="flex flex-col gap-2">
+            <div class="flex items-center justify-between gap-4">
+              <label for="manage-field-card-video-id" class="font-mono text-xs uppercase tracking-widest text-brut-muted">Video ID</label>
+              <button id="manage-reset-card-video-id" type="button"
+                      class="inline-flex min-h-11 items-center font-mono text-xs uppercase tracking-widest text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">Reset</button>
+            </div>
+            <input id="manage-field-card-video-id" name="card.video_id" type="text" value="L0pX3p9YzhU"
+                   class="w-full bg-brut-surface border-2 border-brut-border px-3 py-2 text-base text-brut-text focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">
+          </div>
+
+          <div class="flex flex-col gap-2">
+            <div class="flex items-center justify-between gap-4">
+              <label for="manage-field-listen-spotify" class="font-mono text-xs uppercase tracking-widest text-brut-muted">Spotify</label>
+              <button id="manage-reset-listen-spotify" type="button"
+                      class="inline-flex min-h-11 items-center font-mono text-xs uppercase tracking-widest text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">Reset</button>
+            </div>
+            <input id="manage-field-listen-spotify" name="listen.spotify" type="url" value="https://open.spotify.com/album/3BJ4t4KMdyO02ddTeLma8D"
+                   class="w-full bg-brut-surface border-2 border-brut-border px-3 py-2 text-base text-brut-text focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">
+          </div>
+
+          <div class="flex flex-col gap-2">
+            <div class="flex items-center justify-between gap-4">
+              <label for="manage-field-listen-youtube-music" class="font-mono text-xs uppercase tracking-widest text-brut-muted">YouTube Music</label>
+              <button id="manage-reset-listen-youtube-music" type="button"
+                      class="inline-flex min-h-11 items-center font-mono text-xs uppercase tracking-widest text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">Reset</button>
+            </div>
+            <input id="manage-field-listen-youtube-music" name="listen.youtube_music" type="url" value="https://music.youtube.com/playlist?list=OLAK5uy_m5vxU-YpyLbuTazGk4KpoDxz_lH4BTD7s"
+                   class="w-full bg-brut-surface border-2 border-brut-border px-3 py-2 text-base text-brut-text focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">
+          </div>
+
+          <div class="flex flex-col gap-2">
+            <div class="flex items-center justify-between gap-4">
+              <label for="manage-field-listen-apple-music" class="font-mono text-xs uppercase tracking-widest text-brut-muted">Apple Music</label>
+              <button id="manage-reset-listen-apple-music" type="button"
+                      class="inline-flex min-h-11 items-center font-mono text-xs uppercase tracking-widest text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">Reset</button>
+            </div>
+            <input id="manage-field-listen-apple-music" name="listen.apple_music" type="url" value="https://music.apple.com/nl/album/1800081440"
+                   class="w-full bg-brut-surface border-2 border-brut-border px-3 py-2 text-base text-brut-text focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">
+          </div>
+
+          <div class="flex flex-col gap-2">
+            <div class="flex items-center justify-between gap-4">
+              <label for="manage-field-listen-instagram" class="font-mono text-xs uppercase tracking-widest text-brut-muted">Instagram</label>
+              <button id="manage-reset-listen-instagram" type="button"
+                      class="inline-flex min-h-11 items-center font-mono text-xs uppercase tracking-widest text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">Reset</button>
+            </div>
+            <input id="manage-field-listen-instagram" name="listen.instagram" type="url" value="https://www.instagram.com/soul.tek"
+                   class="w-full bg-brut-surface border-2 border-brut-border px-3 py-2 text-base text-brut-text focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">
+          </div>
+
+          <div class="flex flex-col gap-2 md:col-span-2">
+            <div class="flex items-center justify-between gap-4">
+              <label for="manage-field-contact-email" class="font-mono text-xs uppercase tracking-widest text-brut-muted">Contact email</label>
+              <button id="manage-reset-contact-email" type="button"
+                      class="inline-flex min-h-11 items-center font-mono text-xs uppercase tracking-widest text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">Reset</button>
+            </div>
+            <input id="manage-field-contact-email" name="header.contact_email" type="email" value="booking@soultek.art"
+                   class="w-full bg-brut-surface border-2 border-brut-border px-3 py-2 text-base text-brut-text focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">
+            <p class="text-sm text-brut-muted">The header's "Get in touch" link.</p>
+          </div>
+
+          <div class="flex flex-col gap-2 md:col-span-2">
+            <div class="flex items-center justify-between gap-4">
+              <label for="manage-field-newsletter-body" class="font-mono text-xs uppercase tracking-widest text-brut-muted">Newsletter text</label>
+              <button id="manage-reset-newsletter-body" type="button"
+                      class="inline-flex min-h-11 items-center font-mono text-xs uppercase tracking-widest text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">Reset</button>
+            </div>
+            <textarea id="manage-field-newsletter-body" name="footer.newsletter_body" rows="3"
+                      class="w-full bg-brut-surface border-2 border-brut-border px-3 py-2 text-base text-brut-text min-h-24 resize-y focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">Occasional notes from the studio: new music, screenings, the next card.</textarea>
+          </div>
+
+          <div class="md:col-span-2 flex flex-col gap-4 border-t border-brut-border pt-6 md:flex-row md:items-center md:justify-between">
+            <p id="manage-status" role="status" aria-live="polite" class="text-sm text-brut-muted">Everything is at the site default.</p>
+            <button id="manage-save" type="submit"
+                    class="inline-flex min-h-11 items-center justify-center self-start bg-brut-primary text-brut-canvas font-mono text-sm uppercase tracking-widest border-2 border-brut-primary px-6 py-2 hover:bg-transparent hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary focus-visible:transition-none transition-colors duration-150">
+              Save changes
+            </button>
+          </div>
+        </form>
+      </div>
+
+    </section>
+
+  </main>
+
+  <footer class="border-t border-brut-border">
+    <p class="max-w-6xl mx-auto px-4 md:px-8 py-4 text-xs font-mono text-brut-muted">&copy; 2025 Soultek. All rights reserved.</p>
+  </footer>
+
+  <!-- Prototype-only: switch between the two states and the saved/error variants. Not part of the
+       app (no id, no data-proto); the app picks the state from the editor session. -->
+  <!-- (kept at the top so it never covers a field) -->
+
+  <script>
+    (() => {
+      const page = document.getElementById("manage-page");
+      const login = document.getElementById("manage-login");
+      const editor = document.getElementById("manage-editor");
+      const error = document.getElementById("manage-error");
+      const status = document.getElementById("manage-status");
+      const tag = document.querySelector('[data-manage-tag="hero-title"]');
+      const intro = document.getElementById("manage-intro");
+      const introTitle = intro?.querySelector("h1");
+      const loginTitle = document.getElementById("manage-title");
+      const form = document.getElementById("manage-form");
+      const signIn = document.querySelector('#manage-login form');
+      if (!page || !login || !editor) return;
+
+      // A form without a backend never navigates in the prototype.
+      form?.addEventListener("submit", (event) => event.preventDefault());
+      signIn?.addEventListener("submit", (event) => event.preventDefault());
+
+      const show = (state) => {
+        const isEditor = state.startsWith("editor");
+        page.dataset.state = isEditor ? "editor" : "login";
+        login.hidden = isEditor;
+        editor.hidden = !isEditor;
+        // The login is only the centred card; the editor shows the intro. One page h1 per state.
+        if (intro) intro.hidden = !isEditor;
+        page.classList.toggle("justify-center", !isEditor);
+        if (isEditor) {
+          introTitle?.setAttribute("id", "manage-title");
+          loginTitle?.removeAttribute("id");
+        } else {
+          loginTitle?.setAttribute("id", "manage-title");
+          introTitle?.removeAttribute("id");
+        }
+        // One state at a time, so the marker sequence matches the app (manage.page + one state).
+        if (isEditor) {
+          login.removeAttribute("data-proto");
+          editor.setAttribute("data-proto", "manage.editor");
+        } else {
+          login.setAttribute("data-proto", "manage.login");
+          editor.removeAttribute("data-proto");
+        }
+        error.hidden = state !== "login-error";
+
+        if (state === "editor-saved") {
+          status.textContent = "Saved. The home page shows the new title.";
+          status.className = "text-sm text-brut-success";
+          tag.textContent = "Saved";
+          tag.className = "font-mono text-[0.65rem] uppercase tracking-widest text-brut-primary border border-brut-primary px-1.5 py-0.5";
+        } else {
+          status.textContent = "Everything is at the site default.";
+          status.className = "text-sm text-brut-muted";
+          tag.textContent = "Default";
+          tag.className = "font-mono text-[0.65rem] uppercase tracking-widest text-brut-muted border border-brut-border px-1.5 py-0.5";
+        }
+
+        for (const button of document.querySelectorAll("[data-manage-preview]")) {
+          button.setAttribute("aria-pressed", String(button.dataset.managePreview === state));
+        }
+      };
+
+      for (const button of document.querySelectorAll("[data-manage-preview]")) {
+        button.addEventListener("click", () => show(button.dataset.managePreview));
+      }
+
+      show("login");
+    })();
+  </script>
+
+</body>
+</html>

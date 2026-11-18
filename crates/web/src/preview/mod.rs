@@ -14,6 +14,7 @@ use axum::{
 use std::path::PathBuf;
 
 pub mod comments;
+pub mod edit;
 pub mod shell;
 
 /// Prototypes live in `SPEC/html`; `SPEC_HTML_DIR` overrides it (a `:`-separated list is allowed).
@@ -65,6 +66,9 @@ pub fn router() -> Router {
         // markup: an extra node in the hydrated tree desyncs Dioxus's event handlers.
         .route("/__preview/picker.js", get(picker_js))
         .route("/__preview/run", get(comments::current_run))
+        .route("/__preview/content", get(edit::list).post(edit::save))
+        .route("/__preview/content/reset", post(edit::reset))
+        .route("/__preview/media", post(edit::media))
         .route(
             "/__preview/comments",
             get(comments::list_comments).post(comments::create_comment),

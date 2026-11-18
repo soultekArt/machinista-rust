@@ -71,7 +71,7 @@ pub fn router() -> axum::Router {
     #[cfg(feature = "preview")]
     let app = app.merge(crate::preview::router());
 
-    app
+    app.merge(crate::manage::router())
 }
 
 /// The server is up, and whether this binary carries the review tooling.

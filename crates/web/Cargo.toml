@@ -11,21 +11,27 @@ serde_json = "1"
 shared = { path = "../shared" }
 
 # Server-only: pulled in by the `server` feature, never by the wasm client.
-reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"], optional = true }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "multipart"], optional = true }
+uuid = { version = "1", features = ["v4"], optional = true }
+ureq = { version = "2", features = ["json"], optional = true }
 tracing = { version = "0.1", optional = true }
 tracing-subscriber = { version = "0.3", features = ["env-filter", "tracing-log"], optional = true }
-axum = { version = "0.8", optional = true }
+axum = { version = "0.8", features = ["multipart"], optional = true }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "fs"], optional = true }
 tower-http = { version = "0.6", features = ["fs", "trace"], optional = true }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 wasm-bindgen = "0.2"
-web-sys = { version = "0.3", features = ["Document", "Window", "Element", "HtmlElement", "HtmlInputElement", "MediaQueryList"] }
+web-sys = { version = "0.3", features = ["Document", "Window", "Element", "HtmlElement", "HtmlInputElement", "HtmlTextAreaElement", "Location", "MediaQueryList", "Blob", "BlobPropertyBag", "FormData"] }
 gloo-timers = { version = "0.3", features = ["futures"] }
+gloo-net = { version = "0.6", features = ["http", "json"] }
+js-sys = "0.3"
 
 [dev-dependencies]
 # Render tests: the components' markup is asserted against the prototype (DESIGN.md section 3).
 dioxus-ssr = "0.7.10"
+# Route tests call the router directly (sign-in/out, content writes).
+tower = { version = "0.5", features = ["util"] }
 
 [features]
 default = ["web"]
@@ -33,6 +39,8 @@ web = ["dioxus/web"]
 server = [
     "dioxus/server",
     "dep:reqwest",
+    "dep:uuid",
+    "dep:ureq",
     "dep:tracing",
     "dep:tracing-subscriber",
     "dep:axum",

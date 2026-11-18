@@ -10,6 +10,12 @@
 
 **Stack.** Rust with Dioxus 0.7 fullstack (server-rendered RSX plus a wasm client), components copied from the rust-ui registry, Tailwind v4 compiled by the CLI, PocketBase for persistence and auth, Podman/Docker Compose. No htmx. Configuration lives in `Cargo.toml`, `compose.yaml`, `Containerfile` - those files are the first source of truth for technical detail.
 
+**Content editing.** A *content field* is one editable value on a page: it has a stable key, a kind
+(text, multiline, url, email, image), the element it edits, and a *static fallback* in code. The
+*field registry* names them. An *editor* is the dedicated PocketBase account that signs in at
+`/manage`; Inspect is the development-time equivalent. Saving is live; reset returns a field to its
+fallback.
+
 **Where things live.**
 - `crates/web` - the Dioxus app: `src/app.rs` (routes + document head), `src/layout.rs` (header/footer), `src/pages/` (one module per view), `src/subscribe.rs` (server function + form), `src/ui/` (rust-ui components, vendored with their source commit), `src/serve.rs` (Axum extras: `/static` from `SPEC/assets`, `/sw.js`, `/__health`), `src/preview/` (review shell, raw prototype, comments; `preview` feature only), `tailwind.css` (the token source).
 - `crates/shared` - types shared between crates.

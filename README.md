@@ -83,12 +83,26 @@ delete one over the API - read the list as a superuser in the dashboard. A dupli
 record PocketBase itself rejects comes back as 422 with the address kept in the form; an outage is
 502 with a retry message. The reason is logged, never shown.
 
+## Editing content
+
+The home page's copy, card artwork, video id and links can be changed without a deploy.
+
+- Create the editor account once in PocketBase's admin UI (`http://127.0.0.1:8090/_/` -> Collections ->
+  `editors` -> New record): an email and password. Signup is closed; no credential lives in the repo.
+- Sign in at `/manage` (no link on the public page). Text changes save in place; the card artwork
+  accepts PNG, JPEG or WebP up to 5 MB and is served from `/content/media/...`.
+- Every field falls back to the static value in the code when nothing is saved; `Reset` removes the
+  saved value. Saves are live (the read cache is invalidated), and preview and prod can share a
+  database, so an Inspect save is a real save.
+- In the preview build, Inspect can edit the picked element's text fields too.
+
 ## Tests
 
 ```bash
 npm run setup                              # once: installs Playwright's Chromium
 npm run check                              # browser checks (needs the app on :3001)
 npm run card-video                         # card -> video transition, focus and lazy embed
+npm run content-editing                    # /manage sign-in, save, reset, upload (creates a temp editor)
 cargo fmt --check
 cargo clippy --all-targets --all-features -- -D warnings
 cargo test -p web --no-default-features --features server   # production feature set

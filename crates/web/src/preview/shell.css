@@ -151,5 +151,72 @@ html, body { margin: 0; background: var(--ink); }
   cursor: pointer;
 }
 #preview-inspect .save:hover { background: var(--amber); border-color: var(--amber); }
+/* The content editor (0066): each field is a labelled block, full-width controls, its Reset on
+   its own line, and the panel's spacing between blocks. Never cramped, never overflowing. */
+#preview-inspect #preview-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin: 0 0 1rem;
+}
+#preview-inspect #preview-edit[hidden] { display: none; }
+#preview-inspect #preview-edit h3 { margin: 0; font-size: 1rem; }
+#preview-inspect #preview-edit .field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  box-sizing: border-box;
+  padding: 0.75rem;
+  border: 2px solid var(--border);
+}
+#preview-inspect #preview-edit label {
+  display: block;
+  color: var(--text);
+  font-family: ui-monospace, monospace;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+#preview-inspect #preview-edit input[type="text"],
+#preview-inspect #preview-edit input[type="url"],
+#preview-inspect #preview-edit input[type="email"],
+#preview-inspect #preview-edit textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 0.5rem;
+  background: var(--ink);
+  border: 2px solid var(--border);
+  color: var(--text);
+  font: inherit;
+}
+#preview-inspect #preview-edit textarea { resize: vertical; }
+#preview-inspect #preview-edit input[type="file"] {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem;
+  background: var(--ink);
+  border: 2px solid var(--border);
+  color: var(--muted);
+  font: inherit;
+}
+#preview-inspect #preview-edit img.art {
+  align-self: flex-start;
+  max-width: 96px;
+  height: auto;
+  border: 2px solid var(--border);
+}
+#preview-inspect #preview-edit .hint { margin: 0; color: var(--muted); font-size: 0.75rem; }
+#preview-inspect #preview-edit .field-actions { display: flex; justify-content: flex-end; }
+#preview-inspect #preview-edit .chip { min-height: 44px; padding: 0.5rem 0.75rem; }
+#preview-inspect #preview-edit .save { box-sizing: border-box; width: 100%; min-height: 44px; margin: 0; }
+#preview-inspect #preview-edit #edit-status {
+  min-height: 1.25rem;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
 #preview-inspect .comment { border: 2px solid var(--border); padding: 0.75rem; margin-bottom: 0.75rem; }
 #preview-inspect .comment p:last-child { margin-bottom: 0; }

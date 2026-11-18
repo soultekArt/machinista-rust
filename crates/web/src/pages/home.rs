@@ -1,9 +1,5 @@
 use dioxus::prelude::*;
 
-/// The video the card opens. `youtube-nocookie` so the page ships no tracking script, and the embed
-/// is only created when the card is activated.
-pub const VIDEO_ID: &str = "L0pX3p9YzhU";
-
 /// The card's four states (ticket 0048). The prototype writes the same values to
 /// `#home-hero[data-state]`; the shared stylesheet owns the motion, so app and prototype move
 /// identically.
@@ -116,8 +112,8 @@ fn prefers_reduced_motion() -> bool {
 }
 
 /// The embed URL for the open state.
-pub fn embed_url() -> String {
-    format!("https://www.youtube-nocookie.com/embed/{VIDEO_ID}?autoplay=1&rel=0")
+pub fn embed_url(video_id: &str) -> String {
+    format!("https://www.youtube-nocookie.com/embed/{video_id}?autoplay=1&rel=0")
 }
 
 /// Where focus belongs once a state has rendered: the frame's close control when it opens, the card
@@ -219,6 +215,9 @@ pub fn Home() -> Element {
 
     let current = state();
     let direction = dir();
+    let content = try_consume_context::<Signal<shared::content::Content>>()
+        .map(|signal| signal())
+        .unwrap_or_default();
 
     rsx! {
         section {
@@ -236,7 +235,7 @@ pub fn Home() -> Element {
             h1 {
                 id: "hero-title",
                 class: "font-display text-[clamp(1.5rem,7.2vw,4rem)] leading-tight tracking-wide [word-spacing:0.3em] text-brut-text text-center max-w-full",
-                {shared::PRODUCT_TAGLINE}
+                {content.text("hero.title")}
             }
             div { class: "relative flex-1 min-h-0 flex items-center justify-center w-full [container-type:inline-size]",
                 if !current.card_hidden(direction) {
@@ -246,7 +245,7 @@ pub fn Home() -> Element {
                         r#type: "button",
                         "aria-haspopup": "dialog",
                         "aria-controls": "card-video",
-                        "aria-label": "Play the video for The Dancer",
+                        "aria-label": content.text("card.label"),
                         class: "group relative block h-[calc(100vh-15rem)] w-auto max-w-full aspect-[827/1470] rounded-xl p-1 bg-[linear-gradient(to_bottom_right,#000_0%,#000_70%,var(--color-brut-gold-light)_100%)] bg-brut-canvas focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-brut-primary",
                         onclick: move |_| advance(&OPEN_SEQUENCE, Direction::Open, dir, state, generation, focus_on),
                         // 0052: the hover is a static, blurred glow (opacity only); nothing animates
@@ -257,8 +256,8 @@ pub fn Home() -> Element {
                         }
                         span { class: "card-inner relative block h-full w-full rounded-lg border-2 border-brut-gold bg-brut-canvas motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-out",
                             img {
-                                src: "/static/soultek/card-the-dancer.png",
-                                alt: "The Dancer, card XVI: a black silhouette with gold filigree on a sepia ground",
+                                src: content.image("card.image"),
+                                alt: content.text("card.alt"),
                                 width: "827",
                                 height: "1470",
                                 class: "card-face absolute inset-0 h-full w-full object-cover rounded-lg [backface-visibility:hidden]",
@@ -287,6 +286,9 @@ pub fn Home() -> Element {
 /// created only in `open`, so the closing frame has already stopped playback.
 #[component]
 pub fn CardVideo(show_video: bool, onclose: EventHandler<MouseEvent>) -> Element {
+    let content = try_consume_context::<Signal<shared::content::Content>>()
+        .map(|signal| signal())
+        .unwrap_or_default();
     rsx! {
         div {
             id: "card-video",
@@ -308,7 +310,7 @@ pub fn CardVideo(show_video: bool, onclose: EventHandler<MouseEvent>) -> Element
                 div { class: "aspect-video w-full bg-brut-surface flex items-center justify-center",
                     if show_video {
                         iframe {
-                            src: embed_url(),
+                            src: embed_url(content.text("card.video_id")),
                             title: "Soultek — The Dancer",
                             class: "h-full w-full",
                             allow: "autoplay; encrypted-media; picture-in-picture",
@@ -334,12 +336,14 @@ mod tests {
 
     #[test]
     fn the_embed_is_nocookie_and_autoplays_only_once_opened() {
-        let url = embed_url();
+        let id = shared::content::default_for("card.video_id").expect("registered");
+        assert_eq!(id, "L0pX3p9YzhU");
+        let url = embed_url(id);
         assert!(
             url.starts_with("https://www.youtube-nocookie.com/embed/"),
             "{url}"
         );
-        assert!(url.contains(VIDEO_ID), "{url}");
+        assert!(url.contains(id), "{url}");
         assert!(url.contains("autoplay=1"), "{url}");
     }
 
@@ -507,6 +511,40 @@ mod tests {
             open.contains("https://www.youtube-nocookie.com/embed/"),
             "{open}"
         );
+    }
+
+    /// 0061: the page renders saved content with every id and marker unchanged.
+    #[component]
+    fn WithContent() -> Element {
+        let mut content = shared::content::Content::default();
+        content.insert(
+            "hero.title",
+            shared::content::Value::Text("A saved title".into()),
+        );
+        content.insert(
+            "card.image",
+            shared::content::Value::Media("/content/media/home/card.image?v=1".into()),
+        );
+        content.insert(
+            "card.video_id",
+            shared::content::Value::Text("abcDEF12345".into()),
+        );
+        provide_context(use_signal(|| content));
+        rsx! { Home {} }
+    }
+
+    #[test]
+    fn the_home_renders_saved_content() {
+        let html = dioxus_ssr::render_element(rsx! { WithContent {} });
+
+        assert!(html.contains("A saved title"), "{html}");
+        assert!(!html.contains(shared::PRODUCT_TAGLINE), "{html}");
+        assert!(
+            html.contains("/content/media/home/card.image?v=1"),
+            "{html}"
+        );
+        assert!(html.contains(r#"id="home-hero""#), "{html}");
+        assert!(html.contains(r#"data-proto="home.card""#), "{html}");
     }
 
     /// 0054: the embed mounts when the back has landed. The app's timer and the stylesheet's

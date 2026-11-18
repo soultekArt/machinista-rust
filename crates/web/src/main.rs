@@ -9,6 +9,12 @@ mod ui;
 mod preview;
 
 #[cfg(feature = "server")]
+mod content;
+
+#[cfg(feature = "server")]
+mod manage;
+
+#[cfg(feature = "server")]
 mod serve;
 
 #[cfg(not(feature = "server"))]

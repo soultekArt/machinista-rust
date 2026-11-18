@@ -2,12 +2,15 @@ use dioxus::prelude::*;
 
 use crate::layout::Shell;
 use crate::pages::home::Home;
+use crate::pages::manage::Manage;
 
 #[derive(Clone, Debug, PartialEq, Routable)]
 pub enum Route {
     #[layout(Shell)]
     #[route("/")]
     Home {},
+    #[route("/manage")]
+    Manage {},
 }
 
 /// The document head, shared by the page and the review shell: same manifest, icons, theme colour
