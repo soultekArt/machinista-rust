@@ -26,10 +26,20 @@ pub fn router() -> Router {
         .route("/content/media/{page}/{key}", get(media))
 }
 
-/// The editor's state for `/manage`: null when there is no session, otherwise the resolved values.
+/// What `/manage` shows: the editor for a live session, else setup while `editors` is empty,
+/// else the sign-in card. The page's server render starts from the same answer (0070).
 async fn state(headers: HeaderMap) -> Response {
+    use shared::content::ManageView;
+
     let Some(editor) = session::session(&headers) else {
-        return Json(serde_json::json!(null)).into_response();
+        let view = match super::setup::admin_token() {
+            Some(token) => match super::setup::editors_empty(&token).await {
+                Ok(true) => ManageView::Setup,
+                _ => ManageView::Login,
+            },
+            None => ManageView::Login,
+        };
+        return Json(view).into_response();
     };
     let content = read::content(shared::content::Page::Home).await;
     let mut values = HashMap::new();
@@ -45,10 +55,12 @@ async fn state(headers: HeaderMap) -> Response {
         }
         values.insert(field.key.to_string(), value.to_string());
     }
-    Json(shared::content::ManageData {
-        email: editor.email,
-        values,
-        saved,
+    Json(ManageView::Editor {
+        data: shared::content::ManageData {
+            email: editor.email,
+            values,
+            saved,
+        },
     })
     .into_response()
 }
@@ -469,5 +481,65 @@ mod tests {
     fn a_page_key_must_be_known() {
         assert!(page_from_key("home").is_some());
         assert!(page_from_key("nope").is_none());
+    }
+
+    async fn mock_editors(empty: bool) -> String {
+        use axum::routing::get;
+        let app = axum::Router::new().route(
+            "/api/collections/editors/records",
+            get(move || async move {
+                let items = if empty {
+                    serde_json::json!([])
+                } else {
+                    serde_json::json!([{ "id": "editor-one" }])
+                };
+                axum::Json(serde_json::json!({ "items": items }))
+            }),
+        );
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        tokio::spawn(async move {
+            let _ = axum::serve(listener, app).await;
+        });
+        format!("http://{address}")
+    }
+
+    #[test]
+    fn the_state_names_setup_while_the_collection_is_empty() {
+        use axum::body::Body;
+        use axum::http::Request;
+        use tower::ServiceExt;
+
+        let _guard = crate::manage::test_env_lock()
+            .lock()
+            .unwrap_or_else(|err| err.into_inner());
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        runtime.block_on(async {
+            for (empty, expected) in [(true, "setup"), (false, "login")] {
+                let base = mock_editors(empty).await;
+                std::env::set_var("POCKETBASE_URL", &base);
+                std::env::set_var("POCKETBASE_ADMIN_TOKEN", "admin-token");
+                let response = crate::manage::router()
+                    .oneshot(
+                        Request::builder()
+                            .uri("/manage/state")
+                            .body(Body::empty())
+                            .unwrap(),
+                    )
+                    .await
+                    .unwrap();
+                std::env::remove_var("POCKETBASE_URL");
+                std::env::remove_var("POCKETBASE_ADMIN_TOKEN");
+                assert_eq!(response.status(), axum::http::StatusCode::OK);
+                let body = axum::body::to_bytes(response.into_body(), 4096)
+                    .await
+                    .unwrap();
+                let body: serde_json::Value = serde_json::from_slice(&body).unwrap();
+                assert_eq!(body["state"], expected, "{body}");
+            }
+        });
     }
 }

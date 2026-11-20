@@ -179,7 +179,7 @@ pub const PICKER_JS: &str = include_str!("picker.js");
 pub fn with_picker(html: String) -> String {
     let mut out = String::with_capacity(html.len() + PICKER_JS.len() + 200);
     let injection = format!(
-        "<style>[data-preview-pick] #main-content *,[data-preview-pick] [data-proto]{{cursor:crosshair}}</style>\
+        "<style>[data-preview-pick=\"on\"] #main-content *,[data-preview-pick=\"on\"] [data-proto]{{cursor:crosshair}}</style>\
          <script>{PICKER_JS}</script>"
     );
     match html.rfind("</body>") {

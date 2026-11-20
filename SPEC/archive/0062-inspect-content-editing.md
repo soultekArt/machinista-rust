@@ -1,6 +1,6 @@
 # 0062 - Inspect edits content in the preview build
 
-Status: review
+Status: done
 Phase: implement
 Blocked by: 0057, 0059
 Blocks: 0063

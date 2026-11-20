@@ -1,6 +1,6 @@
 # 0063 - Content editing end to end
 
-Status: review
+Status: done
 Phase: implement
 Blocked by: 0060, 0061, 0062
 Blocks: none

@@ -48,11 +48,14 @@ const sampleCard = (ms) =>
               deg = Math.round((Math.atan2(m.m13, m.m11) * 180) / Math.PI);
             } else deg = 0;
           }
+          const expander = document.querySelector("#card-expander");
           frames.push({
             t: Math.round(now - start),
             dt: Math.round(now - last),
             state: hero.dataset.state,
             deg,
+            cardW: card ? Math.round(card.getBoundingClientRect().width) : 0,
+            expW: expander ? Math.round(expander.getBoundingClientRect().width) : null,
             frameTransform: frame ? getComputedStyle(frame).transform : null,
             iframes: frame ? frame.querySelectorAll("iframe").length : 0,
           });
@@ -96,7 +99,8 @@ await page.keyboard.press("Enter");
 const flipped = await state();
 record("activating the card starts the flip", flipped === "flipped", `state ${flipped}`);
 await page.waitForSelector("#card-video", { state: "visible", timeout: 4000 });
-// The frame expands over 400ms; measure it at rest, not mid-animation.
+// Wait for the open state and for every animation it starts (0079: the expansion has landed).
+await page.waitForFunction(() => document.querySelector("#home-hero").dataset.state === "open", null, { timeout: 4000 });
 await page.evaluate(() => Promise.all(document.querySelector("#card-video").getAnimations().map((a) => a.finished)));
 const openSamples = await openFrames;
 const openAngles = openSamples.filter((f) => f.deg !== null).map((f) => Math.abs(f.deg));
@@ -116,18 +120,40 @@ record(
   [...new Set(moving.map((f) => f.frameTransform))].join(" | "),
 );
 const firstOpen = openSamples.find((f) => f.state === "open");
-const landingAt = (firstOpen?.t ?? 0) + 400;
-const duringMotion = openSamples.filter((f) => f.state === "open" && f.t < landingAt);
-const afterLanding = openSamples.filter((f) => f.state === "open" && f.t >= landingAt + 100);
+const openedAt = firstOpen?.t ?? 0;
+const beforeOpen = openSamples.filter((f) => f.state !== "open");
+const afterOpen = openSamples.filter((f) => f.state === "open");
 record(
-  "the embed is absent while the back moves",
-  duringMotion.length > 0 && duringMotion.every((f) => f.iframes === 0),
-  `${duringMotion.filter((f) => f.iframes > 0).length}/${duringMotion.length} frames had an iframe`,
+  "the embed is absent before the frame opens",
+  beforeOpen.length > 0 && beforeOpen.every((f) => f.iframes === 0),
+  `${beforeOpen.filter((f) => f.iframes > 0).length}/${beforeOpen.length} frames had an iframe`,
 );
 record(
-  "the embed mounts only after the back lands",
-  afterLanding.some((f) => f.iframes === 1),
-  `${afterLanding.filter((f) => f.iframes === 1).length}/${afterLanding.length} frames`,
+  "the embed mounts when the frame opens",
+  afterOpen.some((f) => f.iframes === 1),
+  `${afterOpen.filter((f) => f.iframes === 1).length}/${afterOpen.length} frames`,
+);
+// 0079/0080: the expansion starts while the card is still turning, and the whole open is one move.
+const overlap = openSamples.find(
+  (f) =>
+    (f.state === "flipped" || f.state === "faded") &&
+    f.deg !== null &&
+    Math.abs(f.deg) > 5 &&
+    Math.abs(f.deg) < 175 &&
+    f.expW !== null &&
+    f.expW > f.cardW + 20,
+);
+record(
+  "the expansion starts while the card turns",
+  Boolean(overlap),
+  overlap
+    ? `deg ${overlap.deg}, expander ${overlap.expW}px vs card ${overlap.cardW}px at ${overlap.t}ms`
+    : "no frame showed both moving",
+);
+record(
+  "the whole open is one move under 500ms",
+  openedAt > 0 && openedAt <= 500,
+  `${openedAt}ms`,
 );
 const deltas = moving
   .map((f) => f.dt)
@@ -136,8 +162,8 @@ const p95 = deltas[Math.min(deltas.length - 1, Math.floor(deltas.length * 0.95))
 record("the back moves at 60fps (p95 <= 34ms)", p95 <= 34, `p95 ${p95}ms over ${deltas.length} frames`);
 const firstExternal = external[0]?.at ?? null;
 record(
-  "the embed is requested only after the back lands",
-  firstExternal !== null && firstExternal - activatedAt >= 1000,
+  "the embed is requested only once the frame opens",
+  firstExternal !== null && firstExternal - activatedAt >= 250,
   firstExternal === null ? "no request" : `${firstExternal - activatedAt}ms after activation`,
 );
 record("the frame replaces the card", (await page.locator("#tarot-card").count()) === 0);

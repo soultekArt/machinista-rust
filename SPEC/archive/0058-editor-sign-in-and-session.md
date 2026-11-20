@@ -1,6 +1,6 @@
 # 0058 - Editor sign-in, session and sign-out
 
-Status: review
+Status: done
 Phase: implement
 Blocked by: 0057
 Blocks: 0060

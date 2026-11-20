@@ -46,11 +46,16 @@ impl CardState {
             || (matches!(self, CardState::Faded) && matches!(direction, Direction::Close))
     }
 
-    /// The frame is mounted in `open`, and through the close's `faded` step so the back can
-    /// collapse out of it (0053).
+    /// The frame is mounted from the first turn of an opening, so the expansion can run under the
+    /// card (0079), and through the close's `faded` step so the back can collapse out of it (0053).
     pub const fn frame_mounted(self, direction: Direction) -> bool {
-        matches!(self, CardState::Open)
-            || (matches!(self, CardState::Faded) && matches!(direction, Direction::Close))
+        match direction {
+            Direction::Open => matches!(
+                self,
+                CardState::Flipped | CardState::Faded | CardState::Open
+            ),
+            Direction::Close => matches!(self, CardState::Faded),
+        }
     }
 
     /// The embed exists only in `open`, so nothing third-party loads before the click and playback
@@ -60,22 +65,23 @@ impl CardState {
     }
 }
 
-/// Opening: flip, fade to black, then expand into the frame. Each delay is milliseconds after the
-/// previous step; together 750ms, as in the prototype's script.
+/// Opening: one overlapping move (0079/0080). The turn starts at 0, the front fades at 150ms and the
+/// frame opens at 330ms, when the expansion (started at 40ms, 280ms long) has landed. Each delay is
+/// milliseconds after the previous step; the prototype's script carries the same numbers.
 pub const OPEN_SEQUENCE: [(u32, CardState); 3] = [
     (0, CardState::Flipped),
-    (500, CardState::Faded),
-    (250, CardState::Open),
+    (150, CardState::Faded),
+    (180, CardState::Open),
 ];
 
 /// Closing: the frame's content goes, the back collapses into the card, and the card appears face
 /// up in one step. No `flipped` stop and no turn back (0053); focus returns to the card.
 pub const CLOSE_SEQUENCE: [(u32, CardState); 2] = [(0, CardState::Faded), (200, CardState::Rest)];
 
-/// The back's expansion (0049). The frame's content fades in when it lands, and the embed is
-/// created then — never inside the motion (0054). Only the browser has a timer to wait with.
+/// The back's expansion (0049) starts 40ms in and lasts 280ms, so it has landed by the open state
+/// (330ms, 0079). The embed is created at `open` — never inside the motion (0054).
 #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
-pub const EXPAND_MS: u32 = 400;
+pub const EXPAND_MS: u32 = 0;
 
 /// Move focus to an element by id, once it is in the document.
 #[cfg(target_arch = "wasm32")]
@@ -197,6 +203,12 @@ pub fn Home() -> Element {
                     gloo_timers::future::TimeoutFuture::new(EXPAND_MS).await;
                     if *generation.peek() == mine && *state.peek() == CardState::Open {
                         video_ready.set(true);
+                        // The embed is a document of its own and takes focus when it loads; the
+                        // dialog's control is focused again once it is in place (0080).
+                        gloo_timers::future::TimeoutFuture::new(150).await;
+                        if *generation.peek() == mine && *state.peek() == CardState::Open {
+                            focus_on.set(Some("card-video-close"));
+                        }
                     }
                 });
             }
@@ -254,7 +266,7 @@ pub fn Home() -> Element {
                             class: "card-glow pointer-events-none absolute -inset-3 rounded-xl bg-brut-gold-light blur-2xl",
                             "aria-hidden": "true",
                         }
-                        span { class: "card-inner relative block h-full w-full rounded-lg border-2 border-brut-gold bg-brut-canvas motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-out",
+                        span { class: "card-inner relative block h-full w-full rounded-lg border-2 border-brut-gold bg-brut-canvas motion-safe:transition-transform motion-safe:duration-[300ms] motion-safe:ease-out",
                             img {
                                 src: content.image("card.image"),
                                 alt: content.text("card.alt"),
@@ -289,6 +301,9 @@ pub fn CardVideo(show_video: bool, onclose: EventHandler<MouseEvent>) -> Element
     let content = try_consume_context::<Signal<shared::content::Content>>()
         .map(|signal| signal())
         .unwrap_or_default();
+    // 0080: the embed's document takes focus for itself when it loads. The first time it does, the
+    // dialog's control takes it back (once, so a reviewer can still Tab into the player).
+    let mut returned = use_signal(|| false);
     rsx! {
         div {
             id: "card-video",
@@ -296,7 +311,7 @@ pub fn CardVideo(show_video: bool, onclose: EventHandler<MouseEvent>) -> Element
             role: "dialog",
             "aria-modal": "true",
             "aria-label": "Video",
-            class: "relative z-40 -mx-4 w-[calc(100%+2rem)] shrink-0 flex-col rounded-xl p-[6px]",
+            class: "absolute left-1/2 top-1/2 w-[calc(100%+2rem)] -translate-x-1/2 -translate-y-1/2 flex-col rounded-xl p-[6px]",
             div { class: "relative z-30 flex flex-col",
                 div { class: "flex min-h-[41px] items-center justify-end gap-4 border-b border-brut-border px-4 py-2",
                     button {
@@ -315,6 +330,13 @@ pub fn CardVideo(show_video: bool, onclose: EventHandler<MouseEvent>) -> Element
                             class: "h-full w-full",
                             allow: "autoplay; encrypted-media; picture-in-picture",
                             allowfullscreen: true,
+                            onload: move |_| focus("card-video-close"),
+                            onfocus: move |_| {
+                                if !returned() {
+                                    returned.set(true);
+                                    focus("card-video-close");
+                                }
+                            },
                         }
                     }
                 }
@@ -356,7 +378,7 @@ mod tests {
             OPEN_SEQUENCE.map(|(_, state)| state),
             [CardState::Flipped, CardState::Faded, CardState::Open]
         );
-        assert_eq!(OPEN_SEQUENCE.map(|(delay, _)| delay), [0, 500, 250]);
+        assert_eq!(OPEN_SEQUENCE.map(|(delay, _)| delay), [0, 150, 180]);
         assert_eq!(
             CLOSE_SEQUENCE.map(|(_, state)| state),
             [CardState::Faded, CardState::Rest]
@@ -364,15 +386,17 @@ mod tests {
         assert_eq!(CLOSE_SEQUENCE.map(|(delay, _)| delay), [0, 200]);
     }
 
-    /// 0053: the frame stays mounted while the back collapses (the close's `faded` step) and the
-    /// card is hidden there; the iframe is gone at that point, so playback stops.
+    /// 0053/0079: the frame stays mounted while the back collapses (the close's `faded` step) and
+    /// the card is hidden there; the iframe is gone at that point, so playback stops. Opening
+    /// mounts it from the first turn so the expansion can run under the card.
     #[test]
     fn the_closing_faded_step_holds_the_frame_and_hides_the_card() {
         assert!(CardState::Faded.card_hidden(Direction::Close));
         assert!(CardState::Faded.frame_mounted(Direction::Close));
         assert!(!CardState::Faded.video_mounted());
         assert!(!CardState::Faded.card_hidden(Direction::Open));
-        assert!(!CardState::Faded.frame_mounted(Direction::Open));
+        assert!(CardState::Faded.frame_mounted(Direction::Open));
+        assert!(CardState::Flipped.frame_mounted(Direction::Open));
         for state in [CardState::Rest, CardState::Flipped] {
             assert!(!state.card_hidden(Direction::Open), "{state:?}");
             assert!(!state.card_hidden(Direction::Close), "{state:?}");
@@ -381,6 +405,31 @@ mod tests {
         assert!(CardState::Open.card_hidden(Direction::Open));
         assert!(CardState::Open.frame_mounted(Direction::Open));
         assert!(CardState::Open.video_mounted());
+    }
+
+    /// 0079/0080: the turn and the expansion overlap. The app's steps, the stylesheet's animation
+    /// and the prototype's script are one timeline, so a drift in any of them fails here.
+    #[test]
+    fn the_open_sequence_overlaps_the_turn_and_the_expansion() {
+        let total: u32 = OPEN_SEQUENCE.iter().map(|(delay, _)| delay).sum();
+        assert_eq!(total, 330, "open at 330ms");
+        assert_eq!(EXPAND_MS, 0, "the expansion has landed when open starts");
+
+        let css = include_str!("../../tailwind.css");
+        assert!(
+            css.contains("card-back-expand 280ms 40ms ease-out both"),
+            "{css}"
+        );
+        assert!(css.contains("card-content-in 120ms ease-out both"), "{css}");
+        assert!(40 + 280 <= total, "the expansion lands by the open state");
+
+        let prototype = include_str!("../../../../SPEC/html/index.html");
+        assert!(prototype.contains("}, 150);"), "fade step: {prototype}");
+        assert!(prototype.contains("}, 330);"), "open step: {prototype}");
+        assert!(
+            prototype.contains("motion-safe:duration-[300ms]"),
+            "the turn is 300ms: {prototype}"
+        );
     }
 
     #[test]
@@ -489,7 +538,7 @@ mod tests {
         assert!(html.contains("min-h-[41px]"), "{html}");
         assert!(
             html.contains(
-                "relative z-40 -mx-4 w-[calc(100%+2rem)] shrink-0 flex-col rounded-xl p-[6px]"
+                "absolute left-1/2 top-1/2 w-[calc(100%+2rem)] -translate-x-1/2 -translate-y-1/2 flex-col rounded-xl p-[6px]"
             ),
             "{html}"
         );
@@ -547,16 +596,12 @@ mod tests {
         assert!(html.contains(r#"data-proto="home.card""#), "{html}");
     }
 
-    /// 0054: the embed mounts when the back has landed. The app's timer and the stylesheet's
-    /// content-fade delay are one number, so neither can drift silently.
+    /// 0054/0079: the embed is created at the open state, when the expansion has landed; the
+    /// stylesheet's content fade is short and has no delay, so the content is visible then.
     #[test]
-    fn the_embed_mounts_when_the_frames_content_fades_in() {
+    fn the_embed_is_created_when_the_expansion_has_landed() {
+        assert_eq!(EXPAND_MS, 0);
         let css = include_str!("../../tailwind.css");
-        assert!(
-            css.contains(&format!(
-                "card-content-in 180ms {EXPAND_MS:?}ms ease-out both"
-            )),
-            "{css}"
-        );
+        assert!(css.contains("card-content-in 120ms ease-out both"), "{css}");
     }
 }

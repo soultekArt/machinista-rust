@@ -114,6 +114,40 @@
   const isOpen = (el) => !el.hidden;
   const button = (action) => bar.querySelector(`[data-preview-action="${action}"]`);
 
+  // 0078: a prototype declares its states on its body (`data-preview-states`, a JSON list of
+  // {key, label}). While the prototype display is active the bar shows one chip per state and sends
+  // the chosen key into the frame; the prototype answers with the state it now shows. A prototype
+  // that declares none shows no chips, and the bar keeps its height either way.
+  const statesBar = document.getElementById("preview-states");
+  function buildStates() {
+    if (!statesBar) return;
+    statesBar.textContent = "";
+    const showing = frame.dataset.display === "prototype";
+    let states = [];
+    if (showing) {
+      try {
+        states = JSON.parse(frame.contentDocument?.body?.dataset.previewStates ?? "[]");
+      } catch {
+        states = [];
+      }
+    }
+    for (const state of Array.isArray(states) ? states : []) {
+      if (!state || typeof state.key !== "string") continue;
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.dataset.stateKey = state.key;
+      chip.textContent = String(state.label ?? state.key);
+      chip.setAttribute("aria-pressed", "false");
+      statesBar.append(chip);
+    }
+    statesBar.hidden = !showing || statesBar.children.length === 0;
+  }
+  statesBar?.addEventListener("click", (event) => {
+    const key = event.target?.dataset?.stateKey;
+    if (!key) return;
+    frame.contentWindow?.postMessage({ type: "preview-state", key }, location.origin);
+  });
+
   // Prototype is a toggle; the wrapper never moves, only the frame's src does.
   function showPrototype(show) {
     const toggle = button("prototype");
@@ -125,6 +159,7 @@
       ? `/__preview/prototype/${view}?path=${encodeURIComponent(pagePath)}`
       : appSrc;
     resetPicked();
+    buildStates();
   }
 
   // Screen presets size the frame only (the CSS lives in the shell stylesheet). They live in the
@@ -143,8 +178,12 @@
     frame.contentWindow?.postMessage({ type: "preview-pick-mode", on: !panel.hidden }, location.origin);
   }
 
-  // Every frame navigation loads a fresh document, so the mode is re-sent after each one.
-  frame.addEventListener("load", tellFramePicking);
+  // Every frame navigation loads a fresh document, so the mode and the states are re-sent after
+  // each one.
+  frame.addEventListener("load", () => {
+    tellFramePicking();
+    buildStates();
+  });
 
   // Inspect is a region: opening it narrows the frame rather than covering it.
   function setInspect(open) {
@@ -179,6 +218,13 @@
     // The prototype document reports the page it was opened for while it is showing.
     if (event.data.type === "preview-frame" && typeof event.data.path === "string") {
       if (frame.dataset.display === "prototype") pagePath = event.data.path;
+      return;
+    }
+    // 0078: the prototype reports which of its states it now shows; the matching chip is pressed.
+    if (event.data.type === "preview-state-active") {
+      for (const chip of statesBar?.querySelectorAll("[data-state-key]") ?? []) {
+        chip.setAttribute("aria-pressed", String(chip.dataset.stateKey === event.data.key));
+      }
       return;
     }
     if (event.data.type !== "preview-pick") return;

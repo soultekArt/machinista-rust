@@ -106,6 +106,15 @@ pub fn Shell() -> Element {
         style { dangerous_inner_html: SHELL_CSS }
         div { id: "preview-bar",
             span { "Preview mode" }
+            // 0078: the prototype's own states, built from what the loaded prototype declares. The
+            // bar keeps its height: the list scrolls sideways, it never wraps.
+            div {
+                id: "preview-states",
+                class: "states",
+                role: "group",
+                "aria-label": "Prototype state",
+                hidden: true
+            }
             div { class: "actions",
                 if prototype {
                     button {

@@ -13,3 +13,4 @@ choice the project will live with, and `CONTEXT.md` keeps the running vocabulary
 | 0005 | One agent-neutral skill folder, `.agents/skills` |
 | 0006 | Editable content is key/value in PocketBase with a typed Rust registry |
 | 0007 | `/manage` authenticates a dedicated editor account, server-side |
+| 0008 | First-run setup claims the empty `editors` collection |

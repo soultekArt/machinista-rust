@@ -29,12 +29,14 @@ supplies the accent colours and the composition.
 | Border | `#2A2A2A` | `brut-border` | rules and dividers |
 | Text | `#F5F5F5` | `brut-text` | body copy and headings |
 | Text muted | `#9CA3AF` | `brut-muted` | metadata, captions, footer |
-| Accent (tan) | `#CB997E` | `brut-primary` | card frame, hover, focus ring, links |
-| Accent (deep red) | `#780000` | `brut-danger` | rare emphasis: the card's roman numeral plate, form errors |
+| Accent (tan) | `#DD614C` | `brut-primary` | card frame, hover, focus ring, links |
+| Accent (deep red) | `#DC2626` | `brut-danger` | rare emphasis: form errors, the dirty Save state |
 | Success | `#16A34A` | `brut-success` | subscribe success |
 
 Rules: the page is black at rest; the sepia artwork is the only large colour. Tan is an interaction
-signal and the card's frame; deep red appears at most once per screen. No off-palette colours.
+signal and the card's frame; deep red appears at most once per screen. No off-palette colours. The
+table matches `crates/web/tailwind.css` (the tan and the red were retuned during the Soultek run;
+0088 records the corrected values).
 
 ### Typography
 
@@ -101,12 +103,23 @@ Keep this table up to date; it is how an Inspect comment finds the code.
 | `subscribe-error` | `footer.subscribe-error` | `crates/web/src/subscribe.rs` |
 | `subscribe-unavailable` | `footer.subscribe-unavailable` | `crates/web/src/subscribe.rs` |
 | `manage-page` | `manage.page` | `crates/web/src/pages/manage.rs` |
-| `manage-title` | (inside `manage.page`) | `crates/web/src/pages/manage.rs` |
-| `manage-intro` | (inside `manage.page`, editor state only) | `crates/web/src/pages/manage.rs` |
+| `manage-breadcrumb` | (inside `manage.page`, body, editor state only) | `crates/web/src/pages/manage.rs` |
+| `manage-pages` | `manage.pages` | `crates/web/src/pages/manage.rs` |
+| `manage-page-home` | (inside `manage.pages`) | `crates/web/src/pages/manage.rs` |
+| `manage-pages-toggle` | (inside `manage.pages`) | `crates/web/src/pages/manage.rs` |
+| `manage-title` | (inside `manage.page`; the card's heading, or the breadcrumb's page while editing) | `crates/web/src/pages/manage.rs` |
 | `manage-login` | `manage.login` | `crates/web/src/pages/manage.rs` |
 | `manage-email`, `manage-password`, `manage-signin`, `manage-error` | (inside `manage.login`) | `crates/web/src/pages/manage.rs` |
+| `manage-setup` | `manage.setup` | `crates/web/src/pages/manage.rs` |
+| `manage-setup-email`, `manage-setup-password`, `manage-setup-confirm`, `manage-setup-submit`, `manage-setup-error` | (inside `manage.setup`) | `crates/web/src/pages/manage.rs` |
 | `manage-editor` | `manage.editor` | `crates/web/src/pages/manage.rs` |
-| `manage-form`, `manage-save`, `manage-signout`, `manage-status` | (inside `manage.editor`) | `crates/web/src/pages/manage.rs` |
+| `manage-section-hero`, `manage-section-card`, `manage-section-listen`, `manage-section-site` | (inside `manage.editor`) | `crates/web/src/pages/manage.rs` |
+| `manage-actions` | (inside `manage.editor`) | `crates/web/src/pages/manage.rs` |
+| `manage-toast` | (inside `manage.editor`) | `crates/web/src/pages/manage.rs` |
+| `manage-error-line` | (inside `manage.editor`) | `crates/web/src/pages/manage.rs` |
+| `manage-form`, `manage-save` | (inside `manage.editor`) | `crates/web/src/pages/manage.rs` |
+| `manage-status` | (inside `manage.editor`; visually hidden live region) | `crates/web/src/pages/manage.rs` |
+| `manage-signout` | (inside `layout.nav`, editor state only) | `crates/web/src/pages/manage.rs` |
 | `manage-field-hero-title`, `manage-field-card-image`, `manage-field-card-alt`, `manage-field-card-label`, `manage-field-card-video-id`, `manage-field-listen-spotify`, `manage-field-listen-youtube-music`, `manage-field-listen-apple-music`, `manage-field-listen-instagram`, `manage-field-contact-email`, `manage-field-newsletter-body` | (inside `manage.editor`) | `crates/web/src/pages/manage.rs` |
 | `manage-reset-hero-title`, `manage-reset-card-image`, `manage-reset-card-alt`, `manage-reset-card-label`, `manage-reset-card-video-id`, `manage-reset-listen-spotify`, `manage-reset-listen-youtube-music`, `manage-reset-listen-apple-music`, `manage-reset-listen-instagram`, `manage-reset-contact-email`, `manage-reset-newsletter-body` | (inside `manage.editor`) | `crates/web/src/pages/manage.rs` |
 
@@ -128,17 +141,20 @@ Component rules:
   `prefers-reduced-motion` keeps the glow and drops the scale.
 - Activating the card runs one transition in four states (`data-state` on the hero; `data-dir` says
   which way it runs): **rest** -> **flipped** (one Y-axis turn to the black back; the turn is held,
-  never reversed) -> **faded** (the front image is gone, the back stays black) -> **open**. In
-  `open` the card is hidden and `#card-expander` — the black back with its gold border and gradient
-  edge — grows from the card's rectangle to the 16:9 frame (`#card-video`) at the header's content
-  width (the same edges as the wordmark and "Get in touch"), and stays as the frame's field and its
-  one visible edge. The frame draws no border or field of its own; the embed is created when the
-  expansion lands, never inside the motion (ticket 0054).
-- The expansion is one centred width/height animation from the card's box to the frame's box; the
-  frame's content — the 16:9 video and its Close control, no title — fades in above the back,
-  inset 6px (4px gradient + 2px inner border), at final size (never scaled), and stays at opacity 0
-  until the expansion lands. The embed is created at that point. Nothing rotates after the turn.
-- The title never moves during the transition.
+  never reversed) -> **faded** (the front image is gone, the back stays black) -> **open**. The
+  frame (`#card-video`) is an overlay above the card's area but below the card until the card hides,
+  so the turn stays visible while the expansion runs behind it (0079). In `open` the card is hidden
+  and `#card-expander` — the black back with its gold border and gradient edge — has grown from the
+  card's rectangle to the 16:9 frame at the header's content width (the same edges as the wordmark
+  and "Get in touch"), and stays as the frame's field and its one visible edge. The frame draws no
+  border or field of its own; the embed is created when the expansion lands, never inside the
+  motion (ticket 0054).
+- The opening is **one overlapping move of about 330ms** (0079): the turn starts at the click, the
+  expansion starts 40ms into it (280ms) and lands at 320ms, the front fades from 150ms, and at 330ms
+  the card hides and the frame's content — the 16:9 video and its Close control, no title — fades in
+  above the back, inset 6px (4px gradient + 2px inner border), at final size (never scaled). Nothing
+  in the frame is visible or focusable before it lands, and nothing rotates after the expansion
+  starts. The title never moves during the transition.
 - Closing (the Close control or Escape) walks back without a flip: the frame's content disappears,
   the back collapses into the card's rectangle (200ms) and the card appears face up in one step;
   there is no `flipped` stop and no turn back. The video unmounts (playback stops), and focus
@@ -146,8 +162,8 @@ Component rules:
 - `prefers-reduced-motion`: the states are reached instantly, with no 3D turn and no expansion; the
   back is already at the frame's box and the content is visible at once.
 - Listening links are a labelled list (`Spotify`, `YouTube Music`, `Apple Music`, `Instagram`), each
-  an external link with `rel="noreferrer"`, stacked directly under the "Listen" heading and
-  left-aligned with it. Each item stacks its brand mark above its label, and the mark renders white
+  an external link with `rel="noreferrer"`, centred under a centred "Listen" heading and sitting
+  tight under the card's screen (0086). Each item stacks its brand mark above its label, and the mark renders white
   on the black canvas (`brightness-0 invert` over the source PNG) — one asset per brand, no
   recolouring of the files.
 - The subscribe section keeps the template's three states and ids; it is the one backend affordance
@@ -155,11 +171,47 @@ Component rules:
   `#subscribe-states-heading`, carrying the state ids but no `data-proto`, so the marker order stays
   identical between app and prototype.
 - `/manage` is a working surface in the same system (black canvas, gold rules, mono labels): one
-  view, two states. Logged out it shows only the email + password form (`#manage-login`); logged in
-  it shows the Home content form (`#manage-editor`) with a reset per field and Sign out. The public
-  page never links to it.
+  view, three states. On a site with no editor yet it shows the setup card (`#manage-setup`, ADR
+  0008); logged out it shows only the email + password form (`#manage-login`); logged in it shows
+  the Home content groups (`#manage-editor`) with a reset per field and Sign out. Both the setup and
+  login cards are only themselves: no subtitle, no intro. The public page never links to it.
+- Both cards reserve their error line in a fixed-height slot (min-height sized to the copy at the
+  narrowest screen), so a failed sign-in or setup never resizes the card or moves the submit; the
+  paragraph itself stays `hidden` until its error state. The message is plain text, not a box: a
+  mono `Error` label in tan leads the sentence (0074).
+- Signed in, the page is a small CMS. A **breadcrumb** in the body, directly below the header
+  (`#manage-breadcrumb`, the page being edited as its one `h1`; the trail grows with sub-pages only),
+  is not header content. Beside the content sits a **slim page rail**
+  (`#manage-pages`, `manage.pages`, the registered pages as rows with `aria-current="page"`),
+  a 112px column at ≥768 (half of the earlier 224px, ticket 0093) and a row above the content below
+  it; its `#manage-pages-toggle`
+  (`aria-expanded`, `aria-controls`) folds it to a strip (desktop) or to its header row (phones),
+  and the rail expands to a page's sub-pages when it has any. The fields sit in the registry's four
+  groups (Hero, Tarot card, Listening, Contact and newsletter) as **collapsible** sections
+  (`#manage-section-*`, native disclosure, the first open), each labelled by its mono name only.
+  The content column starts on the rail's line, so each section's top rule runs the full column width
+  and meets the vertical rule on both sides — the left at the rail's line, the right at the content's
+  right rule (0091, 0095) — while the content inside a group and the closing panel keep one spacing
+  step from each rule (0093); the editor is a closed panel: both vertical rules run down to the
+  footer's top line (the editor state sheds its bottom padding) (0091).
+  One closing panel (`#manage-actions`) sits in flow below the form (not fixed: a sticky bar
+  covered keyboard-focused fields, checker `focus-hidden`). The panel is only the Save button
+  (`#manage-save`), whose `data-state` carries the state on the tokens: `clean` grey with the canvas
+  surface, `dirty` `brut-danger` with white text, `saved` `brut-success` with canvas text, easing back
+  to `clean` after ~800ms (0088). No sentence sits beside it. A successful save is confirmed by the
+  button alone — no toast (0093) — while reset and upload, which have no other confirmation, show
+  theirs in the toast (`#manage-toast`) at the top of the editor on `brut-success`; a failure is
+  `brut-danger` there. `#manage-status` stays as a visually hidden `role="status"` region for screen
+  readers. A failed save shows the reason in `#manage-error-line` in the panel as `brut-danger` text
+  with no box and no padding (and no space at all when there is no error); the text fades out on the
+  button's own ~800ms clock while the button stays `dirty` (0093). A
+  signed-in editor also replaces the header's "Get in touch" link with the Sign out action
+  (`#manage-signout`); the cards keep the public link. `/manage` uses no display type: its headings
+  are the body and mono faces (0076, 0082).
 - Content fields (`ADR 0006`) render the typed registry in `shared`: text, multiline, url, email and
   image, each with its static fallback. A saved value replaces the fallback; reset removes it. The
+  registry also carries each field's prototype id suffix and whether it spans both columns, so the
+  port's ids and widths are the prototype's rather than guessed from the kind (0094). The
   page's ids and `data-proto` markers stay the same whichever value renders.
 
 ## 4. Prototype rules
@@ -183,7 +235,8 @@ Component rules:
 - The modal moves focus into itself, returns focus to the card on close, and has the accessible
   name "Video" (it carries no visible title, ticket 0051).
 - Contrast: `#F5F5F5` on `#0A0A0A` passes AA; tan `#CB997E` on black passes for text and borders;
-  deep red is used as a fill under light text only.
+  deep red is a fill under light text, except the editor's error line, which uses it as text on the
+  panel at 4.3:1 (recorded in section 8).
 - Mobile first: verify at 375, 768 and 1280. The title wraps rather than shrinks; the card keeps its
   ratio and never causes horizontal scroll.
 
@@ -230,12 +283,16 @@ met, each for a reason recorded here rather than silently.
 | `no-visual` | The hero is type plus the card on black by design; enlarging the artwork to satisfy a 25% area threshold would break "title and card match the viewport". |
 | `off-grid`, `empty-area`, `tap-size` (residual) | Minor rhythm in the footer form and the small print. `tap-size` was fixed for nav and listen links; the consent checkbox keeps its 16px box with a 44px label row. |
 | `flush` (WARN) | The card ends 30px above the footer rule: the hero is exactly one screen tall and the footer band starts at the fold, which is the design. |
+| `flush` (FAIL) on `/manage` at 375 | The editor state sheds the page's bottom padding so the rail and the content reach the footer's rule at ≥768 (0091); on a phone the rail is a row, the closing panel is the last row, and the footer rule follows it directly — the developer's 0091 review asked for no bottom gap at 375. |
 | `placeholder` | The subscribe section shows its three result states as sample data (`name@example.com`); no address or number is published. The copy is illustrative until the content run. |
-| `text-contrast` | The error line uses `brut-danger` `#dc2626` on the canvas (4.1:1). The palette's deep red `#780000` is a fill, not text; the token and its text use are settled with the footer/content run, not silently here. |
-| `container-edges`, `hero-screen`, `one-heading`, `one-section`, `section-height`, `text-only`, `copy-headline` on `/manage` | `/manage` is an admin form, not a marketing page: a short intro (the `Manage` h1), one form and a thin copyright footer. It has no hero, picture, moment or several screens; its inner content shares the header's edges, and "Manage" is the page's name, not a claim. |
-| `empty-area` (FAIL/WARN) on `/manage` | The logged-out page is only the centred sign-in card; the air around it is the design (comment `78ppt30mttrsj7y`), not a missing section. |
-| `forms` on `/manage` | The prototype's forms are static by contract: the login form names the real route, but the prototype prevents the submit so a reviewer cannot leave the page; the app posts to `/manage/sign-in`. |
-| `form-fields` (WARN) on `/manage` | The login identifier is an email address but the field is the account name, so it carries `autocomplete="username"` (the password-manager pair) rather than `email`. |
+| `text-contrast` | The editor's error line is `brut-danger` `#dc2626` text on the panel's `brut-surface` (4.3:1), just under AA for small text. It is the palette's only red token and the review asked for red text there (0093); the deep red `#780000` stays a fill. |
+| `container-edges`, `hero-screen`, `one-heading`, `one-section`, `section-height`, `text-only`, `copy-headline`, `no-visual`, `fold-action` on `/manage` | `/manage` is an admin form, not a marketing page: one centred state card (setup, sign-in or the editor form), one page `h1` and a thin copyright footer. It has no hero, picture, moment or several screens; its inner content shares the header's edges, and the headings name the state, not a claim. Save closes the long form instead of sitting in the first screen: a sticky duplicate was tried and rejected because it covered keyboard-focused fields (`focus-hidden`). |
+| `row-lines`, `container-edges` on the editor form | The signed-in view is deliberately two columns: a Pages rail on the content edge and the form starting at the rail's right rule. A row's first item therefore starts at the form column, not the page margin; that split is the CMS layout. |
+| `action-repeat` on `/manage` | Each field carries its own Reset; the editor's model is one value, one reset, so the action repeats down the form by design. |
+| `body-size`, `hole`, `stranded-action`, `fold-cut`, `copy-headings`, `off-grid` (WARN) on the editor | The hints and labels are metadata at 14px. The rail is short with one page, so the space beside the long form is the rail's column (it grows with pages). Save's own closing panel reads as stranded because it is the form's only action. The page scrolls, so a hint can sit under a 1024 fold. "Listening" is the site's section noun (the footer's `Listen`). The URL inputs' 2px offset is their border against the label's text edge. |
+| `empty-area` (FAIL/WARN) on `/manage` | The logged-out and first-run pages are only the centred sign-in or setup card; the air around it is the design (comment `78ppt30mttrsj7y`), not a missing section. |
+| `forms` on `/manage` | The prototype's forms are static by contract: the login, setup, sign-out and content forms name the real routes, but the prototype prevents the submit so a reviewer cannot leave the page; the app posts to the same routes. |
+| `form-fields` (WARN) on `/manage` | The login identifier is an email address but the field is the account name, so it carries `autocomplete="username"` (the password-manager pair) rather than `email`. The editor's fields are page copy, not identity or contact fields: an `autocomplete` there would offer the editor's own name or address as the page's content, so they carry none. The forms are server-rendered: a success is a redirect or reload and a failure re-renders the `role="alert"` line under the fields, so there is no separate `role="status"` line to announce (the content form's own `#manage-status` is a live line). |
 | `tap-size` (WARN) on `/manage` | The four prototype-only state buttons are a review aid, not app UI; every app control is 44px. |
 
 Everything else the checker reports as PASS stays required: focus rings, alt text, one `h1`,

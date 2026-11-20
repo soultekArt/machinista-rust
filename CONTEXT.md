@@ -53,6 +53,21 @@ See `SPEC/DESIGN.md` for design rules and `SPEC/WORKFLOW.md` for the enforceable
 
 ## Changelog
 
+- **2026-11-20** - Content editing shipped (plan 0055, tickets 0056-0095, 40 tickets in 19 review
+  rounds): the `editors` auth collection and the `page_content` key/value store behind the typed
+  registry in `crates/shared`, an editor session in an opaque HttpOnly cookie scoped to `/manage`,
+  and a first-run setup card while `editors` is empty (`SPEC/adr/0008`); a validated content write
+  API with reset and image upload served at `/content/media/<page>/<key>?v=<updated>`; the home page
+  reading content during SSR via `content_blocking` and hydrating from the embedded `#content-data`
+  JSON (30s cache, invalidated on write) with every static fallback intact, so no rows and a
+  PocketBase outage both render the old page; `/manage` as a CMS-style editor - body breadcrumb,
+  collapsible 112px page rail, four collapsible registry groups and a closing save panel whose
+  button carries clean/dirty/saved with a red fading error line and no status sentence or save
+  toast; Inspect editing in the preview build; and the review shell work that came with it
+  (prototype state chips in the yellow bar, section-header picking, the crosshair following Inspect,
+  form controls usable while picking). Gate green after a stack rebuild (fmt, clippy `-D warnings`,
+  both test sets, `npm run lint`, `npm run check` 12/12 + 34/34, `npm run content-editing` 23/23);
+  the `r002` comments were validated and retired and `REVIEW_RUNS` gains `r003`.
 - **2026-11-16** - Soultek home page shipped (plan 0030, tickets 0031-0054): one screen with the
   `ImMoRtAL MemORIES` title, the tarot card and the listening/newsletter footer. Prototype rounds
   1-8 settled the card's transition - one flip, the black back expanding into the 16:9 frame with

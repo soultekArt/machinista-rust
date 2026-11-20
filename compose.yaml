@@ -23,7 +23,7 @@ services:
       args:
         PREVIEW: "false"
     ports:
-      - "3000:3000"
+      - "${PROD_PORT:-3000}:3000"
     volumes:
       # Same assets as the prototype: one copy, served by prod and preview alike.
       - ./SPEC/assets:/app/SPEC/assets:ro
@@ -35,10 +35,9 @@ services:
       - pocketbase
 
   # Review image: prototype viewer + inspect sidebar, comments in PocketBase.
-  # `podman-compose up app-preview` (profile) instead of the prod service.
+  # Start it with `podman-compose --profile preview up -d`; a bare `up` starts PocketBase only.
   app-preview:
-    # The default profile: `podman-compose up -d` starts PocketBase + the review instance.
-    profiles: ["preview", "default"]
+    profiles: ["preview"]
     build:
       context: .
       dockerfile: Containerfile

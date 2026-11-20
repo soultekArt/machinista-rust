@@ -1,6 +1,6 @@
 # 0065 - /manage renders one header and no public footer
 
-Status: review
+Status: done
 Phase: implement
 Blocked by: 0064
 Blocks: none

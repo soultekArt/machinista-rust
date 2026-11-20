@@ -1,6 +1,6 @@
 # 0066 - Inspect content panel: readable, uncramped
 
-Status: review
+Status: done
 Phase: implement
 Blocked by: none
 Blocks: none

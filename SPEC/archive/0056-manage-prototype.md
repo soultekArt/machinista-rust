@@ -1,6 +1,6 @@
 # 0056 - /manage prototype: login and editor states
 
-Status: review
+Status: done
 Phase: prototype
 Blocked by: none
 Blocks: 0060

@@ -11,8 +11,26 @@
       document.documentElement.dataset.previewPick = picking ? 'on' : '';
     }
   });
+  // 0081: a click on a control is the visitor using the page, not a pick. Links, buttons and form
+  // fields (and their labels/summaries) reach the page untouched while Inspect is open; any other
+  // element still picks. The exception is a component that is itself a control (the tarot card is
+  // a button with `data-proto`): that one is picked, or its content could never be edited.
+  const CONTROL =
+    'a, button, input, select, textarea, label, summary, [contenteditable="true"], [contenteditable=""], [role="button"], [role="link"], [role="tab"], [role="checkbox"], [role="switch"], [role="combobox"], [role="menuitem"]';
+  // 0085: a section's disclosure header (`summary`) is a control, but picking it should select the
+  // section it opens — that is how a reviewer comments on a group — so it is not a plain control.
+  const isDisclosure = (element) =>
+    element.tagName === 'SUMMARY' && element.closest('[id], [data-proto]') !== null;
+  const isPlainControl = (event) => {
+    if (!(event.target instanceof Element)) return false;
+    const control = event.target.closest(CONTROL);
+    const component = event.target.closest('[data-proto]');
+    if (control && isDisclosure(control)) return false;
+    return control !== null && control !== component;
+  };
   document.addEventListener('click', (event) => {
     if (!picking) return;
+    if (isPlainControl(event)) return;
     const el = event.target.closest('[id], [data-proto]');
     if (!el) return;
     event.preventDefault();
@@ -27,8 +45,21 @@
 (() => {
   if (globalThis.__previewPairPicker) return;
   globalThis.__previewPairPicker = true;
+  // 0081: the same rule as the picker above — controls reach the page, they are not picks.
+  const controlSelector =
+    'a, button, input, select, textarea, label, summary, [contenteditable="true"], [contenteditable=""], [role="button"], [role="link"], [role="tab"], [role="checkbox"], [role="switch"], [role="combobox"], [role="menuitem"]';
   document.addEventListener('click', (event) => {
     if (document.documentElement.dataset.previewPick !== 'on') return;
+    if (event.target instanceof Element) {
+      const control = event.target.closest(controlSelector);
+      const component = event.target.closest('[data-proto]');
+      // 0085: a disclosure header picks the section it belongs to; the picker above already sent
+      // its precise id, and the section has no `data-proto` to pair, so nothing is posted here.
+      const disclosure =
+        control && control.tagName === 'SUMMARY' && control.closest('[id], [data-proto]') !== null;
+      if (disclosure) return;
+      if (control && control !== component) return;
+    }
     const hit = event.target.closest('[data-proto]');
     if (!hit) return;
     const twins = [...document.querySelectorAll('[data-proto]')].filter(

@@ -6,12 +6,51 @@ use crate::subscribe::SubscribeForm;
 pub const HEADER_LINK: &str = "inline-flex min-h-11 items-center font-mono text-xs uppercase tracking-widest text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150";
 pub const FOOTER_LINK: &str = "group inline-flex min-h-11 flex-col items-center gap-1 text-brut-text hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150";
 
-/// Mirrors the prototype's `#app-header`: the supplied wordmark, and one way to reach the artist.
+/// On the client a route change renders the page after the layout, so the page publishes whether
+/// the editor is signed in and the header follows; a direct load reads the page's embedded view
+/// before hydration, and the server decides from the request's session.
+#[cfg(target_arch = "wasm32")]
+static MANAGE_EDITOR: GlobalSignal<Option<bool>> = Signal::global(|| None);
+
+/// 0077: `/manage` publishes its state so the header can show the sign-out once the page is there.
+#[cfg(target_arch = "wasm32")]
+pub(crate) fn publish_manage_editor(signed_in: bool) {
+    MANAGE_EDITOR.with_mut(|value| *value = Some(signed_in));
+}
+
+#[cfg(feature = "server")]
+fn manage_signed_in() -> bool {
+    if let Some(ctx) = dioxus::fullstack::FullstackContext::current() {
+        return crate::manage::session::session(&ctx.parts_mut().headers).is_some();
+    }
+    false
+}
+
+#[cfg(target_arch = "wasm32")]
+fn manage_signed_in() -> bool {
+    let embedded = web_sys::window()
+        .and_then(|window| window.document())
+        .and_then(|document| document.get_element_by_id("manage-view-data"))
+        .and_then(|element| element.text_content());
+    if let Some(text) = embedded {
+        return text.contains(r#""state":"editor""#);
+    }
+    MANAGE_EDITOR() == Some(true)
+}
+
+#[cfg(not(any(feature = "server", target_arch = "wasm32")))]
+fn manage_signed_in() -> bool {
+    false
+}
+
+/// Mirrors the prototype's `#app-header`: the wordmark, and either the public way to reach the
+/// artist or, for a signed-in editor on `/manage`, the sign-out (0077/0082).
 #[component]
-pub fn Header() -> Element {
+pub fn Header(manage: bool, signed_in: bool) -> Element {
     let content = try_consume_context::<Signal<shared::content::Content>>()
         .map(|signal| signal())
         .unwrap_or_default();
+    let editor = manage && signed_in;
     rsx! {
         header {
             id: "app-header",
@@ -30,8 +69,19 @@ pub fn Header() -> Element {
                     }
                 }
                 nav { id: "site-nav", "data-proto": "layout.nav", "aria-label": "Main", class: "flex gap-6",
-                    for (label, _) in NAV {
-                        a { href: format!("mailto:{}", content.text("header.contact_email")), class: HEADER_LINK, {label} }
+                    if editor {
+                        form { id: "header-signout", action: "/manage/sign-out", method: "post",
+                            button {
+                                id: "manage-signout",
+                                r#type: "submit",
+                                class: HEADER_LINK,
+                                "Sign out"
+                            }
+                        }
+                    } else {
+                        for (label, _) in NAV {
+                            a { href: format!("mailto:{}", content.text("header.contact_email")), class: HEADER_LINK, {label} }
+                        }
                     }
                 }
             }
@@ -94,9 +144,10 @@ pub fn Shell() -> Element {
 /// listen/newsletter footer on home, the thin copyright one on `/manage`.
 #[component]
 pub fn PageChrome(manage: bool, children: Element) -> Element {
+    let signed_in = manage && manage_signed_in();
     rsx! {
         div { class: "min-h-screen flex flex-col",
-            Header {}
+            Header { manage, signed_in }
             main {
                 id: "main-content",
                 "data-proto": "layout.main",
@@ -126,9 +177,9 @@ pub fn ListenLinks() -> Element {
         .map(|signal| signal())
         .unwrap_or_default();
     rsx! {
-        div { class: "max-w-6xl mx-auto px-4 md:px-8 py-12 flex flex-col gap-4",
+        div { class: "max-w-6xl mx-auto px-4 md:px-8 py-6 flex flex-col items-center gap-3 text-center",
             h2 { id: "listen-heading", class: "font-display text-xl text-brut-text", "Listen" }
-            ul { class: "flex flex-wrap gap-x-8 gap-y-4 list-none p-0 m-0 font-mono text-xs uppercase tracking-widest",
+            ul { class: "flex flex-wrap justify-center gap-x-8 gap-y-4 list-none p-0 m-0 font-mono text-xs uppercase tracking-widest",
                 for (index, (label, _href, icon)) in LISTEN_LINKS.into_iter().enumerate() {
                     li {
                         a {
@@ -206,6 +257,26 @@ pub fn Footer() -> Element {
 mod tests {
     use super::*;
 
+    /// 0077: the header offers Sign out only to a signed-in editor on `/manage`; every other
+    /// visitor gets the public link, and the public pages never carry the editor's control.
+    #[test]
+    fn the_header_offers_sign_out_only_to_a_signed_in_editor() {
+        let editor = dioxus_ssr::render_element(rsx! {
+            Header { manage: true, signed_in: true }
+        });
+        assert!(editor.contains(r#"action="/manage/sign-out""#), "{editor}");
+        assert!(editor.contains(r#"id="manage-signout""#), "{editor}");
+        assert!(!editor.contains("Get in touch"), "{editor}");
+
+        for (manage, signed_in) in [(true, false), (false, false), (false, true)] {
+            let html = dioxus_ssr::render_element(rsx! {
+                Header { manage: manage, signed_in: signed_in }
+            });
+            assert!(html.contains("Get in touch"), "{html}");
+            assert!(!html.contains("manage-signout"), "{html}");
+        }
+    }
+
     /// 0046: each item stacks the brand mark above its label, and the mark is drawn white over the
     /// source PNG rather than recoloured (`brightness-0 invert`), so one asset serves one brand.
     #[test]
@@ -218,7 +289,7 @@ mod tests {
             LISTEN_LINKS.len()
         );
         assert_eq!(
-            html.matches("flex-col items-center").count(),
+            html.matches("flex-col items-center gap-1").count(),
             LISTEN_LINKS.len()
         );
         assert_eq!(
@@ -228,6 +299,20 @@ mod tests {
         // The label is the link's accessible name; the mark is decoration and must not be announced.
         assert_eq!(html.matches(r#"alt="""#).count(), LISTEN_LINKS.len());
         assert!(html.contains("YouTube Music"), "{html}");
+    }
+
+    /// 0086/0087: the listen band sits tight under the card's screen, centred — not a left-aligned
+    /// footer block a screen's padding away.
+    #[test]
+    fn the_listen_band_is_centred_under_the_card() {
+        let html = dioxus_ssr::render_element(rsx! { ListenLinks {} });
+
+        assert!(html.contains(r#"id="listen-heading""#), "{html}");
+        assert!(html.contains("items-center"), "{html}");
+        assert!(html.contains("text-center"), "{html}");
+        assert!(html.contains("justify-center"), "{html}");
+        assert!(html.contains("py-6"), "{html}");
+        assert!(!html.contains("py-12"), "{html}");
     }
 
     /// 0065: `/manage` renders the manage chrome only. The review round 9 defect was two stacked
@@ -264,12 +349,13 @@ mod tests {
         assert!(html.contains(r#"id="subscribe-form""#), "{html}");
     }
 
-    /// 0038/0046: the links start under the heading and share its left edge; no right-aligned row.
+    /// 0038/0046/0086: the links sit under the heading in one centred column block - no
+    /// right-aligned row, no side-by-side arrangement.
     #[test]
     fn the_links_stack_under_the_heading_not_beside_it() {
         let html = dioxus_ssr::render_element(rsx! { ListenLinks {} });
 
-        assert!(html.contains("flex flex-col gap-4"), "{html}");
+        assert!(html.contains("flex flex-col items-center gap-3"), "{html}");
         assert!(!html.contains("justify-between"), "{html}");
         assert!(!html.contains("md:flex-row"), "{html}");
     }

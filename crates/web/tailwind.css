@@ -64,8 +64,8 @@
   }
 }
 
-/* Tickets 0048/0049/0052/0053: one transition for the card, shared by the prototype and the app.
-   The prototype script and the Dioxus signal write the same four values to
+/* Tickets 0048/0049/0052/0053/0079: one transition for the card, shared by the prototype and the
+   app. The prototype script and the Dioxus signal write the same four values to
    `#home-hero[data-state]`; `data-dir` says which way the sequence runs (`open` or `close`).
    Unlayered on purpose: they must beat the utility classes on the same elements. */
 
@@ -74,6 +74,8 @@
    and drops the scale. */
 #tarot-card {
   will-change: transform;
+  /* 0079: above the frame while the expansion runs behind it. */
+  z-index: 20;
 }
 #tarot-card .card-glow {
   opacity: 0;
@@ -110,12 +112,25 @@
 [data-dir="close"][data-state="faded"] #tarot-card {
   display: none;
 }
+/* 0079/0080: the frame is an overlay so it can be present while the card turns. It sits under the
+   card until the card hides, so the turn stays visible while the black back starts growing. */
 #card-video {
   display: none;
+  z-index: 10;
 }
+[data-state="flipped"] #card-video,
+[data-state="faded"] #card-video,
 [data-state="open"] #card-video,
 [data-dir="close"][data-state="faded"] #card-video {
   display: flex;
+}
+[data-state="open"] #card-video {
+  z-index: 40;
+}
+/* Nothing in the frame is seen or hit until the expansion lands (no focus stop mid-move). */
+[data-state="flipped"] #card-video > div:not(#card-expander),
+[data-state="faded"] #card-video > div:not(#card-expander) {
+  visibility: hidden;
 }
 
 /* 0049/0053: the black back expands. It starts as the card's rectangle, grows to the frame's box
@@ -125,11 +140,16 @@
 #card-expander {
   opacity: 1;
 }
+/* 0079: the expansion starts while the card turns (40ms delay, 280ms) and lands at 320ms, when the
+   card hides and the content fades in. One selector covers the three states so the animation runs
+   across them instead of restarting. */
+[data-state="flipped"] #card-expander,
+[data-state="faded"] #card-expander,
 [data-state="open"] #card-expander {
-  animation: card-back-expand 400ms ease-out both;
+  animation: card-back-expand 280ms 40ms ease-out both;
 }
 [data-state="open"] #card-video:has(#card-expander) > div:not(#card-expander) {
-  animation: card-content-in 180ms 400ms ease-out both;
+  animation: card-content-in 120ms ease-out both;
 }
 [data-dir="close"][data-state="faded"] #card-expander {
   animation: card-back-collapse 200ms ease-out both;

@@ -21,25 +21,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="/static/tailwind.css">
 </head>
-<body class="font-sans bg-brut-canvas text-brut-text antialiased flex flex-col min-h-screen">
+<body class="font-sans bg-brut-canvas text-brut-text antialiased flex flex-col min-h-screen"
+      data-preview-states='[{"key":"login","label":"Sign in"},{"key":"login-error","label":"Sign in &middot; error"},{"key":"setup","label":"Setup"},{"key":"setup-error","label":"Setup &middot; error"},{"key":"editor","label":"Editor"},{"key":"editor-saved","label":"Editor &middot; saved"},{"key":"editor-error","label":"Editor &middot; error"}]'>
 
   <a href="#main-content" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:bg-brut-text focus:px-4 focus:py-2 focus:font-mono focus:text-xs focus:uppercase focus:tracking-widest focus:text-brut-canvas">Skip to content</a>
-
-  <!-- Prototype-only: switch between the two states and the saved/error variants. Not part of the
-       app (no id, no data-proto); the app picks the state from the editor session. -->
-  <div class="border-b border-brut-border" role="group" aria-label="Prototype state">
-    <div class="max-w-6xl mx-auto px-4 md:px-8 py-2 flex flex-wrap items-center gap-2 font-mono text-[0.65rem] uppercase tracking-widest text-brut-muted">
-      <span class="mr-2">Prototype only</span>
-      <button type="button" data-manage-preview="login" aria-pressed="true"
-              class="px-2 py-1 hover:text-brut-primary aria-pressed:bg-brut-text aria-pressed:text-brut-canvas">Sign in</button>
-      <button type="button" data-manage-preview="login-error" aria-pressed="false"
-              class="px-2 py-1 hover:text-brut-primary aria-pressed:bg-brut-text aria-pressed:text-brut-canvas">Sign in &middot; error</button>
-      <button type="button" data-manage-preview="editor" aria-pressed="false"
-              class="px-2 py-1 hover:text-brut-primary aria-pressed:bg-brut-text aria-pressed:text-brut-canvas">Editor</button>
-      <button type="button" data-manage-preview="editor-saved" aria-pressed="false"
-              class="px-2 py-1 hover:text-brut-primary aria-pressed:bg-brut-text aria-pressed:text-brut-canvas">Editor &middot; saved</button>
-    </div>
-  </div>
 
   <header id="app-header" data-proto="layout.header" class="border-b border-brut-border">
     <div class="max-w-6xl mx-auto px-4 md:px-8 py-4 flex items-center justify-between gap-6">
@@ -47,25 +32,30 @@
         <img src="/static/soultek/soultek-logo.webp" alt="Soultek" width="256" height="45" class="h-6 md:h-7 w-auto">
       </a>
       <nav id="site-nav" data-proto="layout.nav" aria-label="Main" class="flex gap-6">
-        <a href="mailto:booking@soultek.art" class="inline-flex min-h-11 items-center font-mono text-xs uppercase tracking-widest text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">Get in touch</a>
+        <a id="header-contact" href="mailto:booking@soultek.art" class="inline-flex min-h-11 items-center font-mono text-xs uppercase tracking-widest text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">Get in touch</a>
+        <form id="header-signout" action="/manage/sign-out" method="post" hidden>
+          <button id="manage-signout" type="submit"
+                  class="inline-flex min-h-11 items-center font-mono text-xs uppercase tracking-widest text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">Sign out</button>
+        </form>
       </nav>
     </div>
   </header>
 
   <main id="main-content" data-proto="layout.main" class="flex-1 max-w-6xl w-full mx-auto px-4 md:px-8 flex flex-col">
 
-    <section id="manage-page" data-proto="manage.page" data-state="login" class="w-full flex-1 py-10 md:py-16 flex flex-col gap-10 justify-center">
+    <!-- 0082: the page path lives in the body, just below the header (it is not header content);
+         only the editor state shows it, and it grows with sub-pages. -->
+    <nav id="manage-breadcrumb" aria-label="Breadcrumb" class="w-full py-2" hidden>
+      <ol class="flex flex-wrap items-center gap-2 font-mono text-xs uppercase tracking-widest text-brut-muted">
+        <li><h1 class="text-brut-text" aria-current="page">Home</h1></li>
+      </ol>
+    </nav>
 
-      <header id="manage-intro" class="flex flex-col gap-3" hidden>
-        <p class="font-mono text-xs uppercase tracking-widest text-brut-muted">Soultek &middot; Content</p>
-        <h1 class="font-display text-3xl md:text-4xl leading-tight">Manage</h1>
-        <p class="max-w-xl text-brut-muted">The home page's words, artwork and links. Only the editor account can change them.</p>
-      </header>
+    <section id="manage-page" data-proto="manage.page" data-state="login" class="w-full flex-1 py-10 md:py-16 flex flex-col gap-10 justify-center">
 
       <!-- Logged out: the only thing a visitor to /manage sees. -->
       <div id="manage-login" data-proto="manage.login" class="w-full max-w-md mx-auto border-2 border-brut-border bg-brut-surface p-6 md:p-8">
-        <h1 id="manage-title" class="font-display text-2xl">Sign in</h1>
-        <p class="mt-2 text-sm text-brut-muted">The editor account, not the public site.</p>
+        <h1 id="manage-title" class="text-2xl">Sign in</h1>
         <form action="/manage/sign-in" method="post" class="mt-6 flex flex-col gap-5">
           <div class="flex flex-col gap-2">
             <label for="manage-email" class="font-mono text-xs uppercase tracking-widest text-brut-muted">Email</label>
@@ -77,9 +67,11 @@
             <input id="manage-password" name="password" type="password" required autocomplete="current-password"
                    class="w-full bg-brut-canvas border-2 border-brut-border px-3 py-2 text-base text-brut-text focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">
           </div>
-          <p id="manage-error" role="alert" class="border-2 border-brut-danger px-3 py-2 text-sm text-brut-text" hidden>
-            That email and password do not match.
-          </p>
+          <div class="min-h-[60px] md:min-h-10">
+            <p id="manage-error" role="alert" class="text-sm text-brut-text" hidden>
+              <span class="mr-2 font-mono text-[0.65rem] uppercase tracking-widest text-brut-primary">Error</span>That email and password do not match.
+            </p>
+          </div>
           <button id="manage-signin" type="submit"
                   class="inline-flex min-h-11 items-center justify-center bg-brut-primary text-brut-canvas font-mono text-sm uppercase tracking-widest border-2 border-brut-primary px-6 py-2 hover:bg-transparent hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary focus-visible:transition-none transition-colors duration-150">
             Sign in
@@ -87,22 +79,74 @@
         </form>
       </div>
 
-      <!-- Logged in: the home page's content fields. -->
-      <div id="manage-editor" class="flex flex-col gap-8" hidden>
-        <div class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+      <!-- First run: no editor account exists yet, so this card replaces the login (ADR 0008). -->
+      <div id="manage-setup" class="w-full max-w-md mx-auto border-2 border-brut-border bg-brut-surface p-6 md:p-8" hidden>
+        <h1 class="text-2xl">Create the editor account</h1>
+        <p class="mt-2 text-sm text-brut-muted">One account for the site; it is created here once.</p>
+        <form action="/manage/setup" method="post" class="mt-6 flex flex-col gap-5">
           <div class="flex flex-col gap-2">
-            <h2 class="font-display text-2xl">Home page</h2>
-            <p class="max-w-xl text-sm text-brut-muted">Changes are live as soon as you save. An empty field falls back to the site's default.</p>
+            <label for="manage-setup-email" class="font-mono text-xs uppercase tracking-widest text-brut-muted">Email</label>
+            <input id="manage-setup-email" name="email" type="email" required autocomplete="email"
+                   class="w-full bg-brut-canvas border-2 border-brut-border px-3 py-2 text-base text-brut-text placeholder:text-brut-muted focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">
           </div>
-          <form action="/manage/sign-out" method="post">
-            <button id="manage-signout" type="submit"
-                    class="inline-flex min-h-11 items-center font-mono text-xs uppercase tracking-widest text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">
-              Sign out
-            </button>
-          </form>
-        </div>
+          <div class="flex flex-col gap-2">
+            <label for="manage-setup-password" class="font-mono text-xs uppercase tracking-widest text-brut-muted">Password</label>
+            <input id="manage-setup-password" name="password" type="password" required minlength="8" autocomplete="new-password"
+                   class="w-full bg-brut-canvas border-2 border-brut-border px-3 py-2 text-base text-brut-text focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">
+          </div>
+          <div class="flex flex-col gap-2">
+            <label for="manage-setup-confirm" class="font-mono text-xs uppercase tracking-widest text-brut-muted">Confirm password</label>
+            <input id="manage-setup-confirm" name="confirm" type="password" required minlength="8" autocomplete="new-password"
+                   class="w-full bg-brut-canvas border-2 border-brut-border px-3 py-2 text-base text-brut-text focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">
+          </div>
+          <div class="min-h-20 md:min-h-[60px]">
+            <p id="manage-setup-error" role="alert" class="text-sm text-brut-text" hidden>
+              <span class="mr-2 font-mono text-[0.65rem] uppercase tracking-widest text-brut-primary">Error</span>The account was not created. Check the fields and try again.
+            </p>
+          </div>
+          <button id="manage-setup-submit" type="submit"
+                  class="inline-flex min-h-11 items-center justify-center bg-brut-primary text-brut-canvas font-mono text-sm uppercase tracking-widest border-2 border-brut-primary px-6 py-2 hover:bg-transparent hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary focus-visible:transition-none transition-colors duration-150">
+            Create account
+          </button>
+        </form>
+      </div>
 
-        <form id="manage-form" class="grid grid-cols-1 gap-6 md:grid-cols-2">
+      <!-- Logged in: the home page's content fields. -->
+      <div id="manage-editor" class="flex flex-1 flex-col gap-6" hidden>
+        <!-- 0088/0093: reset and upload results surface here; a successful save is only the button. -->
+        <p id="manage-toast" role="status" aria-live="polite" hidden
+           class="w-full max-w-md border-2 px-4 py-3 text-sm data-[state=success]:border-brut-success data-[state=success]:bg-brut-success data-[state=success]:text-brut-canvas data-[state=error]:border-brut-danger data-[state=error]:bg-brut-danger data-[state=error]:text-brut-text"></p>
+        <div class="flex flex-1 flex-col gap-8 md:flex-row md:items-stretch md:gap-0">
+          <!-- 0082: the page menu; slim, collapsible, a column at >=768 and a row on phones. -->
+          <div id="manage-pages-pane" class="group md:w-28 md:shrink-0 md:transition-[width] md:duration-150" data-collapsed="false">
+            <nav id="manage-pages" data-proto="manage.pages" aria-label="Pages"
+                 class="flex flex-col gap-3 border-b border-brut-border pb-4 md:h-full md:border-b-0 md:border-r md:pb-0 md:pr-6">
+              <div class="flex items-center justify-between gap-2">
+                <p class="font-mono text-xs uppercase tracking-widest text-brut-muted group-data-[collapsed=true]:hidden">Pages</p>
+                <button id="manage-pages-toggle" type="button" aria-expanded="true" aria-controls="manage-pages-list"
+                        title="Show or hide the page menu"
+                        class="inline-flex min-h-11 min-w-11 items-center justify-center text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150 md:-mr-3">
+                  <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"
+                       class="h-4 w-4 transition-transform duration-150 group-data-[collapsed=true]:rotate-180"><path d="M10 4l-4 4 4 4"/></svg>
+                  <span class="sr-only">Pages</span>
+                </button>
+              </div>
+              <ul id="manage-pages-list" class="flex flex-row flex-wrap items-center gap-x-6 gap-y-2 md:flex-col md:items-start">
+                <li>
+                  <a id="manage-page-home" href="/manage" aria-current="page"
+                     class="inline-flex min-h-11 items-center border-b-2 border-brut-primary font-mono text-xs uppercase tracking-widest text-brut-primary hover:opacity-80 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-opacity duration-150">Home</a>
+                </li>
+                <!-- Sub-pages nest here when a page has them; Home has none today. -->
+              </ul>
+            </nav>
+          </div>
+          <form id="manage-form" class="flex min-w-0 flex-1 flex-col gap-6 md:border-r md:border-brut-border">
+            <details id="manage-section-hero" class="group border-t border-brut-border pt-4" open>
+              <summary class="flex cursor-pointer list-none items-start justify-between gap-4 py-2 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary md:pl-10 md:pr-10 [&amp;::-webkit-details-marker]:hidden">
+                <span class="font-mono text-xs uppercase tracking-widest text-brut-text transition-colors duration-150 group-hover:text-brut-primary">Hero</span>
+                <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" class="mt-1 h-4 w-4 shrink-0 text-brut-muted transition-transform duration-150 group-hover:text-brut-primary group-open:rotate-180"><path d="M4 6l4 4 4-4"/></svg>
+              </summary>
+              <div class="grid grid-cols-1 gap-6 pt-4 pb-2 md:grid-cols-2 md:pl-10 md:pr-10">
 
           <div class="flex flex-col gap-2 md:col-span-2">
             <div class="flex items-center justify-between gap-4">
@@ -116,6 +160,16 @@
             <input id="manage-field-hero-title" name="hero.title" type="text" value="ImMoRtAL MemORIES"
                    class="w-full bg-brut-surface border-2 border-brut-border px-3 py-2 text-base text-brut-text focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">
           </div>
+
+              </div>
+            </details>
+
+            <details id="manage-section-card" class="group border-t border-brut-border pt-4">
+              <summary class="flex cursor-pointer list-none items-start justify-between gap-4 py-2 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary md:pl-10 md:pr-10 [&amp;::-webkit-details-marker]:hidden">
+                <span class="font-mono text-xs uppercase tracking-widest text-brut-text transition-colors duration-150 group-hover:text-brut-primary">Tarot card</span>
+                <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" class="mt-1 h-4 w-4 shrink-0 text-brut-muted transition-transform duration-150 group-hover:text-brut-primary group-open:rotate-180"><path d="M4 6l4 4 4-4"/></svg>
+              </summary>
+              <div class="grid grid-cols-1 gap-6 pt-4 pb-2 md:grid-cols-2 md:pl-10 md:pr-10">
 
           <div class="flex flex-col gap-3 md:col-span-2">
             <div class="flex items-center justify-between gap-4">
@@ -172,6 +226,16 @@
                    class="w-full bg-brut-surface border-2 border-brut-border px-3 py-2 text-base text-brut-text focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">
           </div>
 
+              </div>
+            </details>
+
+            <details id="manage-section-listen" class="group border-t border-brut-border pt-4">
+              <summary class="flex cursor-pointer list-none items-start justify-between gap-4 py-2 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary md:pl-10 md:pr-10 [&amp;::-webkit-details-marker]:hidden">
+                <span class="font-mono text-xs uppercase tracking-widest text-brut-text transition-colors duration-150 group-hover:text-brut-primary">Listening</span>
+                <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" class="mt-1 h-4 w-4 shrink-0 text-brut-muted transition-transform duration-150 group-hover:text-brut-primary group-open:rotate-180"><path d="M4 6l4 4 4-4"/></svg>
+              </summary>
+              <div class="grid grid-cols-1 gap-6 pt-4 pb-2 md:grid-cols-2 md:pl-10 md:pr-10">
+
           <div class="flex flex-col gap-2">
             <div class="flex items-center justify-between gap-4">
               <label for="manage-field-listen-spotify" class="font-mono text-xs uppercase tracking-widest text-brut-muted">Spotify</label>
@@ -212,6 +276,16 @@
                    class="w-full bg-brut-surface border-2 border-brut-border px-3 py-2 text-base text-brut-text focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">
           </div>
 
+              </div>
+            </details>
+
+            <details id="manage-section-site" class="group border-t border-brut-border pt-4">
+              <summary class="flex cursor-pointer list-none items-start justify-between gap-4 py-2 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary md:pl-10 md:pr-10 [&amp;::-webkit-details-marker]:hidden">
+                <span class="font-mono text-xs uppercase tracking-widest text-brut-text transition-colors duration-150 group-hover:text-brut-primary">Contact and newsletter</span>
+                <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" class="mt-1 h-4 w-4 shrink-0 text-brut-muted transition-transform duration-150 group-hover:text-brut-primary group-open:rotate-180"><path d="M4 6l4 4 4-4"/></svg>
+              </summary>
+              <div class="grid grid-cols-1 gap-6 pt-4 pb-2 md:grid-cols-2 md:pl-10 md:pr-10">
+
           <div class="flex flex-col gap-2 md:col-span-2">
             <div class="flex items-center justify-between gap-4">
               <label for="manage-field-contact-email" class="font-mono text-xs uppercase tracking-widest text-brut-muted">Contact email</label>
@@ -233,14 +307,22 @@
                       class="w-full bg-brut-surface border-2 border-brut-border px-3 py-2 text-base text-brut-text min-h-24 resize-y focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">Occasional notes from the studio: new music, screenings, the next card.</textarea>
           </div>
 
-          <div class="md:col-span-2 flex flex-col gap-4 border-t border-brut-border pt-6 md:flex-row md:items-center md:justify-between">
-            <p id="manage-status" role="status" aria-live="polite" class="text-sm text-brut-muted">Everything is at the site default.</p>
-            <button id="manage-save" type="submit"
-                    class="inline-flex min-h-11 items-center justify-center self-start bg-brut-primary text-brut-canvas font-mono text-sm uppercase tracking-widest border-2 border-brut-primary px-6 py-2 hover:bg-transparent hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary focus-visible:transition-none transition-colors duration-150">
-              Save changes
-            </button>
-          </div>
-        </form>
+              </div>
+            </details>
+
+            <div id="manage-actions" class="flex flex-col gap-4 border-2 border-brut-border bg-brut-surface px-4 py-4 md:ml-10 md:mr-10 md:flex-row md:items-center md:justify-end">
+              <!-- 0088/0093: the button carries the state; a failure gets red text with no box, fading
+                   on the button's 800ms clock. #manage-status stays for screen readers. -->
+              <p id="manage-error-line" role="alert" hidden
+                 class="w-full text-sm text-brut-danger transition-opacity duration-150 md:mr-auto md:w-auto"></p>
+              <p id="manage-status" role="status" aria-live="polite" class="sr-only"></p>
+              <button id="manage-save" type="submit" data-state="clean"
+                      class="inline-flex min-h-11 w-full items-center justify-center font-mono text-sm uppercase tracking-widest border-2 px-6 py-2 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150 md:w-auto data-[state=clean]:border-brut-border data-[state=clean]:bg-brut-surface data-[state=clean]:text-brut-muted data-[state=dirty]:border-brut-danger data-[state=dirty]:bg-brut-danger data-[state=dirty]:text-white data-[state=saved]:border-brut-success data-[state=saved]:bg-brut-success data-[state=saved]:text-brut-canvas">
+                Save changes
+              </button>
+            </div>
+          </form>
+        </div>
       </div>
 
     </section>
@@ -251,76 +333,213 @@
     <p class="max-w-6xl mx-auto px-4 md:px-8 py-4 text-xs font-mono text-brut-muted">&copy; 2025 Soultek. All rights reserved.</p>
   </footer>
 
-  <!-- Prototype-only: switch between the two states and the saved/error variants. Not part of the
-       app (no id, no data-proto); the app picks the state from the editor session. -->
-  <!-- (kept at the top so it never covers a field) -->
-
   <script>
     (() => {
       const page = document.getElementById("manage-page");
       const login = document.getElementById("manage-login");
+      const setup = document.getElementById("manage-setup");
       const editor = document.getElementById("manage-editor");
       const error = document.getElementById("manage-error");
+      const setupError = document.getElementById("manage-setup-error");
       const status = document.getElementById("manage-status");
       const tag = document.querySelector('[data-manage-tag="hero-title"]');
-      const intro = document.getElementById("manage-intro");
-      const introTitle = intro?.querySelector("h1");
+      const breadcrumb = document.getElementById("manage-breadcrumb");
+      const breadcrumbTitle = breadcrumb?.querySelector("h1");
+      const contact = document.getElementById("header-contact");
+      const headerSignout = document.getElementById("header-signout");
       const loginTitle = document.getElementById("manage-title");
+      const setupTitle = setup?.querySelector("h1");
       const form = document.getElementById("manage-form");
+      const pagesPane = document.getElementById("manage-pages-pane");
+      const pagesToggle = document.getElementById("manage-pages-toggle");
+      const pagesList = document.getElementById("manage-pages-list");
+      // 0082: the rail folds to a strip (desktop) or to its header row (phones).
+      pagesToggle?.addEventListener("click", () => {
+        const collapse = pagesToggle.getAttribute("aria-expanded") === "true";
+        pagesToggle.setAttribute("aria-expanded", String(!collapse));
+        pagesPane.dataset.collapsed = String(collapse);
+        pagesList.hidden = collapse;
+        pagesPane.classList.toggle("md:w-28", !collapse);
+        pagesPane.classList.toggle("md:w-16", collapse);
+      });
       const signIn = document.querySelector('#manage-login form');
-      if (!page || !login || !editor) return;
+      const toast = document.getElementById("manage-toast");
+      const errorLine = document.getElementById("manage-error-line");
+      const saveButton = document.getElementById("manage-save");
+      const fields = form ? [...form.querySelectorAll("[id^=manage-field-]")] : [];
+      // The prototype's own snapshot: dirty means "differs from what the page loaded".
+      const initial = new Map(
+        fields.filter((field) => field.type !== "file").map((field) => [field.id, field.value]),
+      );
+      let pendingUpload = false;
+      const isDirty = () =>
+        pendingUpload ||
+        fields.some((field) => field.type !== "file" && field.value !== (initial.get(field.id) ?? ""));
+      const renderSave = (state) => {
+        if (saveButton) saveButton.dataset.state = state ?? (isDirty() ? "dirty" : "clean");
+      };
+      const say = (message) => {
+        if (status) status.textContent = message;
+      };
+      const showToast = (message, kind) => {
+        if (!toast) return;
+        toast.textContent = message;
+        toast.dataset.state = kind;
+        toast.setAttribute("role", kind === "error" ? "alert" : "status");
+        toast.setAttribute("aria-live", kind === "error" ? "assertive" : "polite");
+        toast.hidden = false;
+        clearTimeout(showToast.timer);
+        showToast.timer = setTimeout(() => {
+          toast.hidden = true;
+        }, 3000);
+      };
+      // 0093: a failure is red text with no box; it fades on the button's 800ms clock, and the
+      // button stays dirty meanwhile.
+      let errorTimer;
+      let errorHideTimer;
+      const clearError = () => {
+        clearTimeout(errorTimer);
+        clearTimeout(errorHideTimer);
+        if (!errorLine) return;
+        errorLine.textContent = "";
+        errorLine.hidden = true;
+        errorLine.classList.remove("opacity-0");
+      };
+      const showError = (message) => {
+        if (!errorLine) return;
+        clearError();
+        errorLine.textContent = message;
+        errorLine.hidden = false;
+        errorTimer = setTimeout(() => {
+          errorLine.classList.add("opacity-0");
+          errorHideTimer = setTimeout(clearError, 150);
+        }, 800);
+      };
+      form?.addEventListener("input", () => renderSave());
+      form?.addEventListener("change", (event) => {
+        if (event.target instanceof HTMLInputElement && event.target.type === "file") {
+          pendingUpload = (event.target.files?.length ?? 0) > 0;
+          if (pendingUpload) {
+            showToast("Artwork uploaded. The page shows it after the reload.", "success");
+          }
+        }
+        renderSave();
+      });
+      form?.addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (!isDirty()) return;
+        renderSave("saved");
+        say("Saved. The page shows the new values.");
+        for (const field of fields) {
+          if (field.type !== "file") initial.set(field.id, field.value);
+        }
+        pendingUpload = false;
+        clearTimeout(renderSave.timer);
+        renderSave.timer = setTimeout(() => renderSave("clean"), 800);
+      });
+      form?.addEventListener("click", (event) => {
+        const reset = event.target.closest("[id^=manage-reset-]");
+        if (!reset) return;
+        const slug = reset.id.replace("manage-reset-", "");
+        const field = document.getElementById(`manage-field-${slug}`);
+        if (field && field.type === "file") {
+          pendingUpload = false;
+          field.value = "";
+        } else if (field) {
+          field.value = initial.get(field.id) ?? "";
+        }
+        renderSave();
+        say("Reset. The page shows the default.");
+        showToast("Reset. The page shows the default.", "success");
+      });
+
+      const createAccount = document.querySelector('#manage-setup form');
+      if (!page || !login || !setup || !editor) return;
 
       // A form without a backend never navigates in the prototype.
       form?.addEventListener("submit", (event) => event.preventDefault());
       signIn?.addEventListener("submit", (event) => event.preventDefault());
+      createAccount?.addEventListener("submit", (event) => event.preventDefault());
+      headerSignout?.addEventListener("submit", (event) => event.preventDefault());
 
       const show = (state) => {
         const isEditor = state.startsWith("editor");
-        page.dataset.state = isEditor ? "editor" : "login";
-        login.hidden = isEditor;
+        const isSetup = state.startsWith("setup");
+        page.dataset.state = isEditor ? "editor" : isSetup ? "setup" : "login";
+        login.hidden = isEditor || isSetup;
+        setup.hidden = !isSetup;
         editor.hidden = !isEditor;
-        // The login is only the centred card; the editor shows the intro. One page h1 per state.
-        if (intro) intro.hidden = !isEditor;
+        // Login and setup are only the centred card; the editor carries the breadcrumb instead.
+        if (breadcrumb) breadcrumb.hidden = !isEditor;
         page.classList.toggle("justify-center", !isEditor);
-        if (isEditor) {
-          introTitle?.setAttribute("id", "manage-title");
-          loginTitle?.removeAttribute("id");
-        } else {
-          loginTitle?.setAttribute("id", "manage-title");
-          introTitle?.removeAttribute("id");
-        }
+        // 0091: the editor's columns run down to the footer's rule, so the page has no bottom gap here.
+        page.style.paddingBottom = isEditor ? "0" : "";
+        // 0076: signed in, the header's public link is the sign-out action.
+        if (contact) contact.hidden = isEditor;
+        if (headerSignout) headerSignout.hidden = !isEditor;
+        // One visible h1 per state, always #manage-title: the card, or the breadcrumb's page.
+        for (const heading of [breadcrumbTitle, loginTitle, setupTitle]) heading?.removeAttribute("id");
+        (isEditor ? breadcrumbTitle : isSetup ? setupTitle : loginTitle)?.setAttribute("id", "manage-title");
         // One state at a time, so the marker sequence matches the app (manage.page + one state).
-        if (isEditor) {
-          login.removeAttribute("data-proto");
-          editor.setAttribute("data-proto", "manage.editor");
-        } else {
-          login.setAttribute("data-proto", "manage.login");
-          editor.removeAttribute("data-proto");
-        }
+        for (const card of [login, setup, editor]) card.removeAttribute("data-proto");
+        if (isEditor) editor.setAttribute("data-proto", "manage.editor");
+        else if (isSetup) setup.setAttribute("data-proto", "manage.setup");
+        else login.setAttribute("data-proto", "manage.login");
         error.hidden = state !== "login-error";
+        setupError.hidden = state !== "setup-error";
 
+        // 0088: the button carries the state; the toast carries the message; the live region is
+        // hidden. The per-field tag still shows Default/Saved for the demo field.
         if (state === "editor-saved") {
-          status.textContent = "Saved. The home page shows the new title.";
-          status.className = "text-sm text-brut-success";
           tag.textContent = "Saved";
           tag.className = "font-mono text-[0.65rem] uppercase tracking-widest text-brut-primary border border-brut-primary px-1.5 py-0.5";
         } else {
-          status.textContent = "Everything is at the site default.";
-          status.className = "text-sm text-brut-muted";
           tag.textContent = "Default";
           tag.className = "font-mono text-[0.65rem] uppercase tracking-widest text-brut-muted border border-brut-border px-1.5 py-0.5";
         }
-
-        for (const button of document.querySelectorAll("[data-manage-preview]")) {
-          button.setAttribute("aria-pressed", String(button.dataset.managePreview === state));
+        if (toast) toast.hidden = true;
+        clearError();
+        pendingUpload = false;
+        if (state === "editor-saved") {
+          renderSave("saved");
+          say("Saved. The page shows the new values.");
+          clearTimeout(renderSave.timer);
+          renderSave.timer = setTimeout(() => renderSave("clean"), 800);
+        } else if (state === "editor-error") {
+          renderSave("dirty");
+          say("Not saved: the page could not be saved.");
+          showError("Not saved: the page could not be saved.");
+        } else {
+          renderSave("clean");
+          say("");
         }
+
+        announce(state);
       };
 
-      for (const button of document.querySelectorAll("[data-manage-preview]")) {
-        button.addEventListener("click", () => show(button.dataset.managePreview));
-      }
+      // 0078: the review bar owns the switch. The page announces the state it shows and accepts
+      // the one the bar picked; the list is the same one declared on <body>.
+      const states = (() => {
+        try {
+          return JSON.parse(document.body.dataset.previewStates ?? "[]").map((state) => state.key);
+        } catch {
+          return [];
+        }
+      })();
+      const announce = (state) => {
+        try {
+          parent.postMessage({ type: "preview-state-active", key: state }, location.origin);
+        } catch {}
+      };
+      addEventListener("message", (event) => {
+        if (event.origin !== location.origin || event.data?.type !== "preview-state") return;
+        const key = String(event.data.key ?? "");
+        if (states.includes(key)) show(key);
+      });
 
-      show("login");
+      // Review tools open a state directly: /__preview/prototype/manage?state=editor
+      const requested = new URLSearchParams(window.location.search).get("state");
+      show(states.includes(requested) ? requested : "login");
     })();
   </script>
 

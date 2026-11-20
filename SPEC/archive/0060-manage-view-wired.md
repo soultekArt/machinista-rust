@@ -1,6 +1,6 @@
 # 0060 - /manage wired to the session and the content API
 
-Status: review
+Status: done
 Phase: implement
 Blocked by: 0056, 0058, 0059
 Blocks: 0063

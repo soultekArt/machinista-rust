@@ -33,7 +33,7 @@ npm ci                              # node modules for the browser checks
 Review the app at `http://127.0.0.1:3001` (preview shell: **Prototype**, **Inspect**,
 Desktop/Tablet/Mobile) and the PocketBase dashboard at `http://127.0.0.1:8090/_/`. The first
 run creates `.env` from `.env.example` for you. Checks are in [Tests](#tests).
-Rebuild the preview image after Rust changes with `./scripts/dev-stack.sh --build`;
+Rebuild the preview image after Rust changes, or when it is missing, with `./scripts/dev-stack.sh --build`;
 `./scripts/dev-stack.sh --status` shows the state and `podman-compose --profile preview down`
 stops the stack. Run it from the repo root: `/static` and the prototypes are cwd-relative.
 
@@ -71,8 +71,8 @@ in that file):
 | --- | --- |
 | `APP_MODE` | `preview` (review tooling) or `prod`; a prod build refuses `preview` |
 | `POCKETBASE_URL` | PocketBase base URL (`http://pocketbase:8090` in the container) |
-| `POCKETBASE_ADMIN_TOKEN` | server-side bearer token for comments; `dev-stack.sh` refreshes it |
-| `PB_ADMIN_EMAIL`, `PB_ADMIN_PASSWORD` | dev superuser created by the PocketBase entrypoint; set your own password in `.env` (the stack refuses to start without it) |
+| `POCKETBASE_ADMIN_TOKEN` | server-side bearer token for comments and content writes; `dev-stack.sh` refreshes it. Also required for first-run setup: while `editors` is empty, `/manage` needs it to check the collection and create the account, so without it the sign-in card is shown and `POST /manage/setup` answers 503 |
+| `PB_ADMIN_EMAIL`, `PB_ADMIN_PASSWORD` | dev superuser; `dev-stack.sh` upserts it on every start, so a fresh volume works (set your own password in `.env`; the stack refuses to start without it) |
 
 `SPEC_HTML_DIR` (default `SPEC/html`, `:`-separated list allowed) and `PORT` are read by the app
 and set in `compose.yaml`.
@@ -138,9 +138,9 @@ and mounts the assets.
 - **Assets:** the image bakes `SPEC/assets` in; mounting a host copy at `/app/SPEC/assets:ro` lets
   you change images without rebuilding. `compose.yaml` does exactly that.
 - **PocketBase:** the app needs a reachable `POCKETBASE_URL` for the 0024 subscribe write once that
-  lands; pages render without it today. The superuser is created on the dev instance's first boot
-  from `PB_ADMIN_EMAIL` / `PB_ADMIN_PASSWORD` - for a host, create it out of band and never ship
-  a token in the image (the prod image takes none).
+  lands; pages render without it today. `dev-stack.sh` upserts the dev superuser from
+  `PB_ADMIN_EMAIL` / `PB_ADMIN_PASSWORD` on every start (a fresh volume has none) - for a host,
+  create it out of band and never ship a token in the image (the prod image takes none).
 - **Reverse proxy:** terminate TLS in front of the container; the app speaks plain HTTP on `PORT`
   and sets no `Host` allowlist. The service worker only caches `/static/*`, so proxy caching of
   documents is safe but not required.

@@ -22,7 +22,7 @@ pub fn router() -> Router {
 }
 
 /// Back to /manage, keeping the caller's frame query (the hidden `next` field) and an error.
-fn manage_url(next: Option<&str>, error: Option<&str>) -> String {
+pub(crate) fn manage_url(next: Option<&str>, error: Option<&str>) -> String {
     let mut url = next
         .filter(|next| next.starts_with("/manage") && !next.starts_with("//"))
         .unwrap_or(MANAGE)
@@ -104,7 +104,7 @@ pub async fn sign_out(headers: HeaderMap, Form(form): Form<SignOut>) -> Response
     response
 }
 
-async fn authenticate(email: &str, password: &str) -> Result<String, AuthError> {
+pub(crate) async fn authenticate(email: &str, password: &str) -> Result<String, AuthError> {
     let base =
         std::env::var("POCKETBASE_URL").unwrap_or_else(|_| "http://127.0.0.1:8090".to_string());
     let response = reqwest::Client::new()
@@ -137,13 +137,12 @@ mod tests {
     use axum::body::Body;
     use axum::http::{Request, StatusCode};
     use axum::routing::post;
-    use std::sync::{Mutex, OnceLock};
+    use std::sync::Mutex;
     use tower::ServiceExt;
 
     /// The env is process-wide; the auth route tests take turns.
     fn env_lock() -> &'static Mutex<()> {
-        static LOCK: OnceLock<Mutex<()>> = OnceLock::new();
-        LOCK.get_or_init(|| Mutex::new(()))
+        crate::manage::test_env_lock()
     }
 
     /// A stand-in PocketBase that always answers `status` with `body`.
@@ -187,7 +186,7 @@ mod tests {
             .enable_all()
             .build()
             .unwrap();
-        let _guard = env_lock().lock().unwrap();
+        let _guard = env_lock().lock().unwrap_or_else(|err| err.into_inner());
         runtime.block_on(async {
             let base = mock_pocketbase(400, r#"{"message":"Failed to authenticate."}"#).await;
             std::env::set_var("POCKETBASE_URL", &base);
@@ -213,7 +212,7 @@ mod tests {
             .enable_all()
             .build()
             .unwrap();
-        let _guard = env_lock().lock().unwrap();
+        let _guard = env_lock().lock().unwrap_or_else(|err| err.into_inner());
         runtime.block_on(async {
             let base = mock_pocketbase(200, r#"{"token":"pb-token-value"}"#).await;
             std::env::set_var("POCKETBASE_URL", &base);
@@ -246,7 +245,7 @@ mod tests {
             .enable_all()
             .build()
             .unwrap();
-        let _guard = env_lock().lock().unwrap();
+        let _guard = env_lock().lock().unwrap_or_else(|err| err.into_inner());
         runtime.block_on(async {
             let response = submit(
                 "/manage/sign-in",

@@ -2,7 +2,7 @@
 # Start (or refresh) the review stack: PocketBase + the preview app, in the podman pod.
 # Non-destructive to data: the pb_data volume is kept, containers are recreated around it.
 #   ./scripts/dev-stack.sh           # start / restart both, refresh the admin token
-#   ./scripts/dev-stack.sh --build   # also rebuild the preview image (after Rust changes)
+#   ./scripts/dev-stack.sh --build   # also rebuild the preview image (after Rust changes, or if it is missing)
 #   ./scripts/dev-stack.sh --prod    # build + start the prod image on PROD_PORT (default 3000)
 #   ./scripts/dev-stack.sh --status  # print state and stop
 #
@@ -17,8 +17,27 @@ readonly COMPOSE=(podman-compose --profile preview)
 readonly COMPOSE_PROD=(podman-compose --profile prod)
 readonly pb_url="http://127.0.0.1:${PB_PORT:-8090}"
 readonly app_url="http://127.0.0.1:${PREVIEW_PORT:-3001}"
+readonly preview_image="localhost/web-app-rust_app-preview:latest"
 
 cd "$(dirname "$0")/.."
+
+# The client installs fine while its VM is stopped - or, on macOS, while it still reports
+# "Currently running" but its SSH connection is stale. Every compose call then dies with
+# "Cannot connect to Podman", often halfway through a build, so fail here instead.
+if ! command -v podman >/dev/null || ! command -v podman-compose >/dev/null; then
+  echo "podman and podman-compose are required (brew install podman podman-compose)" >&2
+  exit 1
+fi
+if ! podman info >/dev/null 2>&1; then
+  echo "podman is not reachable: $(podman info 2>&1 | tail -n 1)" >&2
+  if [[ "$(uname -s)" == "Darwin" ]]; then
+    echo "fix: podman machine stop && podman machine start" >&2
+    echo "     ('podman machine list' can say Running while its ssh connection is dead)" >&2
+  else
+    echo "fix: start the podman service (systemctl --user start podman.socket)" >&2
+  fi
+  exit 1
+fi
 
 if [[ ! -f .env ]]; then
   cp .env.example .env
@@ -78,7 +97,7 @@ case "${1:-}" in
   exit 0
   ;;
 --status | -h | --help)
-  sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'
   exit 0
   ;;
 *)
@@ -87,8 +106,41 @@ case "${1:-}" in
   ;;
 esac
 
+# Another process on the port makes the app container unable to join the pod. The stack's own
+# container is the only expected listener; anything else is named so it can be stopped.
+# Checked before any build, so a conflict is reported in seconds, not after a rebuild.
+# `ss` is the Linux default; `lsof` is the fallback (some images ship neither, hence the wording).
+port_holder() { # port
+  local port=$1 line pid name
+  if command -v ss >/dev/null; then
+    line=$(ss -ltnp 2>/dev/null | awk -v suffix=":$port" '$4 ~ suffix "$" { print; exit }')
+    pid=$(printf '%s' "$line" | grep -oE 'pid=[0-9]+' | head -n 1 | cut -d= -f2)
+    name=$(printf '%s' "$line" | sed -n 's/.*users:(("\([^"]*\)".*/\1/p')
+    [[ -n $line ]] && echo "${pid:-?} ${name:-unknown process}"
+    return 0
+  fi
+  if command -v lsof >/dev/null; then
+    lsof -nP -iTCP:"$port" -sTCP:LISTEN 2>/dev/null | awk 'NR == 2 { print $2, $1 }'
+  fi
+}
+if ! podman ps --format '{{.Names}}' | grep -qx web-app-rust_app-preview_1; then
+  holder=$(port_holder "${PREVIEW_PORT:-3001}")
+  if [[ -n $holder ]]; then
+    echo "port ${PREVIEW_PORT:-3001} is held by another process (pid, command: $holder)" >&2
+    echo "stop it (kill <pid>) or set PREVIEW_PORT, then run again" >&2
+    exit 1
+  fi
+fi
+
 if [[ "${1:-}" == "--build" ]]; then
   "${COMPOSE[@]}" build app-preview
+fi
+
+# Without the image compose tries a registry pull, which fails with "access denied" after the
+# PocketBase container has already started. Stop before anything starts instead.
+if ! podman image exists "$preview_image"; then
+  echo "preview image $preview_image is missing; build it first: ./scripts/dev-stack.sh --build" >&2
+  exit 1
 fi
 
 # PocketBase first: the app container needs a valid admin token at start. Migrations run on
@@ -121,10 +173,20 @@ json_string() {
 }
 printf '{"identity":%s,"password":%s}' "$(json_string "$email")" "$(json_string "$password")" >"$token_file"
 
-token=$(curl -sf -X POST "$pb_url/api/collections/_superusers/auth-with-password" \
+# A fresh pb_data volume has no superuser, and the image does not create one: auth-with-password
+# then answers 400 and the stack stops before the app starts. `upsert` is idempotent, so the .env
+# account exists (and matches .env) on every start, including the first on a new machine.
+if ! podman exec web-app-rust_pocketbase_1 /usr/local/bin/pocketbase superuser upsert \
+  "$email" "$password" --dir=/pb_data >/dev/null 2>&1; then
+  echo "could not create the PocketBase superuser from .env; is web-app-rust_pocketbase_1 up?" >&2
+  exit 1
+fi
+
+# `|| true`: without it `set -e` exits on curl's 4xx before the message below can explain it.
+response=$(curl -sf -X POST "$pb_url/api/collections/_superusers/auth-with-password" \
   -H 'content-type: application/json' \
-  --data-binary "@$token_file" |
-  sed -n 's/.*"token":"\([^"]*\)".*/\1/p')
+  --data-binary "@$token_file" || true)
+token=$(printf '%s' "$response" | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')
 if [[ -z "$token" ]]; then
   echo "could not authenticate the superuser; check PB_ADMIN_EMAIL / PB_ADMIN_PASSWORD" >&2
   exit 1
@@ -155,7 +217,7 @@ mkdir -p "$prototypes"
 export POCKETBASE_URL=http://pocketbase:8090
 export SPEC_HTML_DIR="/app/${prototypes#"$project_root"/}"
 "${COMPOSE[@]}" up -d --no-build app-preview
-wait_for "$app_url/" "preview app" 30
+wait_for "$app_url/__health" "preview app" 30
 
 # Booted with a prototype folder that has since been deleted (the volume is read-only, so the
 # container keeps the old mount): recreate it so the preview serves the folder chosen above.
@@ -166,10 +228,10 @@ if ! podman exec web-app-rust_app-preview_1 sh -c "[ -d '$inside' ]" 2>/dev/null
   echo "preview app cannot see $inside; recreating it"
   podman rm -f web-app-rust_app-preview_1 >/dev/null
   "${COMPOSE[@]}" up -d --no-build app-preview
-  wait_for "$app_url/" "preview app" 30
+  wait_for "$app_url/__health" "preview app" 30
 fi
 
 show_stack
 echo "review app:  $app_url"
 echo "pocketbase:  $pb_url/_/"
-echo "after Rust changes: ./scripts/dev-stack.sh --build"
+echo "after Rust changes or a missing image: ./scripts/dev-stack.sh --build"

@@ -1,6 +1,6 @@
 # 0059 - Content write API, uploads and media route
 
-Status: review
+Status: done
 Phase: implement
 Blocked by: 0057
 Blocks: 0060, 0061, 0062

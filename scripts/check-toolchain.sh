@@ -35,15 +35,24 @@ else
   echo "     install: cargo install cargo-audit --locked" >&2
 fi
 
-# Containers: the review stack runs on podman.
-if have podman && have podman-compose; then
+# Containers: the review stack runs on podman. Presence is not enough: a stopped VM (or, on macOS,
+# a stale ssh connection on a machine that still says Running) passes `command -v` and then breaks
+# the first compose command, so connectivity is part of the check.
+if have podman && have podman-compose && podman info >/dev/null 2>&1; then
   echo "ok   podman + podman-compose"
-else
+elif ! have podman || ! have podman-compose; then
   missing+=("podman")
   if [[ "$(uname -s)" == "Darwin" ]]; then
     actions+=("brew install podman podman-compose, then: podman machine init && podman machine start")
   else
     actions+=("install podman and podman-compose (see SPEC/setup/rust-htmx-pocketbase-blueprint.md)")
+  fi
+else
+  missing+=("podman")
+  if [[ "$(uname -s)" == "Darwin" ]]; then
+    actions+=("podman machine stop && podman machine start  # installed but unreachable")
+  else
+    actions+=("systemctl --user start podman.socket  # installed but unreachable")
   fi
 fi
 

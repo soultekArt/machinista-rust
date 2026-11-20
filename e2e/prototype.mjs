@@ -495,6 +495,107 @@ try {
   await page.locator('#preview-inspect [data-screen="desktop"]').click();
   await click("inspect");
 
+  // 0090: the crosshair belongs to Inspect, not to the prototype display: with Inspect closed the
+  // prototype is browsable with a normal cursor; opening Inspect arms the pick cursor.
+  if ((await shell()).display !== "prototype") await click("prototype");
+  await setPanel(false);
+  await page.waitForTimeout(500);
+  const protoFrame = await frame("prototype");
+  const cursorOff = await protoFrame.evaluate(() => ({
+    content: getComputedStyle(document.querySelector("#main-content *")).cursor,
+    component: getComputedStyle(document.querySelector("[data-proto]")).cursor,
+  }));
+  await setPanel(true);
+  await page.waitForTimeout(500);
+  const cursorOn = await (await frame("prototype")).evaluate(
+    () => getComputedStyle(document.querySelector("#main-content *")).cursor,
+  );
+  record(
+    "the pick cursor follows Inspect, not the display",
+    cursorOff.content !== "crosshair" && cursorOff.component !== "crosshair" && cursorOn === "crosshair",
+    JSON.stringify({ cursorOff, cursorOn }),
+  );
+
+  // 0081: with Inspect open in the app display, a control is the page being used, not a pick:
+  // clicking the field focuses it, typing works, and the sidebar does not select anything. Any
+  // other element still picks its component.
+  await page.goto(`${APP_URL}/manage`, { waitUntil: "networkidle" });
+  await setPanel(true);
+  await page.waitForTimeout(600);
+  const manageFrame = page.frameLocator("#preview-frame");
+  await manageFrame.locator("#manage-setup-email").click();
+  await page.keyboard.type("reviewer@example.test");
+  const form = await manageFrame.locator("body").evaluate(() => ({
+    value: document.querySelector("#manage-setup-email")?.value ?? "",
+    focused: document.activeElement?.id ?? "",
+  }));
+  const badgeAfterControl = await page.evaluate(
+    () => document.getElementById("inspect-picked")?.innerText.trim() ?? "",
+  );
+  record(
+    "Inspect leaves form controls usable and unpicked",
+    form.value === "reviewer@example.test" &&
+      form.focused === "manage-setup-email" &&
+      badgeAfterControl === "Click an element in the page to select it.",
+    JSON.stringify({ ...form, badgeAfterControl }),
+  );
+  await manageFrame.locator("#manage-title").click();
+  await page.waitForTimeout(300);
+  const pickedTitle = await page.evaluate(
+    () => document.getElementById("inspect-picked")?.innerText.trim() ?? "",
+  );
+  record("Inspect still picks a non-control element", pickedTitle === "#manage-setup", pickedTitle);
+
+  // 0078: the prototype's states ride the review bar, only while the prototype is showing.
+  await click("prototype");
+  await page.waitForTimeout(800);
+  const stateChips = await page.evaluate(() => {
+    const frame = document.getElementById("preview-frame");
+    let declared = 0;
+    try {
+      declared = JSON.parse(frame.contentDocument?.body?.dataset.previewStates ?? "[]").length;
+    } catch {}
+    return {
+      count: document.querySelectorAll("#preview-states button").length,
+      declared,
+      hidden: document.getElementById("preview-states").hidden,
+      barBottom: Math.round(document.getElementById("preview-bar").getBoundingClientRect().bottom),
+    };
+  });
+  await page.locator('#preview-states button[data-state-key="editor"]').click();
+  await page.waitForTimeout(500);
+  const editorShown = await page
+    .frameLocator("#preview-frame")
+    .locator("#manage-editor")
+    .evaluate((el) => !el.hidden);
+  const editorChipPressed = await page.evaluate(
+    () => document.querySelector('#preview-states button[data-state-key="editor"]').getAttribute("aria-pressed"),
+  );
+  record(
+    "the prototype's states ride the bar",
+    stateChips.declared > 0 &&
+      stateChips.count === stateChips.declared &&
+      !stateChips.hidden &&
+      stateChips.barBottom === 36 &&
+      editorShown &&
+      editorChipPressed === "true",
+    JSON.stringify({ ...stateChips, editorShown, editorChipPressed }),
+  );
+  await click("prototype");
+  await page.waitForTimeout(600);
+  const chipsInApp = await page.evaluate(() => document.getElementById("preview-states").hidden);
+  record("the state chips are gone in the app display", chipsInApp, String(chipsInApp));
+
+  // A prototype that declares no states offers none.
+  await page.goto(APP_URL, { waitUntil: "networkidle" });
+  await click("prototype");
+  await page.waitForTimeout(700);
+  const chipsForHome = await page.evaluate(() => ({
+    hidden: document.getElementById("preview-states").hidden,
+    count: document.querySelectorAll("#preview-states button").length,
+  }));
+  record("a prototype without states shows no chips", chipsForHome.hidden && chipsForHome.count === 0, JSON.stringify(chipsForHome));
+
   // 7b. A project may have one page. This one does: the prototype has a single nav entry and no
   //     `/about` prototype, and the shell still opens a frame for a path the app does not serve.
   //     A multi-page project swaps this for the per-page prototype round-trip.

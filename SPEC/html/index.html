@@ -51,8 +51,9 @@
       <h1 id="hero-title" class="font-display text-[clamp(1.5rem,7.2vw,4rem)] leading-tight tracking-wide [word-spacing:0.3em] text-brut-text text-center max-w-full">ImMoRtAL MemORIES</h1>
 
       <div class="relative flex-1 min-h-0 flex items-center justify-center w-full [container-type:inline-size]">
-        <!-- The card is the page's one action: it flips, then opens the video. Rest, hover, flipped
-             and open are the four states; only rest and hover exist until it is activated. -->
+        <!-- The card is the page's one action: it turns and opens in one overlapping move (0079).
+             Rest, hover, flipped and open are the four states; only rest and hover exist until it is
+             activated. -->
         <button id="tarot-card" data-proto="home.card" type="button"
                 aria-haspopup="dialog" aria-controls="card-video"
                 aria-label="Play the video for The Dancer"
@@ -60,7 +61,7 @@
           <!-- 0052: the hover glow is a static, blurred field behind the card; only its opacity
                changes. Nothing animates a shadow or a filter on the card itself. -->
           <span class="card-glow pointer-events-none absolute -inset-3 rounded-xl bg-brut-gold-light blur-2xl" aria-hidden="true"></span>
-          <span class="card-inner relative block h-full w-full rounded-lg border-2 border-brut-gold bg-brut-canvas motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-out">
+          <span class="card-inner relative block h-full w-full rounded-lg border-2 border-brut-gold bg-brut-canvas motion-safe:transition-transform motion-safe:duration-[300ms] motion-safe:ease-out">
             <img src="/static/soultek/card-the-dancer.png"
                  alt="The Dancer, card XVI: a black silhouette with gold filigree on a sepia ground"
                  width="827" height="1470"
@@ -75,7 +76,7 @@
              The frame draws no edge of its own (0053): #card-expander is both the black field and
              the one visible edge, and the content sits 6px inside it (4px gradient + 2px border). -->
         <div id="card-video" data-proto="home.card-video" role="dialog" aria-modal="true" aria-label="Video"
-             class="relative z-40 -mx-4 w-[calc(100%+2rem)] shrink-0 flex-col rounded-xl p-[6px]">
+             class="absolute left-1/2 top-1/2 w-[calc(100%+2rem)] -translate-x-1/2 -translate-y-1/2 flex-col rounded-xl p-[6px]">
           <div class="relative z-30 flex flex-col">
             <!-- 0051: no visible title. The bar keeps its 41px (the old title's 24px line, py-2 and
                  the rule) so removing the heading does not resize the frame. -->
@@ -108,9 +109,9 @@
   <footer id="site-footer" data-proto="layout.footer" class="border-t border-brut-border">
 
     <section id="listen-links" data-proto="home.listen" aria-labelledby="listen-heading" class="border-b border-brut-border">
-      <div class="max-w-6xl mx-auto px-4 md:px-8 py-12 flex flex-col gap-4">
+      <div class="max-w-6xl mx-auto px-4 md:px-8 py-6 flex flex-col items-center gap-3 text-center">
         <h2 id="listen-heading" class="font-display text-xl text-brut-text">Listen</h2>
-        <ul class="flex flex-wrap gap-x-8 gap-y-4 list-none p-0 m-0 font-mono text-xs uppercase tracking-widest">
+        <ul class="flex flex-wrap justify-center gap-x-8 gap-y-4 list-none p-0 m-0 font-mono text-xs uppercase tracking-widest">
           <li><a href="https://open.spotify.com/album/3BJ4t4KMdyO02ddTeLma8D" rel="noreferrer" target="_blank" class="group inline-flex min-h-11 flex-col items-center gap-1 text-brut-text hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150"><img src="/static/soultek/icon-spotify.png" alt="" aria-hidden="true" width="64" height="64" class="size-6 brightness-0 invert motion-safe:transition-transform motion-safe:duration-200 group-hover:scale-110">Spotify</a></li>
           <li><a href="https://music.youtube.com/playlist?list=OLAK5uy_m5vxU-YpyLbuTazGk4KpoDxz_lH4BTD7s" rel="noreferrer" target="_blank" class="group inline-flex min-h-11 flex-col items-center gap-1 text-brut-text hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150"><img src="/static/soultek/icon-youtube.png" alt="" aria-hidden="true" width="64" height="64" class="size-6 brightness-0 invert motion-safe:transition-transform motion-safe:duration-200 group-hover:scale-110">YouTube Music</a></li>
           <li><a href="https://music.apple.com/nl/album/1800081440" rel="noreferrer" target="_blank" class="group inline-flex min-h-11 flex-col items-center gap-1 text-brut-text hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150"><img src="/static/soultek/icon-apple-music.png" alt="" aria-hidden="true" width="64" height="64" class="size-6 brightness-0 invert motion-safe:transition-transform motion-safe:duration-200 group-hover:scale-110">Apple Music</a></li>
@@ -192,12 +193,15 @@
           close.focus();
           return;
         }
+        // 0079: one move. The turn starts at 0; the expander starts at 40ms while the card is
+        // still turning and lands at 320ms; the front fades 150-330ms; the card hides and the
+        // content fades in at 330ms.
         hero.dataset.state = "flipped";
-        later(() => { hero.dataset.state = "faded"; }, 500);
+        later(() => { hero.dataset.state = "faded"; }, 150);
         later(() => {
           hero.dataset.state = "open";
           close.focus();
-        }, 750);
+        }, 330);
       };
       const shut = () => {
         clear();

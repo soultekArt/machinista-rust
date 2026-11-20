@@ -35,6 +35,20 @@ html, body { margin: 0; background: var(--ink); }
   letter-spacing: 0.1em;
 }
 #preview-bar .actions { display: flex; gap: 0.5rem; }
+/* 0078: the prototype's state switch, in the bar. One line, scrolled sideways when the screen is
+   narrow, so the bar's height never changes. */
+#preview-bar .states {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  overflow-x: auto;
+  white-space: nowrap;
+  scrollbar-width: none;
+}
+#preview-bar .states::-webkit-scrollbar { display: none; }
+#preview-bar .states button { padding: 0.15rem 0.5rem; font-size: 0.7rem; }
 #preview-bar button {
   box-sizing: border-box;
   border: 2px solid currentColor;

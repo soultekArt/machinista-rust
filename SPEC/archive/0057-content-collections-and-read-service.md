@@ -1,6 +1,6 @@
 # 0057 - Content collections, registry and read service
 
-Status: review
+Status: done
 Phase: implement
 Blocked by: none
 Blocks: 0058, 0059, 0061, 0062

@@ -1,6 +1,6 @@
 # 0064 - /manage login: only the sign-in card, centred
 
-Status: review
+Status: done
 Phase: prototype
 Blocked by: none
 Blocks: 0065

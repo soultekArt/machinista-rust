@@ -1,6 +1,6 @@
 # 0061 - The home page reads content
 
-Status: review
+Status: done
 Phase: implement
 Blocked by: 0057, 0059
 Blocks: 0063
@@ -55,3 +55,18 @@ Verified with a saved `hero.title`: the frame's SSR HTML contains the JSON and t
 shows it with no console errors, and the content-editing/card-video/`npm run check` suites stay
 green. The earlier hydration failure only affected the SuspenseBoundary loader; this path has no
 suspense.
+
+## Outcome
+
+Done (2026-11-20). `content_blocking` (`crates/web/src/content.rs`, ureq behind the `server`
+feature) reads the page's `page_content` rows during SSR, merges them over the registry defaults and
+caches the result for `CACHE_TTL` in a second, blocking cache; `layout.rs` embeds the resolved
+content as `#content-data` and `read_embedded_content` hydrates the client from that JSON, so the
+saved values are in the first HTML (no suspense, no flash, crawlers see them). Header, home, card,
+listen and footer read the `Signal<Content>` context, and `try_consume_context` keeps a render
+without a provider on the registry defaults. No rows renders today's page; a PocketBase outage
+renders the same defaults with a `tracing::warn!`. `the_home_renders_saved_content` pins a provided
+title, media URL and video id with every id and `data-proto` unchanged, and
+`invalidate` clears both caches on a save or reset. Both test sets, `npm run check` and the
+content-editing/card-video suites green; checked live in the frame (saved title shown, then reset
+back to `ImMoRtAL MemORIES`).

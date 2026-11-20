@@ -1,6 +1,6 @@
 # 0007 - /manage authenticates a dedicated editor account, server-side
 
-Status: accepted (2026-11-16)
+Status: accepted (2026-11-16); superseded in part by 0008 (the first account can be created at `/manage` while `editors` is empty)
 
 ## Context
 
