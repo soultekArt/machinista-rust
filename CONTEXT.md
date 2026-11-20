@@ -53,6 +53,15 @@ See `SPEC/DESIGN.md` for design rules and `SPEC/WORKFLOW.md` for the enforceable
 
 ## Changelog
 
+- **2026-11-20** - Prod stack can be claimed: after plan 0055 closed, the rebuilt :3100 container
+  showed `/manage`'s sign-in card with an empty `editors` collection, because the prod `app` service
+  never received `POCKETBASE_ADMIN_TOKEN` and ADR 0008's setup route needs it (503 without, per the
+  ADR). `compose.yaml` now passes `${POCKETBASE_ADMIN_TOKEN:-}` to `app` with the ADR note; unset is
+  a no-op, so a host that never sets it keeps the sign-in page. `README.md`'s "Editing content" and
+  "Deploying" sections were still telling the pre-0070 story (create the account in the admin UI;
+  the token is review-only) and now describe the setup card and the token's one non-review use.
+  Verified live on :3100 (`#manage-setup` renders, review routes still 404, preview untouched);
+  ticket 0096.
 - **2026-11-20** - Content editing shipped (plan 0055, tickets 0056-0095, 40 tickets in 19 review
   rounds): the `editors` auth collection and the `page_content` key/value store behind the typed
   registry in `crates/shared`, an editor session in an opaque HttpOnly cookie scoped to `/manage`,

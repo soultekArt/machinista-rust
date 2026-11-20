@@ -31,6 +31,9 @@ services:
       - PORT=3000
       - POCKETBASE_URL=${POCKETBASE_URL:-http://pocketbase:8090}
       - APP_MODE=prod
+      # ADR 0008: the first-run setup card can only check and claim an empty `editors`
+      # collection with the server-held admin token. Unset it once setup is done.
+      - POCKETBASE_ADMIN_TOKEN=${POCKETBASE_ADMIN_TOKEN:-}
     depends_on:
       - pocketbase
 

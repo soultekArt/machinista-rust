@@ -87,8 +87,11 @@ record PocketBase itself rejects comes back as 422 with the address kept in the 
 
 The home page's copy, card artwork, video id and links can be changed without a deploy.
 
-- Create the editor account once in PocketBase's admin UI (`http://127.0.0.1:8090/_/` -> Collections ->
-  `editors` -> New record): an email and password. Signup is closed; no credential lives in the repo.
+- Create the editor account once: on an empty `editors` collection, `/manage` offers the first-run
+  setup card and the first visitor creates the single account (ADR 0008). That route needs the
+  server-held `POCKETBASE_ADMIN_TOKEN` to check and claim the collection; once an account exists the
+  card disappears and the write route answers 409. Extra accounts and password resets stay a
+  PocketBase admin UI task (`http://127.0.0.1:8090/_/`); no credential lives in the repo.
 - Sign in at `/manage` (no link on the public page). Text changes save in place; the card artwork
   accepts PNG, JPEG or WebP up to 5 MB and is served from `/content/media/...`.
 - Every field falls back to the static value in the code when nothing is saved; `Reset` removes the
@@ -134,7 +137,10 @@ and mounts the assets.
   directory that holds the same folders. A wrong cwd returns 404 for `/static/*`, not an error.
 - **Environment:** `PORT` (default 3000), `POCKETBASE_URL` (the app's PocketBase), `APP_MODE=prod`
   (a review build set to `prod` starts in review mode; a prod build refuses `preview` and exits 2).
-  Review-only settings (`POCKETBASE_ADMIN_TOKEN`, `SPEC_HTML_DIR`) are ignored by the prod image.
+  `POCKETBASE_ADMIN_TOKEN` is the one setting that is not review-only: the first-run setup route
+  needs it to claim an empty `editors` collection (ADR 0008), so set it until setup is done and
+  unset it after; `compose.yaml` passes `${POCKETBASE_ADMIN_TOKEN:-}`, so a host that never sets it
+  keeps the sign-in card. `SPEC_HTML_DIR` is ignored by the prod image.
 - **Assets:** the image bakes `SPEC/assets` in; mounting a host copy at `/app/SPEC/assets:ro` lets
   you change images without rebuilding. `compose.yaml` does exactly that.
 - **PocketBase:** the app needs a reachable `POCKETBASE_URL` for the 0024 subscribe write once that
