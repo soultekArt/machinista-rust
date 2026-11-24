@@ -465,7 +465,8 @@ try {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.waitForTimeout(400);
 
-  // 9. A comment written from the sidebar is saved and listed.
+  // 9. A comment written from the sidebar is saved and listed, and its row writes the flow status
+  // and the ticket link (0023).
   const marker = `e2e ${Date.now()}`;
   await page.fill("#inspect-body", marker);
   await page.click("#inspect-save");
@@ -479,10 +480,27 @@ try {
     listed.list.includes(marker),
     listed.status || listed.list.slice(0, 80),
   );
+  const row = page.locator("#inspect-list li", { hasText: marker });
+  await row.locator("[data-ticket]").fill("0023");
+  await row.locator("[data-ticket]").press("Tab");
+  await page.waitForTimeout(900);
+  // A flow status is hidden from the default scope by design, so read it back under All.
+  await row.locator("[data-status]").selectOption("implemented");
+  await page.waitForTimeout(900);
+  await page.reload({ waitUntil: "networkidle" });
+  await setPanel(true);
+  await page.locator('#preview-inspect [data-scope="all"]').click();
+  await page.waitForTimeout(900);
+  const updated = page.locator("#inspect-list li", { hasText: marker });
+  const updatedText = await updated.innerText();
+  record(
+    "a comment's status and ticket survive a reload",
+    updatedText.includes("Implemented") && updatedText.includes("0023"),
+    updatedText.replace(/\n/g, " ").slice(0, 120),
+  );
   // The check writes a real record; archive it through the sidebar's own control so repeated runs
   // do not pile up comments in the review database.
-  const created = page.locator("#inspect-list li", { hasText: marker }).locator("[data-archive]");
-  await created.click();
+  await updated.locator("[data-archive]").click();
   await page.waitForTimeout(900);
   record(
     "the archived comment leaves the review list",
@@ -523,19 +541,25 @@ try {
   await setPanel(true);
   await page.waitForTimeout(600);
   const manageFrame = page.frameLocator("#preview-frame");
-  await manageFrame.locator("#manage-setup-email").click();
-  await page.keyboard.type("reviewer@example.test");
-  const form = await manageFrame.locator("body").evaluate(() => ({
-    value: document.querySelector("#manage-setup-email")?.value ?? "",
-    focused: document.activeElement?.id ?? "",
+  // /manage is the first-run setup while `editors` is empty and the sign-in once it has an account;
+  // the check reads whichever form is live, so it holds in both states.
+  const manage = await manageFrame.locator("body").evaluate(() => ({
+    email: document.querySelector("#manage-setup-email") ? "#manage-setup-email" : "#manage-email",
+    section: document.querySelector("#manage-setup") ? "#manage-setup" : "#manage-login",
   }));
+  await manageFrame.locator(manage.email).click();
+  await page.keyboard.type("reviewer@example.test");
+  const form = await manageFrame.locator("body").evaluate((_body, email) => ({
+    value: document.querySelector(email)?.value ?? "",
+    focused: document.activeElement?.id ?? "",
+  }), manage.email);
   const badgeAfterControl = await page.evaluate(
     () => document.getElementById("inspect-picked")?.innerText.trim() ?? "",
   );
   record(
     "Inspect leaves form controls usable and unpicked",
     form.value === "reviewer@example.test" &&
-      form.focused === "manage-setup-email" &&
+      form.focused === manage.email.slice(1) &&
       badgeAfterControl === "Click an element in the page to select it.",
     JSON.stringify({ ...form, badgeAfterControl }),
   );
@@ -544,7 +568,7 @@ try {
   const pickedTitle = await page.evaluate(
     () => document.getElementById("inspect-picked")?.innerText.trim() ?? "",
   );
-  record("Inspect still picks a non-control element", pickedTitle === "#manage-setup", pickedTitle);
+  record("Inspect still picks a non-control element", pickedTitle === manage.section, pickedTitle);
 
   // 0078: the prototype's states ride the review bar, only while the prototype is showing.
   await click("prototype");

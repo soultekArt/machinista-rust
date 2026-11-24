@@ -53,6 +53,19 @@ See `SPEC/DESIGN.md` for design rules and `SPEC/WORKFLOW.md` for the enforceable
 
 ## Changelog
 
+- **2026-11-24** - Comment status and ticket link from the review UI (plan 0019 closed, ticket 0023):
+  each Inspect comment row now carries a flow-status select and a four-digit ticket field, both
+  writing `PATCH /__preview/comments/:id` - the same route `apply-comments` uses. The route validates
+  against `shared::COMMENT_STATUSES` (never `archived`; the archive route owns it), takes an empty or
+  four-digit ticket, refuses an empty patch, keeps the admin token server-side and returns the
+  updated record. Eight route tests pin status, ticket, unknown status, archived, empty patch,
+  malformed ticket, missing token and unsafe id; `router_with` is the mock-PocketBase seam. The
+  `apply-comments` and `WORKFLOW` status sections name the route and the ticket `in-progress` ↔
+  comment `in_progress` mapping. Also fixed the sidebar run line (`/__preview/run` now returns
+  `{run, label}`, pinned by a test) and made e2e 0081 read whichever `/manage` form is live (setup
+  vs sign-in). Gate: `commit gate: ok`, fmt and clippy clean, 54 prod + 69 all-features tests,
+  `npm run check` 35/35, `npm run css:check` clean. Tickets 0026-0028 (done since 2026-11-02) were
+  archived with 0023; `SPEC/tickets/` is empty.
 - **2026-11-20** - Prod stack can be claimed: after plan 0055 closed, the rebuilt :3100 container
   showed `/manage`'s sign-in card with an empty `editors` collection, because the prod `app` service
   never received `POCKETBASE_ADMIN_TOKEN` and ADR 0008's setup route needs it (503 without, per the

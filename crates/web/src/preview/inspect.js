@@ -376,6 +376,11 @@
     archived: "Archived",
   };
   const statusLabel = (key) => STATUS_LABELS[key] ?? key;
+  // A flow status is a status the sidebar may write; archiving is its own endpoint.
+  const FLOW_STATUSES = Object.entries(STATUS_LABELS).filter(([key]) => key !== "archived");
+  const patchStatusFor = (code) =>
+    ({ 400: "The change was rejected.", 422: "The change was rejected.", 503: "PocketBase is not configured." }[code] ||
+      "Could not reach PocketBase.");
 
   function screenBar() {
     const current = frame.dataset.screen || "desktop";
@@ -403,9 +408,19 @@
       comments
         .map(
           (c) => `<li class="comment">
-            <p class="meta">${esc(c.element_id)} · ${esc(statusLabel(c.status))}</p>
+            <p class="meta">${esc(c.element_id)} · ${esc(statusLabel(c.status))}${c.ticket ? ` · ticket ${esc(c.ticket)}` : ""}</p>
             <p>${esc(c.body)}</p>
-            <button type="button" class="chip" data-archive="${esc(c.id)}">Archive</button></li>`,
+            <div class="comment-controls">
+              <label>Status
+                <select data-status="${esc(c.id)}">${FLOW_STATUSES.map(
+                  ([key, label]) => `<option value="${key}"${key === c.status ? " selected" : ""}>${label}</option>`,
+                ).join("")}</select>
+              </label>
+              <label>Ticket
+                <input type="text" data-ticket="${esc(c.id)}" value="${esc(c.ticket)}" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="0000" aria-label="Ticket for ${esc(c.element_id)}">
+              </label>
+              <button type="button" class="chip" data-archive="${esc(c.id)}">Archive</button>
+            </div></li>`,
         )
         .join("") ||
       `<li class="meta">${scope === "all" ? "No comments in this run." : "No comments to review."}</li>`;
@@ -432,6 +447,16 @@
         render();
       });
     }
+    for (const select of panel.querySelectorAll("[data-status]")) {
+      select.addEventListener("change", () =>
+        update(select.dataset.status, { status: select.value }, "Status updated."),
+      );
+    }
+    for (const input of panel.querySelectorAll("[data-ticket]")) {
+      input.addEventListener("change", () =>
+        update(input.dataset.ticket, { ticket: input.value.trim() }, "Ticket linked."),
+      );
+    }
     for (const preset of panel.querySelectorAll("[data-screen]")) {
       preset.addEventListener("click", () => setScreen(preset.dataset.screen));
     }
@@ -454,6 +479,26 @@
     } catch {
       node.textContent = "archived comments: SPEC/archive";
     }
+  }
+
+  // 0023: the row writes the flow status and the ticket through the preview's own route, which
+  // keeps the admin token server-side (the agent uses the same route, not PocketBase directly).
+  async function update(id, patch, done) {
+    const status = document.getElementById("inspect-status");
+    const fail = (message) => {
+      status.className = "danger";
+      status.textContent = message;
+    };
+    const res = await fetch(`/__preview/comments/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(patch),
+    });
+    if (!res.ok) return fail(patchStatusFor(res.status));
+    await render();
+    const now = document.getElementById("inspect-status");
+    now.className = "success";
+    now.textContent = done;
   }
 
   async function save() {

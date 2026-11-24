@@ -29,7 +29,7 @@ export const PROTO_URL = process.env.PROTO_URL || `${APP_URL}${PROTO_PATH}`;
 // not whichever folder this machine happens to have on disk.
 export const PROTOTYPE_DIR = process.env.SPEC_HTML_DIR ?? defaultPrototypeDir();
 export const EXPECTED_CHECKS = 4 * WIDTHS.length; // styled, overflow, elements present, prototype match
-export const EXPECTED_PROTOTYPE = 34; // +2 (0081 controls/pick) +3 (0078 chips, app hidden, no states) +1 (0090 pick cursor)
+export const EXPECTED_PROTOTYPE = 35; // +2 (0081 controls/pick) +3 (0078 chips, app hidden, no states) +1 (0090 pick cursor) +1 (0023 status+ticket)
 
 // Review-shell geometry, measured the same way in the browser checks as the server builds it.
 // `shell` selects which frame of the shell: "prototype" (the raw SPEC/html file) or "app".

@@ -36,6 +36,8 @@ pub struct Comment {
     pub proto_path: String,
     pub body: String,
     pub status: String,
+    /// The ticket this comment is work for; empty when it is not linked yet.
+    pub ticket: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -110,6 +112,7 @@ fn parse_records(records: &[Value]) -> Vec<Comment> {
             proto_path: field(r, "proto_path"),
             body: field(r, "body"),
             status: field(r, "status"),
+            ticket: field(r, "ticket"),
         })
         .collect()
 }
@@ -262,9 +265,81 @@ pub async fn archive_comment(State(cfg): State<PreviewConfig>, Path(id): Path<St
     }
 }
 
+/// A partial update from the sidebar: the flow status and the ticket the comment is work for.
+#[derive(Debug, Default, Deserialize)]
+pub struct CommentPatch {
+    #[serde(default)]
+    pub status: Option<String>,
+    #[serde(default)]
+    pub ticket: Option<String>,
+}
+
+impl CommentPatch {
+    fn validate(&self) -> Result<(), &'static str> {
+        if self.status.is_none() && self.ticket.is_none() {
+            return Err("send a status or a ticket");
+        }
+        if let Some(status) = &self.status {
+            let known = shared::COMMENT_STATUSES
+                .iter()
+                .any(|(key, _)| key == status);
+            // Archiving is its own route: a flow-status PATCH never writes `archived`.
+            if !known || status == "archived" {
+                return Err("unknown status");
+            }
+        }
+        if let Some(ticket) = &self.ticket {
+            let four_digits = ticket.len() == 4 && ticket.chars().all(|c| c.is_ascii_digit());
+            if !ticket.is_empty() && !four_digits {
+                return Err("a ticket is four digits");
+            }
+        }
+        Ok(())
+    }
+
+    fn payload(&self) -> Value {
+        let mut payload = serde_json::Map::new();
+        if let Some(status) = &self.status {
+            payload.insert("status".into(), Value::String(status.clone()));
+        }
+        if let Some(ticket) = &self.ticket {
+            payload.insert("ticket".into(), Value::String(ticket.clone()));
+        }
+        Value::Object(payload)
+    }
+}
+
+/// `PATCH /__preview/comments/:id` - the flow status and the ticket link, with the server's token.
+pub async fn update_comment(
+    State(cfg): State<PreviewConfig>,
+    Path(id): Path<String>,
+    Json(patch): Json<CommentPatch>,
+) -> Response {
+    if !super::is_safe_name(&id) {
+        return StatusCode::BAD_REQUEST.into_response();
+    }
+    if let Err(message) = patch.validate() {
+        return (StatusCode::UNPROCESSABLE_ENTITY, message).into_response();
+    }
+    let result = call(
+        &cfg,
+        PocketBaseCall {
+            method: reqwest::Method::PATCH,
+            path: format!("/{id}"),
+            body: Some(patch.payload()),
+        },
+    )
+    .await;
+    match result {
+        Ok(value) => (StatusCode::OK, Json(parse_records(&[value]))).into_response(),
+        Err(response) => *response,
+    }
+}
+
 /// The review run the sidebar is showing.
 pub async fn current_run() -> impl IntoResponse {
-    Json(serde_json::json!({ "run": shared::current_run() }))
+    let run = shared::current_run();
+    Json(serde_json::json!({ "run": run, "label": shared::run_label(run) }))
 }
 
 pub fn urlencode(value: &str) -> String {
@@ -282,6 +357,143 @@ pub fn urlencode(value: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::preview::router_with;
+    use axum::body::Body;
+    use axum::http::{header, Request};
+    use std::sync::{Arc, Mutex};
+    use tower::ServiceExt;
+
+    /// One request the mock PocketBase received, so the test checks what the route wrote.
+    #[derive(Debug, Default)]
+    struct Captured {
+        method: String,
+        path: String,
+        body: Value,
+    }
+
+    /// A stand-in PocketBase: records every request and answers `record`.
+    async fn mock_pocketbase(record: Value) -> (String, Arc<Mutex<Vec<Captured>>>) {
+        let captured = Arc::new(Mutex::new(Vec::new()));
+        let sink = captured.clone();
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let app = axum::Router::new()
+            .fallback(
+                move |axum::extract::State(record): axum::extract::State<Value>,
+                      request: Request<Body>| async move {
+                    let method = request.method().to_string();
+                    let path = request.uri().path().to_string();
+                    let bytes = axum::body::to_bytes(request.into_body(), 64 * 1024)
+                        .await
+                        .unwrap();
+                    let body = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
+                    sink.lock().unwrap().push(Captured { method, path, body });
+                    Json(record)
+                },
+            )
+            .with_state(record);
+        tokio::spawn(async move {
+            let _ = axum::serve(listener, app).await;
+        });
+        (format!("http://{address}"), captured)
+    }
+
+    fn config(base: &str, token: Option<&str>) -> PreviewConfig {
+        PreviewConfig {
+            html_dirs: Vec::new(),
+            pocketbase_url: base.to_string(),
+            pocketbase_token: token.map(str::to_string),
+        }
+    }
+
+    async fn patch(cfg: PreviewConfig, id: &str, body: &str) -> Response {
+        router_with(cfg)
+            .oneshot(
+                Request::builder()
+                    .method("PATCH")
+                    .uri(format!("/__preview/comments/{id}"))
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(Body::from(body.to_string()))
+                    .unwrap(),
+            )
+            .await
+            .unwrap()
+    }
+
+    async fn body_text(response: Response) -> String {
+        let bytes = axum::body::to_bytes(response.into_body(), 1024 * 1024)
+            .await
+            .unwrap();
+        String::from_utf8(bytes.to_vec()).unwrap()
+    }
+
+    fn stored_comment(status: &str, ticket: &str) -> Value {
+        serde_json::json!({
+            "id": "abc123",
+            "view": "index",
+            "element_id": "home-hero",
+            "proto_path": "home.hero",
+            "body": "the crop is off",
+            "status": status,
+            "ticket": ticket,
+        })
+    }
+
+    #[tokio::test]
+    async fn the_run_endpoint_names_the_run() {
+        let response = router_with(config("http://127.0.0.1:9", None))
+            .oneshot(
+                Request::builder()
+                    .uri("/__preview/run")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let text = body_text(response).await;
+        assert!(
+            text.contains(&format!("\"run\":\"{}\"", shared::current_run())),
+            "{text}"
+        );
+        assert!(
+            text.contains(&format!(
+                "\"label\":\"{}\"",
+                shared::run_label(shared::current_run())
+            )),
+            "{text}"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_status_patch_reaches_pocketbase_and_is_returned() {
+        let (base, captured) = mock_pocketbase(stored_comment("implemented", "")).await;
+        let response = patch(
+            config(&base, Some("test-token")),
+            "abc123",
+            r#"{"status":"implemented"}"#,
+        )
+        .await;
+        assert_eq!(response.status(), StatusCode::OK);
+        let text = body_text(response).await;
+        assert!(
+            !text.contains("test-token"),
+            "the token must never reach the browser"
+        );
+        assert!(text.contains("\"status\":\"implemented\""), "{text}");
+        let calls = captured.lock().unwrap();
+        assert_eq!(calls.len(), 1);
+        assert_eq!(calls[0].method, "PATCH");
+        assert!(
+            calls[0].path.ends_with("/records/abc123"),
+            "{}",
+            calls[0].path
+        );
+        assert_eq!(
+            calls[0].body,
+            serde_json::json!({ "status": "implemented" })
+        );
+    }
 
     #[test]
     fn a_new_comment_is_open_and_carries_the_current_run() {
@@ -294,6 +506,99 @@ mod tests {
         assert_eq!(payload["status"], DEFAULT_STATUS);
         assert_eq!(payload["run"], shared::current_run());
         assert_eq!(payload["body"], "fix the crop");
+    }
+
+    #[tokio::test]
+    async fn a_ticket_patch_is_stored_and_returned() {
+        let (base, captured) = mock_pocketbase(stored_comment("open", "0023")).await;
+        let response = patch(
+            config(&base, Some("test-token")),
+            "abc123",
+            r#"{"ticket":"0023"}"#,
+        )
+        .await;
+        assert_eq!(response.status(), StatusCode::OK);
+        let text = body_text(response).await;
+        assert!(text.contains("\"ticket\":\"0023\""), "{text}");
+        assert_eq!(
+            captured.lock().unwrap()[0].body,
+            serde_json::json!({ "ticket": "0023" })
+        );
+    }
+
+    #[tokio::test]
+    async fn an_unknown_status_is_refused_before_pocketbase() {
+        let (base, captured) = mock_pocketbase(stored_comment("open", "")).await;
+        let response = patch(
+            config(&base, Some("test-token")),
+            "abc123",
+            r#"{"status":"nope"}"#,
+        )
+        .await;
+        assert_eq!(response.status(), StatusCode::UNPROCESSABLE_ENTITY);
+        assert!(captured.lock().unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn a_flow_patch_never_archives() {
+        let (base, captured) = mock_pocketbase(stored_comment("open", "")).await;
+        let response = patch(
+            config(&base, Some("test-token")),
+            "abc123",
+            r#"{"status":"archived"}"#,
+        )
+        .await;
+        assert_eq!(response.status(), StatusCode::UNPROCESSABLE_ENTITY);
+        assert!(captured.lock().unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn an_empty_patch_is_refused() {
+        let (base, captured) = mock_pocketbase(stored_comment("open", "")).await;
+        let response = patch(config(&base, Some("test-token")), "abc123", "{}").await;
+        assert_eq!(response.status(), StatusCode::UNPROCESSABLE_ENTITY);
+        assert!(captured.lock().unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn a_malformed_ticket_is_refused() {
+        let (base, captured) = mock_pocketbase(stored_comment("open", "")).await;
+        for ticket in ["23", "00231", "abcd", "00 23"] {
+            let body = format!(r#"{{"ticket":"{ticket}"}}"#);
+            let response = patch(config(&base, Some("test-token")), "abc123", &body).await;
+            assert_eq!(
+                response.status(),
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "{ticket}"
+            );
+        }
+        assert!(captured.lock().unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn a_patch_without_a_token_answers_503() {
+        let response = patch(
+            config("http://127.0.0.1:9", None),
+            "abc123",
+            r#"{"status":"validated"}"#,
+        )
+        .await;
+        assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
+        let text = body_text(response).await;
+        assert!(!text.contains("test-token"));
+    }
+
+    #[tokio::test]
+    async fn an_unsafe_id_is_refused() {
+        let (base, captured) = mock_pocketbase(stored_comment("open", "")).await;
+        let response = patch(
+            config(&base, Some("test-token")),
+            "ABC",
+            r#"{"status":"validated"}"#,
+        )
+        .await;
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+        assert!(captured.lock().unwrap().is_empty());
     }
 
     #[test]

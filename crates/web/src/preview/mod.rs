@@ -54,7 +54,12 @@ impl PreviewConfig {
 }
 
 pub fn router() -> Router {
-    use axum::routing::post;
+    router_with(PreviewConfig::from_env())
+}
+
+/// The router over an explicit config: the route tests hand it a mock PocketBase, prod reads env.
+pub fn router_with(config: PreviewConfig) -> Router {
+    use axum::routing::{patch, post};
 
     Router::new()
         .route(
@@ -73,11 +78,12 @@ pub fn router() -> Router {
             "/__preview/comments",
             get(comments::list_comments).post(comments::create_comment),
         )
+        .route("/__preview/comments/{id}", patch(comments::update_comment))
         .route(
             "/__preview/comments/{id}/archive",
             post(comments::archive_comment),
         )
-        .with_state(PreviewConfig::from_env())
+        .with_state(config)
 }
 
 /// Only `[a-z0-9_-]` names reach the filesystem, so traversal is impossible.

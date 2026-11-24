@@ -1,6 +1,6 @@
 # Plan 0019 - Conclude the template
 
-Status: in progress (0021 and 0025 in progress, 2026-11-06)
+Status: done (2026-11-24)
 Date: 2026-11-02
 Source: `INIT.md`, `HANDOVER.md`, review of the state at commit `e3fe698`
 
@@ -118,3 +118,21 @@ lands first and 0025 builds on it.
   same facts (manifest served as `application/manifest+json` in both feature sets, head links,
   registration present in prod and absent in preview). Why `@tailwindcss/browser` is not
   precached is a comment on the cache list, not a test.
+
+## Outcome (2026-11-24)
+
+Every drift row is closed; the tickets are in `SPEC/archive/`:
+
+- D1 - 0020: Compare removed, the bar is **Prototype** / **Inspect**, both pressed toggles.
+- D2 - 0021: manifest, service worker, icons and prod-only registration.
+- D3 - 0022: the prod image builds, runs and is smoke-tested (`scripts/prod-smoke.sh`).
+- D4 - 0023: `PATCH /__preview/comments/:id` writes the flow status and the ticket from the sidebar
+  and from `apply-comments`, validated against `shared::COMMENT_STATUSES` (one state machine, no
+  second list).
+- D5 - 0024: the subscribe form is the worked prototype → PocketBase loop.
+- D6 - 0025: demo content and the stub dashboard are gone; the starting example is the home hero
+  plus the subscribe form.
+- D7: the docs that described Compare/the old layout were rewritten as each ticket landed.
+
+The Dioxus port (plan 0029 phase B) carried the fixes forward; 0023 was re-scoped to the Dioxus
+shell and closed last (`run/0023-comment-status-and-ticket`).

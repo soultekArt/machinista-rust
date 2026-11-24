@@ -234,3 +234,29 @@ html, body { margin: 0; background: var(--ink); }
 }
 #preview-inspect .comment { border: 2px solid var(--border); padding: 0.75rem; margin-bottom: 0.75rem; }
 #preview-inspect .comment p:last-child { margin-bottom: 0; }
+/* 0023: the row's own flow status and ticket link, in the sidebar's control language. */
+#preview-inspect .comment-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem; }
+#preview-inspect .comment-controls label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  color: var(--muted);
+  font-family: ui-monospace, monospace;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+#preview-inspect .comment-controls select,
+#preview-inspect .comment-controls input {
+  box-sizing: border-box;
+  min-height: 32px;
+  padding: 0.25rem 0.5rem;
+  background: var(--ink);
+  border: 2px solid var(--border);
+  color: var(--text);
+  font: inherit;
+  font-family: ui-monospace, monospace;
+  font-size: 0.75rem;
+}
+#preview-inspect .comment-controls input { width: 5.5rem; }
+#preview-inspect .comment-controls .chip { margin-left: auto; }

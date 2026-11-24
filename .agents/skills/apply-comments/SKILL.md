@@ -16,9 +16,14 @@ This skill only produces tickets. Implementation is `implement`, prototype chang
 
 - **Archive:** `POST /__preview/comments/:id/archive` sets `status = "archived"`. Use it for "handled";
   never a PATCH.
-- **Flow statuses** (`in_progress`, `prototype_ready`, `implemented`, `validated`, `wontfix`): a PATCH to
-  `http://127.0.0.1:8090/api/collections/prototype_comments/records/<id>` with the admin token. It
-  never writes `archived`.
+- **Flow statuses** (`in_progress`, `prototype_ready`, `implemented`, `validated`, `wontfix`) and the
+  ticket link: `PATCH http://127.0.0.1:3001/__preview/comments/<id>` with a JSON body such as
+  `{"status":"in_progress","ticket":"0023"}` (either field alone is fine, `ticket` empty unlinks).
+  The route holds the admin token server-side and validates both; it never writes `archived`. The
+  sidebar's status select and ticket input call the same route, so the UI and the agent share one
+  state machine.
+- **Ticket mapping.** A ticket's status uses a dash (`in-progress`, `SPEC/NUMBERING.md`); a comment's
+  key cannot (`in_progress`, PocketBase 0.40). They name the same state.
 
 ## Steps
 
@@ -43,7 +48,8 @@ This skill only produces tickets. Implementation is `implement`, prototype chang
    id. Each ticket has `Phase: prototype` (visual change) or `Phase: implement` (behaviour), scope and
    acceptance tests. One comment belongs to exactly one ticket; one ticket may cover several comments.
    Add new tickets to the plan's ticket table.
-6. **Link and mark.** For each comment, PATCH `{"status":"in_progress","ticket":"<id>"}`. The
+6. **Link and mark.** For each comment, PATCH the preview route above with
+   `{"status":"in_progress","ticket":"<id>"}`. The
    comment stays `in_progress` until `implement` moves it to `prototype_ready` or `implemented`.
 7. **Hand over.** Tell the developer the ticket ids, the comments each covers, and that the tickets are
    ready. Next: `prototype` for `Phase: prototype` tickets, then `implement` for the rest. Do not start them.

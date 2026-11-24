@@ -58,7 +58,7 @@ Commands are in `README.md` (Tests); the variants and what each covers:
 Ticket: `todo` → `in-progress` → `review` → `done` → archived.
 Comment (PocketBase): `open` → `in_progress` → `prototype_ready` → `implemented` → `validated`, or `wontfix`; `archived` once its ticket is in `SPEC/archive` (older feature run). Each comment carries a `run`; the preview shows only the current run (scopes: this run / open / all, archived excluded). Keys carry no dashes (PocketBase 0.40 select keys); labels shown to humans keep them ("In progress", "Prototype ready") and live in `shared::COMMENT_STATUSES`.
 
-The two stay in sync: a comment's `in-progress` means its linked ticket is `in-progress`; `validated` only after preview comparison passes.
+The two stay in sync: a comment's `in-progress` means its linked ticket is `in-progress`; `validated` only after preview comparison passes. Both are written through `PATCH /__preview/comments/:id` (the sidebar's status select and ticket field, and `apply-comments`), so the UI and the agent share one state machine; the linked ticket is the comment's `ticket` field (four digits).
 
 ## Skills
 
