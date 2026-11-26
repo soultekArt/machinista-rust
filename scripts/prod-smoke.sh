@@ -56,15 +56,17 @@ done
 
 echo "routes"
 check "/ answers 200" 200 "$(code "$app_url/")"
-check "/about answers 200" 200 "$(code "$app_url/about")"
-check "/assets/hero-dust-road.png answers 200" 200 "$(code "$app_url/assets/hero-dust-road.png")"
+check "/manage answers 200" 200 "$(code "$app_url/manage")"
+check "/about answers 404" 404 "$(code "$app_url/about")"
+check "/static/manifest.webmanifest answers 200" 200 "$(code "$app_url/static/manifest.webmanifest")"
+check "/static/soultek/soultek-logo.webp answers 200" 200 "$(code "$app_url/static/soultek/soultek-logo.webp")"
 check "/sw.js answers 200" 200 "$(code "$app_url/sw.js")"
 for path in /__preview/prototype/index /__preview/inspect.js /__preview/comments /__preview/run; do
   check "$path answers 404" 404 "$(code "$app_url$path")"
 done
 
 echo "responses carry no review chrome"
-for path in / /about; do
+for path in / /manage; do
   for needle in preview-bar preview-prototype-panel inspect.js __preview; do
     hits=$(curl -fsS "$app_url$path" | grep -cF -- "$needle" || true)
     check "$path free of '$needle'" 0 "$hits"
@@ -72,7 +74,7 @@ for path in / /about; do
 done
 
 # The worker is `include_str!`d into the binary (pwa.rs), so it is both served and compiled in.
-worker=$(curl -fsS "$app_url/sw.js" | grep -cF '/assets/manifest.webmanifest' || true)
+worker=$(curl -fsS "$app_url/sw.js" | grep -cF '/static/manifest.webmanifest' || true)
 check "/sw.js served from the binary" 1 "$worker"
 worker=$(curl -fsS "$app_url/sw.js" | grep -cF '__preview' || true)
 check "/sw.js free of '__preview'" 0 "$worker"
@@ -89,7 +91,7 @@ podman cp "$service_id:/app/web" "$binary"
 strings "$binary" >"$strings_file"
 # An empty or truncated binary would make every grep below count 0 and pass: fail loudly instead.
 check "binary lifted and non-empty" 1 "$([[ $(wc -c <"$binary") -gt 1000000 ]] && echo 1 || echo 0)"
-for needle in preview-bar __preview inspect.js pocketbase_comments; do
+for needle in preview-bar __preview inspect.js prototype_comments; do
   hits=$(grep -cF -- "$needle" "$strings_file" || true)
   check "binary free of '$needle'" 0 "$hits"
 done

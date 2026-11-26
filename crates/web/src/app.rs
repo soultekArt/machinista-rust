@@ -1,4 +1,5 @@
 use dioxus::prelude::*;
+use shared::site;
 
 use crate::layout::Shell;
 use crate::pages::home::Home;
@@ -17,9 +18,11 @@ pub enum Route {
 /// and stylesheet as the prototype.
 #[component]
 fn Head() -> Element {
+    let description = site::PWA_DESCRIPTION;
+    let og_title = format!("{} | {}", site::PRODUCT_TAGLINE, site::PRODUCT_NAME);
     rsx! {
         document::Meta { name: "viewport", content: "width=device-width, initial-scale=1.0" }
-        document::Meta { name: "theme-color", content: "#0A0A0A" }
+        document::Meta { name: "theme-color", content: site::THEME_COLOR }
         document::Link { rel: "manifest", href: "/static/manifest.webmanifest" }
         document::Link { rel: "icon", href: "/static/icons/favicon.svg", r#type: "image/svg+xml" }
         document::Link { rel: "apple-touch-icon", href: "/static/icons/icon-192.png" }
@@ -27,10 +30,10 @@ fn Head() -> Element {
         document::Link { rel: "preconnect", href: "https://fonts.gstatic.com", crossorigin: "anonymous" }
         // One stylesheet for prototype and app: Tailwind v4 built into SPEC/assets (DESIGN.md 4).
         document::Link { rel: "stylesheet", href: "/static/tailwind.css" }
-        document::Meta { name: "description", content: "Soultek — ImMoRtAL MemORIES. The music, the tarot world of Le voyage de Soulcito, and where to listen." }
-        document::Meta { property: "og:title", content: "ImMoRtAL MemORIES | Soultek" }
-        document::Meta { property: "og:description", content: "Soultek — ImMoRtAL MemORIES. The music, the tarot world of Le voyage de Soulcito, and where to listen." }
-        document::Meta { property: "og:image", content: "/static/soultek/card-the-dancer.png" }
+        document::Meta { name: "description", content: description }
+        document::Meta { property: "og:title", content: og_title.clone() }
+        document::Meta { property: "og:description", content: description }
+        document::Meta { property: "og:image", content: site::OG_IMAGE }
         document::Meta { property: "og:type", content: "website" }
         document::Meta { name: "twitter:card", content: "summary_large_image" }
     }

@@ -12,7 +12,8 @@ Later changes go through a review loop, never silently.
   Soulcito*, and the ways to listen and book.
 - Audience: listeners and bookers, on phones and desktops; they arrive from social links.
 - Surfaces: the home page and `/manage` (the editor's login and content form). `/manage` has no
-  link on the public page; the next run adds more pages, not more surfaces.
+  link on the public page; more pages are registered in the content registry and get their own
+  prototype, not a second public surface.
 
 ## 2. Visual tokens and theme
 
@@ -86,6 +87,10 @@ table matches `crates/web/tailwind.css` (the tan and the red were retuned during
 
 Each component has: a prototype anchor id, a `data-proto` value, a Rust location.
 Keep this table up to date; it is how an Inspect comment finds the code.
+
+The editable fields and the application identity live in the application-owned `site` module
+(ADR 0009); Inspect and `/manage` read that registry, so a new page is registered there rather than
+by editing the review or editor machinery.
 
 | Prototype id | `data-proto` | Rust location |
 | --- | --- | --- |
@@ -234,9 +239,9 @@ Component rules:
   links. The card is reachable by keyboard and opens with Enter or Space.
 - The modal moves focus into itself, returns focus to the card on close, and has the accessible
   name "Video" (it carries no visible title, ticket 0051).
-- Contrast: `#F5F5F5` on `#0A0A0A` passes AA; tan `#CB997E` on black passes for text and borders;
-  deep red is a fill under light text, except the editor's error line, which uses it as text on the
-  panel at 4.3:1 (recorded in section 8).
+- Contrast: `#F5F5F5` on `#0A0A0A` passes AA; tan `#DD614C` on black passes for text and borders;
+  deep red `#DC2626` is a fill under light text, except the editor's error line, which uses it as
+  text on the panel at 4.3:1 (recorded in section 8).
 - Mobile first: verify at 375, 768 and 1280. The title wraps rather than shrinks; the card keeps its
   ratio and never causes horizontal scroll.
 
@@ -259,10 +264,10 @@ Component rules:
 
 | Question | Decision |
 | --- | --- |
-| Palette | Black canvas and white text from soultek.art; tan `#CB997E` and deep red `#780000` from the landing design as accents. |
+| Palette | Black canvas and white text from soultek.art; tan `#DD614C` and deep red `#DC2626` as accents. |
 | Typography | Cinzel Decorative (display) and Libre Baskerville (body), both used by soultek.art; JetBrains Mono for labels. |
 | Imagery | Extracted from `designs/Soultek-Landing-Page.svg` and the artist's site into `SPEC/assets/soultek/`, downscaled, never hotlinked. |
-| Scope | Home page only, with the newsletter form in the footer. `/manage` and content editing are the next run. |
+| Scope | Home page plus `/manage` (editor login and content form), with the newsletter form in the footer. More pages register in the content registry. |
 | Video | The tarot card flips and opens `https://www.youtube.com/watch?v=L0pX3p9YzhU` in a 16:9 frame, loaded on click; close returns the card. |
 | Subscribe | Kept from the template: the footer form writes to PocketBase. |
 | PWA | Manifest, icons and service worker stay; theme colour follows the canvas. |
@@ -285,7 +290,7 @@ met, each for a reason recorded here rather than silently.
 | `flush` (WARN) | The card ends 30px above the footer rule: the hero is exactly one screen tall and the footer band starts at the fold, which is the design. |
 | `flush` (FAIL) on `/manage` at 375 | The editor state sheds the page's bottom padding so the rail and the content reach the footer's rule at ≥768 (0091); on a phone the rail is a row, the closing panel is the last row, and the footer rule follows it directly — the developer's 0091 review asked for no bottom gap at 375. |
 | `placeholder` | The subscribe section shows its three result states as sample data (`name@example.com`); no address or number is published. The copy is illustrative until the content run. |
-| `text-contrast` | The editor's error line is `brut-danger` `#dc2626` text on the panel's `brut-surface` (4.3:1), just under AA for small text. It is the palette's only red token and the review asked for red text there (0093); the deep red `#780000` stays a fill. |
+| `text-contrast` | The editor's error line is `brut-danger` `#dc2626` text on the panel's `brut-surface` (4.3:1), just under AA for small text. It is the palette's only red token and the review asked for red text there (0093); deep red stays a fill. |
 | `container-edges`, `hero-screen`, `one-heading`, `one-section`, `section-height`, `text-only`, `copy-headline`, `no-visual`, `fold-action` on `/manage` | `/manage` is an admin form, not a marketing page: one centred state card (setup, sign-in or the editor form), one page `h1` and a thin copyright footer. It has no hero, picture, moment or several screens; its inner content shares the header's edges, and the headings name the state, not a claim. Save closes the long form instead of sitting in the first screen: a sticky duplicate was tried and rejected because it covered keyboard-focused fields (`focus-hidden`). |
 | `row-lines`, `container-edges` on the editor form | The signed-in view is deliberately two columns: a Pages rail on the content edge and the form starting at the rail's right rule. A row's first item therefore starts at the form column, not the page margin; that split is the CMS layout. |
 | `action-repeat` on `/manage` | Each field carries its own Reset; the editor's model is one value, one reset, so the action repeats down the form by design. |

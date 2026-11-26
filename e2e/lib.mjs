@@ -1,6 +1,7 @@
 // Shared helpers: server discovery, page metrics, screenshot paths.
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -8,6 +9,8 @@ export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 // The prototype under SPEC/html is the source of truth; this script never edits it.
 export const OUT = join(ROOT, "e2e", "screenshots");
 export const APP_URL = process.env.APP_URL ?? "http://127.0.0.1:3001";
+// The cargo-installed CLI is not always on PATH (cargo bin is opt-in).
+const DX = process.env.DX ?? [join(process.env.CARGO_HOME ?? join(homedir(), ".cargo"), "bin", "dx"), "dx"].find((path) => existsSync(path)) ?? "dx";
 export const WIDTHS = [375, 768, 1280];
 
 // Measured selectors live in e2e/checks.json next to the prototype they describe.
@@ -80,7 +83,7 @@ export async function ensureServer() {
   const css = await run("npm", ["run", "css"]);
   if (css !== 0) throw new Error("cannot build the stylesheet (npm run css)");
   // The cargo-installed CLI, not npm's unrelated `dx` package.
-  const client = await run(process.env.DX ?? "dx", ["build", "--web"], join(ROOT, "crates", "web"));
+  const client = await run(DX, ["build", "--web"], join(ROOT, "crates", "web"));
   if (client !== 0) throw new Error("cannot build the wasm client (dx build --web)");
 
   const url = new URL(APP_URL);
@@ -130,7 +133,7 @@ function run(cmd, args, cwd = ROOT) {
 export async function buildPreview() {
   const css = await run("npm", ["run", "css"]);
   if (css !== 0) return false;
-  const client = await run(process.env.DX ?? "dx", ["build", "--web"], join(ROOT, "crates", "web"));
+  const client = await run(DX, ["build", "--web"], join(ROOT, "crates", "web"));
   if (client !== 0) return false;
   return (await run("cargo", ["build", "-q", "-p", "web", "--features", "preview"])) === 0;
 }

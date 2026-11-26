@@ -8,7 +8,7 @@ Playwright drives headless Chromium against the running app and its prototypes. 
   the raw `SPEC/html` file inside the shell's frame, leaving the wrapper (bar, sidebar, frame box)
   untouched, and the screen presets resize only the frame. The toggle is checked by computed style and painted
   state (open, close, reopen, close again), never by an attribute alone. Asserts the prototype and the app expose the same components in the same order. Assets
-  resolve identically because the app serves `/assets` from `SPEC/assets` in production and in preview.
+  resolve identically because the app serves `/static` from `SPEC/assets` in production and in preview.
 - `e2e/content-editing.mjs` - the content feature (tickets 0060-0063): creates a temporary editor,
   signs in at `/manage`, saves a title the home page then shows, resets it, and proves an
   unauthenticated write is refused; it removes its rows and the editor.

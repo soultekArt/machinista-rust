@@ -144,8 +144,7 @@ pub static INSPECT_JS: &str = include_str!("inspect.js");
 
 /// The inspect script's URL. It is loaded on every page, so a change to it must not be served from
 /// a browser cache: the content hash changes the URL with the content.
-// The review shell (preview_shell) is the next checkpoint and is its only caller until then.
-#[allow(dead_code)]
+// The review shell (preview_shell) is its only caller.
 pub fn inspect_js_src() -> String {
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
     for byte in INSPECT_JS.bytes() {

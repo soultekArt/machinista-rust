@@ -4,13 +4,14 @@ Hard-to-reverse decisions, one file per decision, `NNNN-<slug>.md` with Context,
 Consequences. Plans in `SPEC/plans/` hold the reasoning for one change; an ADR here records a
 choice the project will live with, and `CONTEXT.md` keeps the running vocabulary.
 
-| Id | Decision |
-| --- | --- |
-| 0001 | Preview mode is a compile-time cargo feature |
-| 0002 | PocketBase select keys carry no dashes, labels live in Rust |
-| 0003 | One prototype home (`SPEC/html`), translated into Rust |
-| 0004 | Dioxus fullstack replaces Axum + Maud + htmx (rust-ui components) |
-| 0005 | One agent-neutral skill folder, `.agents/skills` |
-| 0006 | Editable content is key/value in PocketBase with a typed Rust registry |
-| 0007 | `/manage` authenticates a dedicated editor account, server-side |
-| 0008 | First-run setup claims the empty `editors` collection |
+| Id | Decision | Status |
+| --- | --- | --- |
+| 0001 | Preview mode is a compile-time cargo feature | accepted; amended 2026-11-25 (crate paths) |
+| 0002 | PocketBase select keys carry no dashes, labels live in Rust | accepted |
+| 0003 | One prototype home (`SPEC/html`), translated into Rust | accepted; amended 2026-11-25 (paths and guard) |
+| 0004 | Dioxus fullstack replaces Axum + Maud + htmx (rust-ui components) | accepted; amended 2026-11-25 (Axum routes) |
+| 0005 | One agent-neutral skill folder, `.agents/skills` | accepted |
+| 0006 | Editable content is key/value in PocketBase with a typed Rust registry | accepted; page scope implemented by plan 0097 |
+| 0007 | `/manage` authenticates a dedicated editor account, server-side | accepted; amended by 0008 |
+| 0008 | First-run setup claims the empty `editors` collection | accepted |
+| 0009 | Template machinery and application code have one boundary | accepted (2026-11-25) |

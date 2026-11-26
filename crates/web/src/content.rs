@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
-use shared::content::{field, Page};
+use shared::site::{field, Page};
 
 /// Saved content changes rarely and the page must stay fast; a save invalidates the cache.
 pub const CACHE_TTL: Duration = Duration::from_secs(30);
@@ -33,12 +33,12 @@ pub fn media_url(page: Page, key: &str, updated: &str) -> String {
 /// Fold PocketBase rows into the registry. An absent, blank or unknown row changes nothing; an
 /// image row without an uploaded file is ignored; a known image row becomes its media URL.
 pub fn merge(page: Page, rows: &[Row]) -> Content {
-    let mut content = Content::default();
+    let mut content = shared::site::content();
     for row in rows {
         let Some(definition) = field(&row.key) else {
             continue;
         };
-        if definition.page != page {
+        if definition.page != page.key() {
             continue;
         }
         if definition.kind.is_image() {
@@ -157,7 +157,6 @@ fn cache() -> &'static tokio::sync::Mutex<HashMap<&'static str, Cache>> {
 
 /// The page's content, from the cache or PocketBase. A PocketBase failure is a log line and the
 /// static fallbacks: the page never half-fills and never errors.
-#[allow(dead_code)] // wired by 0060/0061
 pub async fn content(page: Page) -> Content {
     let now = Instant::now();
     {
@@ -249,7 +248,7 @@ fn row_from(item: &serde_json::Value) -> Option<Row> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use shared::content::Page;
+    use shared::site::Page;
     use std::time::{Duration, Instant};
 
     fn row(key: &str, value: &str, asset: &str, updated: &str) -> Row {
@@ -273,7 +272,7 @@ mod tests {
         let blank = merge(Page::Home, &[row("hero.title", "   ", "", "")]);
         assert_eq!(
             blank.text("hero.title"),
-            shared::content::default_for("hero.title").unwrap()
+            shared::site::default_for("hero.title").unwrap()
         );
         assert!(blank.is_default("hero.title"));
     }
@@ -327,7 +326,7 @@ mod tests {
         assert_eq!(content.text("nope"), "");
         assert_eq!(
             content.text("card.alt"),
-            shared::content::default_for("card.alt").unwrap()
+            shared::site::default_for("card.alt").unwrap()
         );
     }
 

@@ -10,6 +10,18 @@
 
   const root = document.documentElement;
   const view = frame.dataset.view;
+  // The app re-renders its page attributes on client-side navigation; read the live document so
+  // Inspect follows the page rather than the iframe's initial load.
+  const frameData = (name) => {
+    try {
+      const node = frame.contentDocument?.querySelector(`[data-${name}]`);
+      return node?.getAttribute(`data-${name}`) || frame.dataset[name] || "";
+    } catch {
+      return frame.dataset[name] || "";
+    }
+  };
+  const currentView = () => frameData("view") || view;
+  const currentPage = () => frameData("page") || frame.dataset.page || "";
   // Any navigation inside the frame (a link, a reload) must keep asking for the frame document;
   // without the flag the server answers with the whole shell and the frame shows a second bar.
   frame.addEventListener("load", () => {
@@ -99,8 +111,8 @@
     }, true);
   });
   // The frame's clean URL (it keeps `?__preview_frame=1`): the app without the shell. It is the
-  // page that was wrapped, not always `/`: `/about` opens on `/about`.
-  const appSrc = frame.getAttribute("src") ?? "/?__preview_frame=1";
+  // page that was wrapped, not always `/`: `/manage` opens on `/manage`.
+  let appSrc = frame.getAttribute("src") ?? "/?__preview_frame=1";
   // The page to return to after a prototype: the server names its path on the frame (`data-path`),
   // because the view name alone does not say which route owns it.
   let pagePath = frame.dataset.path || "/";
@@ -152,11 +164,25 @@
   function showPrototype(show) {
     const toggle = button("prototype");
     if (!toggle) return;
+    if (show) {
+      // Remember the page the reviewer is actually on: an in-frame Dioxus navigation may have
+      // moved away from the load-time appSrc.
+      try {
+        const live = new URL(frame.contentWindow.location.href);
+        live.searchParams.delete("__preview_frame");
+        pagePath = `${live.pathname}${live.search}`;
+        live.searchParams.set("__preview_frame", "1");
+        appSrc = live.href;
+        frame.dataset.view = currentView() || view;
+        frame.dataset.page = currentPage();
+      } catch {}
+    }
     toggle.setAttribute("aria-pressed", String(show));
     frame.dataset.display = show ? "prototype" : "app";
     // The raw file, never the app route: no review chrome can appear inside the frame.
+    const viewName = show ? frame.dataset.view || view : currentView();
     frame.src = show
-      ? `/__preview/prototype/${view}?path=${encodeURIComponent(pagePath)}`
+      ? `/__preview/prototype/${viewName}?path=${encodeURIComponent(pagePath)}`
       : appSrc;
     resetPicked();
     buildStates();
@@ -254,13 +280,14 @@
   async function loadFields(anchor) {
     const box = document.getElementById("preview-edit");
     if (!box) return;
+    const page = currentPage();
     if (!anchor) {
       box.hidden = true;
       box.innerHTML = "";
       return;
     }
     try {
-      const res = await fetch(`/__preview/content?anchor=${encodeURIComponent(anchor)}`);
+      const res = await fetch(`/__preview/content?page=${encodeURIComponent(page)}&anchor=${encodeURIComponent(anchor)}`);
       if (!res.ok) {
         box.hidden = true;
         box.innerHTML = "";
@@ -307,7 +334,7 @@
         const res = await fetch("/__preview/content", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ values }),
+          body: JSON.stringify({ page, values }),
         });
         if (res.ok) {
           status.textContent = "Saved. Reloading the frame…";
@@ -320,7 +347,7 @@
         input.addEventListener("change", async () => {
           if (!input.files || !input.files[0]) return;
           const form = new FormData();
-          form.append("page", "home");
+          form.append("page", frame.dataset.page || "");
           form.append("key", input.dataset.upload);
           form.append("file", input.files[0]);
           const res = await fetch("/__preview/media", { method: "POST", body: form });
@@ -337,7 +364,7 @@
           const res = await fetch("/__preview/content/reset", {
             method: "POST",
             headers: { "content-type": "application/json" },
-            body: JSON.stringify({ key: button.dataset.editReset }),
+            body: JSON.stringify({ page, key: button.dataset.editReset }),
           });
           if (res.ok) {
             status.textContent = "Reset. Reloading the frame…";
@@ -360,7 +387,7 @@
   }
 
   async function loadComments() {
-    const res = await fetch(`/__preview/comments?view=${encodeURIComponent(view)}&scope=${scope}`);
+    const res = await fetch(`/__preview/comments?view=${encodeURIComponent(currentView())}&scope=${scope}`);
     if (!res.ok) throw new Error(statusFor(res.status));
     return res.json();
   }
@@ -427,7 +454,7 @@
     panel.innerHTML = `
       <h2>Inspect</h2>
       ${screenBar()}
-      <p class="meta">${esc(view)} · ${comments.length} ${scope === "all" ? "comment(s)" : "to review"}</p>
+      <p class="meta">${esc(currentView())} · ${comments.length} ${scope === "all" ? "comment(s)" : "to review"}</p>
       ${filterBar()}
       <div id="inspect-picked" class="picked">Click an element in the page to select it.</div>
       <div id="preview-edit" hidden></div>
@@ -513,7 +540,7 @@
     const res = await fetch("/__preview/comments", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ view, element_id: picked.id, proto_path: picked.proto, body }),
+      body: JSON.stringify({ view: currentView(), element_id: picked.id, proto_path: picked.proto, body }),
     });
     if (!res.ok) return fail(statusFor(res.status));
     const savedOn = picked.id;

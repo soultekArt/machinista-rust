@@ -13,6 +13,8 @@ changelog, `SPEC/WORKFLOW.md` the enforceable development workflow.
 ## Requirements
 
 - Rust with `clippy` and `rustfmt` (`rustup component add clippy rustfmt`)
+- Dioxus CLI 0.7.10 (`cargo install dioxus-cli --version 0.7.10 --locked`); the browser checks
+  find it under `$CARGO_HOME/bin` even when that directory is not on PATH
 - Podman + `podman-compose` (see `SPEC/setup/rust-htmx-pocketbase-blueprint.md` section 2 for
   platform install notes)
 - Node.js (the Playwright browser checks)
@@ -41,10 +43,13 @@ App without containers (preview feature built locally):
 
 ```bash
 npm run css                                                      # build the stylesheet
-npm exec dx build --web                                           # build the wasm client
+dx build --web                                                    # build the wasm client
 APP_MODE=preview POCKETBASE_URL=http://127.0.0.1:8090 POCKETBASE_ADMIN_TOKEN=<token> \
   cargo run -p web --features preview
 ```
+
+Set `DX=/path/to/dx` when the CLI is not under `$CARGO_HOME/bin`; `npm run check` uses the same
+resolution.
 
 Production image (the `prod` profile drops the review tooling):
 
@@ -55,12 +60,12 @@ podman-compose --profile prod build app    # build only
 ```
 
 What a host must provide (see [Deploying](#deploying)); `prod-smoke.sh` asserts the split:
-`/`, `/about`, `/static/*` and `/sw.js` answer 200, every `/__preview/*` path answers 404, no
+`/`, `/static/*` and `/sw.js` answer 200, `/about` and every `/__preview/*` path answer 404, no
 response and no stored string in the binary carries review chrome.
 
-A fresh clone must recreate the empty history folders that git does not track:
-`SPEC/plans/ SPEC/tickets/ SPEC/archive/ SPEC/demo/plans/ SPEC/demo/tickets/ SPEC/demo/archive/`
-(`./scripts/check-skills.sh` fails if any is missing).
+The six history folders (`SPEC/plans/ SPEC/tickets/ SPEC/archive/ SPEC/demo/plans/
+SPEC/demo/tickets/ SPEC/demo/archive/`) are kept in git with `.gitkeep` files, so a fresh clone
+has them and `./scripts/check-skills.sh` does not require recreating them by hand.
 
 ## Configuration
 
@@ -143,10 +148,11 @@ and mounts the assets.
   keeps the sign-in card. `SPEC_HTML_DIR` is ignored by the prod image.
 - **Assets:** the image bakes `SPEC/assets` in; mounting a host copy at `/app/SPEC/assets:ro` lets
   you change images without rebuilding. `compose.yaml` does exactly that.
-- **PocketBase:** the app needs a reachable `POCKETBASE_URL` for the 0024 subscribe write once that
-  lands; pages render without it today. `dev-stack.sh` upserts the dev superuser from
-  `PB_ADMIN_EMAIL` / `PB_ADMIN_PASSWORD` on every start (a fresh volume has none) - for a host,
-  create it out of band and never ship a token in the image (the prod image takes none).
+- **PocketBase:** the app needs a reachable `POCKETBASE_URL` for the newsletter write, content reads
+  and the editor session; pages render their static fallbacks without it. `dev-stack.sh` upserts the
+  dev superuser from `PB_ADMIN_EMAIL` / `PB_ADMIN_PASSWORD` on every start (a fresh volume has none);
+  for a host, create it out of band and never bake a superuser password into the image. The admin
+  token is still needed for the first-run setup only (ADR 0008).
 - **Reverse proxy:** terminate TLS in front of the container; the app speaks plain HTTP on `PORT`
   and sets no `Host` allowlist. The service worker only caches `/static/*`, so proxy caching of
   documents is safe but not required.
@@ -160,12 +166,16 @@ service up for a manual look and `--expect-fail` is its self-test.
   only section 2, platform install notes, is still consulted)
 - `SPEC/setup/INIT.md` - the original request that started the template (historical, unedited);
   together with the blueprint these are the setup phase's artefacts stored in `SPEC/setup/`
+- `SPEC/setup/FEATURE-2026-11-16.md` and `SPEC/setup/HANDOVER.md` - the historical feature request
+  and validation handover, kept unedited; the current state is this README, `CONTEXT.md` and
+  `SPEC/issues.md`
 - `crates/web` - Dioxus app (routes, pages, vendored rust-ui components, review shell);
-  `crates/shared` - shared data types
+  `crates/shared` - template vocabulary and the application-owned content/identity registry
 - `SPEC/html/` - prototypes (the single visual source); `SPEC/assets/` - images, served at `/static`
 - `SPEC/DESIGN.md`, `SPEC/WORKFLOW.md`, `SPEC/plans/`, `SPEC/tickets/`, `SPEC/archive/`;
   `SPEC/issues.md` lists the open template items
-- `HANDOVER.md` - where the template stands and what the next agent must adjust
+- `SPEC/mockups/` - a new project's reference mockups (never served); `designs/` holds the current
+  app's reference design
 - `pocketbase/` - review-phase migrations; `scripts/` - toolchain, skills and stack scripts
 - `.agents/skills/` - the agent-neutral skill folder; load a skill with `cat .agents/skills/<name>/SKILL.md`
   (`.claude/skills` and `.gg/skills` link to it). `mattpocock/` holds Matt Pocock's engineering skills,

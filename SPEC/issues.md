@@ -1,22 +1,23 @@
 # Open template items
 
-Reviewed 2026-11-02, after the template/demo split.
+None as of 2026-11-26. Plan 0097 is done and its tickets 0098-0109 are archived; the repository
+passes `check-toolchain.sh`, `check-skills.sh`, `commit-gate.sh --full` and
+`PROD_PORT=3100 ./scripts/prod-smoke.sh` on this host.
 
-1. **The starting example is a slice, not a site.** Home is the hero plus the subscribe form and
-   `/about` is the second page (ticket 0025). A new project writes its own views, starting from
-   `SPEC/DESIGN.md` and its mockup; there is no demo catalogue left to delete.
-2. **Auth token expiry.** `POCKETBASE_ADMIN_TOKEN` is captured when the preview container starts and
-   expires on its own; run `./scripts/dev-stack.sh` again to refresh it.
-3. **Re-measured elements.** When a project changes a measured id, edit `e2e/checks.json`; the
-   checks fail loudly when a selector matches nothing.
-4. **Skills are read, not invoked.** The session runner loads only its own skills; every skill is
-   `cat .agents/skills/<name>/SKILL.md` (see `AGENTS.md`).
+The stable baseline covers the ADR/doc reconciliation, the `shared::site` application boundary,
+route -> page -> prototype resolution, page-aware Inspect and `/manage`, the server-rendered editor,
+in-frame page context, the PWA identity/precache, and the local Dioxus CLI resolution. The next
+work starts through `add-feature`; a new application starts through `init-app` and
+`SPEC/templates/app-reset.md`.
 
-- Prototype served as a standalone page: `GET /__preview/prototype/<view>` returns the raw
-  `SPEC/html/<view>.html` (relative `/static/...` references work because the app serves them), and
-  the preview bar's **Prototype** button toggles the view to it (pressed while showing).
-- Mockup: a new project puts its own design in `SPEC/mockups/`; 0025 removed the demo's, which stays
-  in git history and in `SPEC/demo/DESIGN.md`.
+## Where things live
+
+- Prototypes are served raw at `/__preview/prototype/<view>` from `SPEC/html/<view>.html`; the
+  preview bar's **Prototype** button switches the frame to that file.
+- Mockups live in `SPEC/mockups/` (reference only, never served); the current app's reference
+  design stays in `designs/`.
+- The historical validation handover is `SPEC/setup/HANDOVER.md`; the current state is
+  `README.md` and `CONTEXT.md`.
 
 ## Resolved 2026-11-02
 

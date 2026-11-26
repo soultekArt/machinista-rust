@@ -1,6 +1,6 @@
 # Plan 0029 - Dioxus migration, htmx removal and the agent-neutral skill set
 
-Status: phase A and B done (2026-11-16); phase C pending
+Status: done (phases A and B 2026-11-16; phase C superseded, phase D done 2026-11-25)
 Date: 2026-11-16
 Source: `FEATURE.md` and the grill session of 2026-11-16 (decisions below).
 ADRs: `SPEC/adr/0004-dioxus-fullstack-replaces-maud-htmx.md`, `SPEC/adr/0005-agent-neutral-skill-folder.md`.
@@ -112,3 +112,17 @@ Each phase ends with a commit after the user approves it.
 Drift resolutions: D1 and D3 by removing htmx and Maud (ADR 0004); D2 by the built stylesheet in
 both prototype and app; D4 by the new gate commands; D5 by views moving to `crates/web` with the
 prototype still the visual source; D6 deferred until the ticket is picked up; D7 done in phase A.
+
+## Outcome amendment (2026-11-25)
+
+- **Phase C - superseded.** The Event RSVP demo run was not used. The Soultek home run (plan 0030,
+  tickets 0031-0054) and the content-editing run (plan 0055, tickets 0056-0095) exercised the same
+  lifecycle on the real application: prototype review, Dioxus implementation, PocketBase writes,
+  content editing and repeated comment rounds. The `add-feature` and `resume-run` checks are
+  covered by those runs and by `SPEC/plans/0097`.
+- **Phase D - done.** The handover is the current `README.md`/`CONTEXT.md`/`SPEC/issues.md`; the
+  historical 2026-11-02 handover is `SPEC/setup/HANDOVER.md`, and the setup phase's artefacts are
+  in `SPEC/setup/`. No root `HANDOVER.md` remains.
+
+Keeping the original phase bullets above as the plan's history; this amendment is the current
+status.

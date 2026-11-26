@@ -602,6 +602,22 @@ mod tests {
     }
 
     #[test]
+    fn every_status_except_open_is_hidden_by_default() {
+        for (key, _) in shared::COMMENT_STATUSES {
+            if key != "open" {
+                assert!(
+                    DEFAULT_HIDDEN_STATUSES.contains(&key),
+                    "{key} would leak into This run"
+                );
+            }
+        }
+        assert_eq!(
+            DEFAULT_HIDDEN_STATUSES.len(),
+            shared::COMMENT_STATUSES.len() - 1
+        );
+    }
+
+    #[test]
     fn the_active_scope_hides_every_flow_status() {
         let filter = list_filter("index", "r001", "active");
         for status in DEFAULT_HIDDEN_STATUSES {

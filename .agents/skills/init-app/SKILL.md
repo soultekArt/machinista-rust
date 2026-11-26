@@ -50,10 +50,14 @@ plus the issue tickets for both phases, then a handover to the developer.
      functions, forms that persist) and the end-to-end test pass (`npm run check`, the Playwright
      flows). Each ticket is blocked by the phase-1 tickets it depends on.
    Every ticket has scope and acceptance tests. Add the list to the plan.
+   The repository currently ships the Soultek example. Read `SPEC/templates/app-reset.md` and add
+   its application reset to the tickets: identity and registry in `crates/shared/src/site.rs`, the
+   app's routes/layout/pages, prototypes, assets, manifest/PWA copy and measured ids. The template
+   modules (`preview/`, `manage/`, `serve.rs`, `content.rs`) are not edited to fit the new app.
 
 6. **Create the SPEC skeleton.** `SPEC/plans/`, `SPEC/tickets/`, `SPEC/archive/`, `SPEC/html/`,
-   `SPEC/assets/` exist (git does not track empty directories: recreate any that are missing).
-   Set the measured ids in `e2e/checks.json` to match DESIGN.md section 3.
+   `SPEC/assets/` exist (the history folders are kept with `.gitkeep`; create any other directory
+   the plan needs). Set the measured ids in `e2e/checks.json` to match DESIGN.md section 3.
 
 7. **Handover.** Stop. Tell the developer the plan id, the phase-1 ticket ids, and that the next
    step is `prototype` (`cat .agents/skills/prototype/SKILL.md`). Do not start prototyping in this
