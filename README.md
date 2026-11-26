@@ -18,6 +18,8 @@ changelog, `SPEC/WORKFLOW.md` the enforceable development workflow.
 - Podman + `podman-compose` (see `SPEC/setup/rust-htmx-pocketbase-blueprint.md` section 2 for
   platform install notes)
 - Node.js (the Playwright browser checks)
+- GitHub CLI (`gh`), authenticated (`gh auth login`): `close-run` pushes the run branch and opens
+  its pull request
 
 On macOS: `brew install podman podman-compose`, `podman machine init && podman machine start`.
 `./scripts/check-toolchain.sh` verifies all of them and prints what to install when something is
@@ -125,7 +127,7 @@ cargo audit                               # RustSec advisories for Cargo.lock (c
 ```
 
 Run `./scripts/commit-gate.sh` before committing; `close-run` adds the prototype drift review
-that no script can do.
+that no script can do, then pushes the run branch and opens its pull request.
 
 `npm run check` reuses whatever answers on :3001; rebuild the container first if Rust or the
 inspect script changed. `npm run shots` runs only the screenshots and measured tokens, `npm run

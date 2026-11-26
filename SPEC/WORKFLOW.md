@@ -13,6 +13,7 @@ The enforceable development contract for this template. Skills in `.agents/skill
 6. **History is versioned.** Plans and tickets are never deleted; completed ones move to `SPEC/archive/` with their outcome. `CONTEXT.md` gets a changelog entry for every committed change.
 7. **No silent rule changes.** DESIGN.md changes are made deliberately, with the reason recorded.
 8. **Toolchain first.** `./scripts/check-toolchain.sh` must exit 0 before design, implementation or review work; `--setup` installs Playwright + Chromium when missing. The browser checks are part of the loop, not optional tooling.
+9. **A run is a branch and a PR.** `add-feature` creates `run/NNNN-<slug>` from the default branch before it writes the plan, and all of the run's work stays on that branch. `close-run` makes one commit, pushes the branch and opens the pull request against the default branch. Nothing is committed, pushed or opened from the default branch.
 
 ## Running preview mode
 
@@ -71,9 +72,9 @@ The two stay in sync: a comment's `in-progress` means its linked ticket is `in-p
 | `init-app` | user | Rules 1, 7: reads FEATURE.md, grills the spec, writes DESIGN.md and the phase 1 + 2 tickets. |
 | `prototype` | model | Rules 2, 4: builds SPEC/html with stable ids via design-taste-frontend; visual review. |
 | `apply-comments` | user | Rules 2, 4, 5: reads PocketBase comments, clarifies them, creates tickets; statuses stay in sync. |
-| `add-feature` | user | Rules 1, 2: clarifies a feature, plans it, creates prototype and implement tickets. |
+| `add-feature` | user | Rules 1, 2, 9: clarifies a feature, starts `run/NNNN-<slug>` from the default branch, plans it, creates prototype and implement tickets. |
 | `implement` | user | Rules 3, 5, 8: test-first backend work on the ready frontier; UI review; human handover. |
-| `close-run` | user | Rules 3, 6: refuses with pending work; otherwise gate, archive, changelog, one commit. |
+| `close-run` | user | Rules 3, 6, 9: refuses with pending work; otherwise gate, archive, changelog, one commit, push and PR. |
 | `design-taste-frontend` | model | Rule 2: layout, copy and motion for the prototype; its checker runs on every visual change. |
 
 Vendored engineering skills (`mattpocock/`, listed in `AGENTS.md`) used by these: grill-with-docs,
