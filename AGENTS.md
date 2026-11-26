@@ -22,7 +22,8 @@ All skills live in `.agents/skills/`, the one agent-neutral folder (ADR 0005). `
 `.gg/skills` are symlinks to it for runners that read those paths. `./scripts/check-skills.sh` fails
 if a link is a copy or this table and the folders disagree.
 
-The project lifecycle, in the order a run uses them:
+The project lifecycle, in the order a run uses them. Each run is one `run/NNNN-<slug>` branch and
+one pull request: `add-feature` creates the branch, `close-run` pushes it and opens the PR.
 
 | Skill | Use when |
 | --- | --- |
@@ -30,9 +31,9 @@ The project lifecycle, in the order a run uses them:
 | `init-app` | Start of a project: reads `FEATURE.md`, grills the spec, writes DESIGN.md and phase 1 + 2 tickets. |
 | `prototype` | Phase 1: builds the visual prototype in `SPEC/html/` with `design-taste-frontend`, then reviews it. |
 | `apply-comments` | Review comments are waiting in PocketBase: clarify them and turn them into tickets. |
-| `add-feature` | A new feature or page on an initialised project: clarify, plan, tickets. |
+| `add-feature` | A new feature or page on an initialised project: clarify, plan, tickets, and the run's own `run/NNNN-<slug>` branch. |
 | `implement` | Phase 2 or pending tickets: backend work test-first, UI review, handover for human review. |
-| `close-run` | Nothing pending: review, archive, changelog and one commit for the run. |
+| `close-run` | Nothing pending: review, archive, changelog, one commit, then push the run branch and open its PR. |
 | `design-taste-frontend` | Used by `prototype` and by `implement`'s UI checks (see its vendoring note below). |
 
 Start a project with `cat .agents/skills/init-app/SKILL.md`; start any session with `resume-run`.

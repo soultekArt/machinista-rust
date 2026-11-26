@@ -54,6 +54,13 @@ See `SPEC/DESIGN.md` for design rules and `SPEC/WORKFLOW.md` for the enforceable
 
 ## Changelog
 
+- **2026-11-26** - Template workflow (plan 0097 follow-up): a run is now a branch and a PR.
+  `add-feature` gates on a clean tree and an empty `SPEC/tickets/`, then creates
+  `run/NNNN-<slug>` from the default branch before writing its plan. `close-run` gates on that
+  branch and `gh auth status`, commits once, pushes the branch and opens the PR with summary,
+  features, checks and review sections. `AGENTS.md`, `SPEC/WORKFLOW.md` (rule 9) and `README.md`
+  document the branch/PR rule and the `gh` requirement.
+
 - **2026-11-26** - Template boundary and stable baseline (plan 0097, tickets 0098-0109, run closed):
   ADR 0009
   separates the application-owned registry/identity (`shared::site`) from the template vocabulary
