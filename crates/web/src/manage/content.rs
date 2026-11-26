@@ -4,7 +4,7 @@
 
 use std::collections::HashMap;
 
-use axum::extract::{Multipart, Path};
+use axum::extract::{Multipart, Path, Query};
 use axum::http::{header, HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
@@ -28,9 +28,12 @@ pub fn router() -> Router {
 
 /// What `/manage` shows: the editor for a live session, else setup while `editors` is empty,
 /// else the sign-in card. The page's server render starts from the same answer (0070).
-async fn state(headers: HeaderMap) -> Response {
+async fn state(Query(query): Query<PageQuery>, headers: HeaderMap) -> Response {
     use shared::content::ManageView;
 
+    let Ok(page) = requested_page(query.page.as_deref()) else {
+        return (StatusCode::UNPROCESSABLE_ENTITY, "unknown page").into_response();
+    };
     let Some(editor) = session::session(&headers) else {
         let view = match super::setup::admin_token() {
             Some(token) => match super::setup::editors_empty(&token).await {
@@ -41,10 +44,22 @@ async fn state(headers: HeaderMap) -> Response {
         };
         return Json(view).into_response();
     };
-    let content = read::content(shared::content::Page::Home).await;
+    let content = read::content(page).await;
+    Json(ManageView::Editor {
+        data: data_for(editor.email, page, &content),
+    })
+    .into_response()
+}
+
+/// The editor payload for one page; shared by the async state route and the server render.
+pub(crate) fn data_for(
+    email: String,
+    page: shared::site::Page,
+    content: &shared::content::Content,
+) -> shared::content::ManageData {
     let mut values = HashMap::new();
     let mut saved = Vec::new();
-    for field in shared::content::fields(shared::content::Page::Home) {
+    for field in shared::site::fields(page) {
         let value = if field.kind.is_image() {
             content.image(field.key)
         } else {
@@ -55,14 +70,24 @@ async fn state(headers: HeaderMap) -> Response {
         }
         values.insert(field.key.to_string(), value.to_string());
     }
-    Json(ManageView::Editor {
-        data: shared::content::ManageData {
-            email: editor.email,
-            values,
-            saved,
-        },
-    })
-    .into_response()
+    shared::content::ManageData {
+        email,
+        values,
+        saved,
+    }
+}
+
+#[derive(Deserialize)]
+struct PageQuery {
+    #[serde(default)]
+    page: Option<String>,
+}
+
+fn requested_page(key: Option<&str>) -> Result<shared::site::Page, StatusCode> {
+    match key.filter(|key| !key.is_empty()) {
+        Some(key) => shared::site::Page::from_key(key).ok_or(StatusCode::UNPROCESSABLE_ENTITY),
+        None => Ok(shared::site::DEFAULT_PAGE),
+    }
 }
 
 #[derive(Deserialize)]
@@ -77,13 +102,16 @@ struct Reset {
     key: String,
 }
 
-fn page_from_key(key: &str) -> Option<shared::content::Page> {
-    shared::content::Page::from_key(key)
+fn page_from_key(key: &str) -> Option<shared::site::Page> {
+    shared::site::Page::from_key(key)
 }
 
-/// The registry's rule for one value; `Err` is the reason (never the raw input).
-pub(crate) fn validate(key: &str, value: &str) -> Result<String, String> {
-    let field = shared::content::field(key).ok_or("unknown field")?;
+/// The registry's rule for one value on one page; `Err` is the reason (never the raw input).
+pub(crate) fn validate(page: &str, key: &str, value: &str) -> Result<String, String> {
+    let field = shared::site::field(key).ok_or("unknown field")?;
+    if field.page != page {
+        return Err("field is on another page".to_string());
+    }
     if field.kind.is_image() {
         return Err("image fields are uploaded".to_string());
     }
@@ -108,13 +136,8 @@ pub(crate) fn validate(key: &str, value: &str) -> Result<String, String> {
         shared::content::FieldKind::Image => {}
         shared::content::FieldKind::Text | shared::content::FieldKind::Multiline => {}
     }
-    if key == "card.video_id"
-        && !(value.len() == 11
-            && value
-                .chars()
-                .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-'))
-    {
-        return Err("not a video id".to_string());
+    if let Some(rule) = field.validate {
+        rule(value).map_err(str::to_string)?;
     }
     Ok(value.to_string())
 }
@@ -205,14 +228,14 @@ mod save_route {
             return StatusCode::UNAUTHORIZED.into_response();
         };
         let Some(page) = page_from_key(&body.page) else {
-            return StatusCode::UNPROCESSABLE_ENTITY.into_response();
+            return (StatusCode::UNPROCESSABLE_ENTITY, "unknown page").into_response();
         };
         if body.values.is_empty() {
             return (StatusCode::UNPROCESSABLE_ENTITY, "no values").into_response();
         }
         let mut clean = Vec::new();
         for (key, value) in &body.values {
-            match validate(key, value) {
+            match validate(page.key(), key, value) {
                 Ok(value) => clean.push((key.clone(), value)),
                 Err(reason) => {
                     return (StatusCode::UNPROCESSABLE_ENTITY, reason).into_response();
@@ -239,10 +262,13 @@ mod save_route {
             return StatusCode::UNAUTHORIZED.into_response();
         };
         let Some(page) = page_from_key(&body.page) else {
-            return StatusCode::UNPROCESSABLE_ENTITY.into_response();
+            return (StatusCode::UNPROCESSABLE_ENTITY, "unknown page").into_response();
         };
-        if shared::content::field(&body.key).is_none() {
+        let Some(field) = shared::site::field(&body.key) else {
             return (StatusCode::UNPROCESSABLE_ENTITY, "unknown field").into_response();
+        };
+        if field.page != page.key() {
+            return (StatusCode::UNPROCESSABLE_ENTITY, "field is on another page").into_response();
         }
         let Ok(Some((id, _))) = find_row(&editor.token, page.key(), &body.key).await else {
             // Nothing saved: the field already renders its default.
@@ -293,9 +319,12 @@ async fn upload(headers: HeaderMap, mut multipart: Multipart) -> Response {
     let Some(page) = page_from_key(&page) else {
         return StatusCode::UNPROCESSABLE_ENTITY.into_response();
     };
-    let Some(definition) = shared::content::field(&key) else {
+    let Some(definition) = shared::site::field(&key) else {
         return (StatusCode::UNPROCESSABLE_ENTITY, "unknown field").into_response();
     };
+    if definition.page != page.key() {
+        return (StatusCode::UNPROCESSABLE_ENTITY, "field is on another page").into_response();
+    }
     if !definition.kind.is_image() {
         return (StatusCode::UNPROCESSABLE_ENTITY, "not an image field").into_response();
     }
@@ -366,10 +395,10 @@ async fn media(Path((page, key)): Path<(String, String)>) -> Response {
     let Some(page) = page_from_key(&page) else {
         return StatusCode::NOT_FOUND.into_response();
     };
-    let Some(definition) = shared::content::field(&key) else {
+    let Some(definition) = shared::site::field(&key) else {
         return StatusCode::NOT_FOUND.into_response();
     };
-    if !definition.kind.is_image() {
+    if !definition.kind.is_image() || definition.page != page.key() {
         return StatusCode::NOT_FOUND.into_response();
     }
     let Ok(response) = client()
@@ -436,7 +465,9 @@ async fn media(Path((page, key)): Path<(String, String)>) -> Response {
         .into_response()
 }
 
-/// Reset one field with the editor's token; absent is success (the fallback returns).
+/// Reset one field with the editor's token; absent is success (the fallback returns). Used only by
+/// the preview Inspect path; prod resets through its own route.
+#[cfg(feature = "preview")]
 pub(crate) async fn reset_field(token: &str, page: &str, key: &str) -> Result<(), ()> {
     let Ok(existing) = find_row(token, page, key).await else {
         return Err(());
@@ -466,21 +497,58 @@ mod tests {
 
     #[test]
     fn the_registry_rules_are_enforced() {
-        assert!(validate("nope", "x").is_err());
-        assert!(validate("card.image", "https://example.test/a.png").is_err());
-        assert!(validate("listen.spotify", "ftp://example.test").is_err());
-        assert!(validate("listen.spotify", "https://example.test/a").is_ok());
-        assert!(validate("header.contact_email", "not-an-address").is_err());
-        assert!(validate("card.video_id", "short").is_err());
-        assert!(validate("card.video_id", "L0pX3p9YzhU").is_ok());
-        assert!(validate("hero.title", "   ").is_err());
-        assert!(validate("hero.title", &"x".repeat(200)).is_err());
+        assert!(validate(shared::site::DEFAULT_PAGE.key(), "nope", "x").is_err());
+        assert!(validate("other", "hero.title", "x").is_err());
+        assert!(validate(
+            shared::site::DEFAULT_PAGE.key(),
+            "card.image",
+            "https://example.test/a.png"
+        )
+        .is_err());
+        assert!(validate(
+            shared::site::DEFAULT_PAGE.key(),
+            "listen.spotify",
+            "ftp://example.test"
+        )
+        .is_err());
+        assert!(validate(
+            shared::site::DEFAULT_PAGE.key(),
+            "listen.spotify",
+            "https://example.test/a"
+        )
+        .is_ok());
+        assert!(validate(
+            shared::site::DEFAULT_PAGE.key(),
+            "header.contact_email",
+            "not-an-address"
+        )
+        .is_err());
+        assert!(validate(shared::site::DEFAULT_PAGE.key(), "card.video_id", "short").is_err());
+        assert!(validate(
+            shared::site::DEFAULT_PAGE.key(),
+            "card.video_id",
+            "L0pX3p9YzhU"
+        )
+        .is_ok());
+        assert!(validate(shared::site::DEFAULT_PAGE.key(), "hero.title", "   ").is_err());
+        assert!(validate(
+            shared::site::DEFAULT_PAGE.key(),
+            "hero.title",
+            &"x".repeat(200)
+        )
+        .is_err());
     }
 
     #[test]
     fn a_page_key_must_be_known() {
-        assert!(page_from_key("home").is_some());
+        assert!(page_from_key(shared::site::DEFAULT_PAGE.key()).is_some());
         assert!(page_from_key("nope").is_none());
+        assert_eq!(
+            requested_page(Some(shared::site::DEFAULT_PAGE.key())),
+            Ok(shared::site::DEFAULT_PAGE)
+        );
+        assert!(requested_page(Some("nope")).is_err());
+        assert_eq!(requested_page(None), Ok(shared::site::DEFAULT_PAGE));
     }
 
     async fn mock_editors(empty: bool) -> String {

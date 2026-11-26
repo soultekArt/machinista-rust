@@ -5,6 +5,7 @@
 //! The shell is only compiled with the `preview` feature (ADR 0001).
 
 use dioxus::prelude::*;
+use shared::site;
 
 /// The shell's stylesheet, kept out of Tailwind: it is built at runtime, after Tailwind compiled.
 pub const SHELL_CSS: &str = include_str!("shell.css");
@@ -67,16 +68,6 @@ impl Request {
     }
 }
 
-/// The prototype file a path is reviewed against: `/` is `index`, `/about` is `about`, `/manage` is
-/// `manage`. The last one is review tooling only: the route that renders it lands with ticket 0060.
-pub fn view_for(path: &str) -> &'static str {
-    match path {
-        "/about" => "about",
-        "/manage" => "manage",
-        _ => "index",
-    }
-}
-
 /// A prototype the shell can offer: the toggle without the file would load a 404.
 #[cfg(feature = "server")]
 pub fn has_prototype(view: &str) -> bool {
@@ -98,8 +89,13 @@ pub fn Shell() -> Element {
     } else {
         request.path.clone()
     };
-    let view = view_for(&path);
-    let prototype = has_prototype(view);
+    let resolved = site::view_for_path(&path);
+    let view = resolved.map(|view| view.prototype).unwrap_or_default();
+    let page = resolved
+        .and_then(|view| view.page)
+        .map(|page| page.key())
+        .unwrap_or_default();
+    let prototype = !view.is_empty() && has_prototype(view);
     let src = format!("{path}?{FRAME_PARAM}=1");
 
     rsx! {
@@ -141,6 +137,7 @@ pub fn Shell() -> Element {
             name: "preview-frame",
             title: "Reviewed page",
             "data-view": view,
+            "data-page": page,
             "data-path": "{path}",
             "data-display": "app",
             "data-screen": "desktop",

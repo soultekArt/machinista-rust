@@ -1,4 +1,4 @@
-//! The server: Dioxus fullstack plus the plain Axum routes Dioxus does not serve. `/assets` is
+//! The server: Dioxus fullstack plus the plain Axum routes Dioxus does not serve. `/static` is
 //! `SPEC/assets` here, in prod and preview alike, so the prototype and the app load the same files
 //! (ADR 0003). Dioxus's own bundle lives under `/wasm`, because no `asset!` is used.
 
@@ -99,4 +99,46 @@ async fn service_worker() -> Response {
         body,
     )
         .into_response()
+}
+
+#[cfg(all(test, not(feature = "preview")))]
+mod tests {
+    use super::*;
+    use axum::body::Body;
+    use axum::http::Request;
+    use tower::ServiceExt;
+
+    async fn status(uri: &str) -> StatusCode {
+        // Dioxus' server router reads its public directory at construction; the unit test does not
+        // need a built client, only an existing folder.
+        let public = std::env::temp_dir().join(format!("web-prod-router-{}", std::process::id()));
+        std::fs::create_dir_all(&public).unwrap();
+        std::fs::write(
+            public.join("index.html"),
+            "<!doctype html><html><head><title>test</title></head><body><div id=\"main\"></div></body></html>",
+        )
+        .unwrap();
+        std::env::set_var("DIOXUS_PUBLIC_PATH", &public);
+        router()
+            .oneshot(Request::builder().uri(uri).body(Body::empty()).unwrap())
+            .await
+            .unwrap()
+            .status()
+    }
+
+    /// The prod build has no review routes and the retired `/about` page is a 404; keep the split
+    /// in the test set too, because `cargo clippy --all-features` cannot see this `cfg`.
+    #[tokio::test]
+    async fn the_prod_router_has_no_review_routes() {
+        for path in [
+            "/about",
+            "/__preview/prototype/index",
+            "/__preview/inspect.js",
+            "/__preview/comments",
+            "/__preview/run",
+        ] {
+            assert_eq!(status(path).await, StatusCode::NOT_FOUND, "{path}");
+        }
+        assert_eq!(status("/__health").await, StatusCode::OK);
+    }
 }

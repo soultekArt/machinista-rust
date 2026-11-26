@@ -229,7 +229,7 @@ pub fn Home() -> Element {
     let direction = dir();
     let content = try_consume_context::<Signal<shared::content::Content>>()
         .map(|signal| signal())
-        .unwrap_or_default();
+        .unwrap_or_else(shared::site::content);
 
     rsx! {
         section {
@@ -300,7 +300,7 @@ pub fn Home() -> Element {
 pub fn CardVideo(show_video: bool, onclose: EventHandler<MouseEvent>) -> Element {
     let content = try_consume_context::<Signal<shared::content::Content>>()
         .map(|signal| signal())
-        .unwrap_or_default();
+        .unwrap_or_else(shared::site::content);
     // 0080: the embed's document takes focus for itself when it loads. The first time it does, the
     // dialog's control takes it back (once, so a reviewer can still Tab into the player).
     let mut returned = use_signal(|| false);
@@ -358,7 +358,7 @@ mod tests {
 
     #[test]
     fn the_embed_is_nocookie_and_autoplays_only_once_opened() {
-        let id = shared::content::default_for("card.video_id").expect("registered");
+        let id = shared::site::default_for("card.video_id").expect("registered");
         assert_eq!(id, "L0pX3p9YzhU");
         let url = embed_url(id);
         assert!(
@@ -460,7 +460,7 @@ mod tests {
             "{html}"
         );
         assert!(html.contains(r#"id="hero-title""#), "{html}");
-        assert!(html.contains(shared::PRODUCT_TAGLINE), "{html}");
+        assert!(html.contains(shared::site::PRODUCT_TAGLINE), "{html}");
         assert!(!html.contains("hero-subtitle"), "{html}");
         assert!(html.contains(r#"id="tarot-card""#), "{html}");
         assert!(html.contains("h-[calc(100vh-15rem)]"), "{html}");
@@ -565,7 +565,7 @@ mod tests {
     /// 0061: the page renders saved content with every id and marker unchanged.
     #[component]
     fn WithContent() -> Element {
-        let mut content = shared::content::Content::default();
+        let mut content = shared::site::content();
         content.insert(
             "hero.title",
             shared::content::Value::Text("A saved title".into()),
@@ -587,7 +587,7 @@ mod tests {
         let html = dioxus_ssr::render_element(rsx! { WithContent {} });
 
         assert!(html.contains("A saved title"), "{html}");
-        assert!(!html.contains(shared::PRODUCT_TAGLINE), "{html}");
+        assert!(!html.contains(shared::site::PRODUCT_TAGLINE), "{html}");
         assert!(
             html.contains("/content/media/home/card.image?v=1"),
             "{html}"

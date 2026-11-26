@@ -7,7 +7,7 @@ The enforceable development contract for this template. Skills in `.agents/skill
 1. **Spec before code.** Any feature or backend change starts with a document in `SPEC/plans/` and one or more tracer-bullet tickets in `SPEC/tickets/`, numbered per `SPEC/NUMBERING.md` (highest id + 1; demo history under `SPEC/demo/` uses `demo-` ids). No code without a ticket id in the change description.
 2. **Prototype before implementation.** The HTML lives in `SPEC/html/` first and is validated by a human in preview mode.
 3. **Small steps with feedback.** Each ticket is implemented with a failing test first (Rust unit or route test), then the fix, then the check (`cargo clippy --all-targets --all-features -- -D warnings`, `cargo fmt --check`, `cargo test`).
-4. **Ids are the join key.** `id` in prototype = `data-proto` in Maud = row in `DESIGN.md` section 3. A comment without an id cannot be implemented.
+4. **Ids are the join key.** `id` in prototype = `data-proto` in the Dioxus RSX = row in `DESIGN.md` section 3. A comment without an id cannot be implemented.
 5. **Preview proves it.** After implementing, the Prototype button shows the raw prototype and
    `npm run check` measures app against prototype; mismatches go back to step 2.
 6. **History is versioned.** Plans and tickets are never deleted; completed ones move to `SPEC/archive/` with their outcome. `CONTEXT.md` gets a changelog entry for every committed change.
@@ -31,7 +31,7 @@ Local binary without containers: the `cargo run` command is in `README.md` (quic
 
 ## Prototype and app are one
 
-- `SPEC/html/<view>.html` is the visual source; `crates/server/src/views` translates it, never copies it.
+- `SPEC/html/<view>.html` is the visual source; `crates/web/src/pages` translates it, never copies it.
 - Images live in `SPEC/assets/` and are referenced as `/static/...`: the app serves that folder in
   prod and preview, so the prototype and the live view load the same files; `SPEC/html` is served
   raw at `/__preview/prototype/<view>`; the shell's frame loads it on **Prototype**, and the app's
@@ -49,9 +49,12 @@ Commands are in `README.md` (Tests); the variants and what each covers:
 - Screenshots land in `e2e/screenshots/` (gitignored); `e2e/README.md` documents the environment.
 - The checks build the preview binary themselves and never fall back to prod; a missing prototype endpoint fails the run (only `ALLOW_SKIP_PROTOTYPE=1` may drop that leg, and it says so).
 - Measured ids come from `e2e/checks.json`; keep them in step with DESIGN.md section 3. `.gg/screenshots` and `e2e/screenshots` hold the captures.
-- `cargo test -p server` exercises the prod-only tests, `cargo test -p server --features preview` the preview ones; `crates/server/tests/split.rs` asserts the route split for whichever set is built.
+- `cargo test -p web --no-default-features --features server` exercises the prod path;
+  `cargo test -p web --all-features` the preview one. The prod router test asserts the review routes
+  are 404 for whichever set is built; `scripts/prod-smoke.sh` proves it in the image.
 - A failing check blocks `validated` on a review comment and `done` on a ticket.
-- Run against the live stack (`./scripts/dev-stack.sh`); without one running, the scripts start `target/debug/server` themselves.
+- Run against the live stack (`./scripts/dev-stack.sh`); without one running, the scripts start
+  `target/debug/web` themselves.
 
 ## Statuses
 

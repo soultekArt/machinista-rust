@@ -9,11 +9,12 @@ use serde::Deserialize;
 
 use super::PreviewConfig;
 use crate::content as read;
-use shared::content::{fields_for_anchor, Content, Page};
+use shared::content::Content;
+use shared::site::{fields_for_anchor, Page, DEFAULT_PAGE};
 
 /// The fields that edit one prototype id, with their current values.
-pub fn payload(anchor: &str, content: &Content) -> Option<serde_json::Value> {
-    let fields: Vec<_> = fields_for_anchor(anchor)
+pub fn payload(page: Page, anchor: &str, content: &Content) -> Option<serde_json::Value> {
+    let fields: Vec<_> = fields_for_anchor(page, anchor)
         .map(|field| {
             let value = if field.kind.is_image() {
                 content.image(field.key)
@@ -32,21 +33,33 @@ pub fn payload(anchor: &str, content: &Content) -> Option<serde_json::Value> {
     if fields.is_empty() {
         None
     } else {
-        Some(serde_json::json!({ "anchor": anchor, "fields": fields }))
+        Some(serde_json::json!({ "page": page.key(), "anchor": anchor, "fields": fields }))
     }
 }
 
 #[derive(Deserialize)]
 pub struct AnchorQuery {
-    anchor: String,
+    pub anchor: String,
+    #[serde(default)]
+    pub page: Option<String>,
+}
+
+fn requested_page(requested: Option<&str>) -> Result<Page, StatusCode> {
+    let key = requested
+        .filter(|key| !key.is_empty())
+        .unwrap_or_else(|| DEFAULT_PAGE.key());
+    Page::from_key(key).ok_or(StatusCode::UNPROCESSABLE_ENTITY)
 }
 
 pub async fn list(Query(query): Query<AnchorQuery>) -> Response {
-    if fields_for_anchor(&query.anchor).next().is_none() {
+    let Ok(page) = requested_page(query.page.as_deref()) else {
+        return (StatusCode::UNPROCESSABLE_ENTITY, "unknown page").into_response();
+    };
+    if fields_for_anchor(page, &query.anchor).next().is_none() {
         return StatusCode::NOT_FOUND.into_response();
     }
-    let content = read::content(Page::Home).await;
-    match payload(&query.anchor, &content) {
+    let content = read::content(page).await;
+    match payload(page, &query.anchor, &content) {
         Some(payload) => Json(payload).into_response(),
         None => StatusCode::NOT_FOUND.into_response(),
     }
@@ -54,11 +67,15 @@ pub async fn list(Query(query): Query<AnchorQuery>) -> Response {
 
 #[derive(Deserialize)]
 pub struct Save {
+    #[serde(default)]
+    pub page: Option<String>,
     pub values: std::collections::HashMap<String, String>,
 }
 
 #[derive(Deserialize)]
 pub struct Reset {
+    #[serde(default)]
+    pub page: Option<String>,
     pub key: String,
 }
 
@@ -94,9 +111,12 @@ pub async fn media(State(config): State<PreviewConfig>, mut multipart: Multipart
     let Some(page) = Page::from_key(&page) else {
         return (StatusCode::UNPROCESSABLE_ENTITY, "unknown page").into_response();
     };
-    let Some(definition) = shared::content::field(&key) else {
+    let Some(definition) = shared::site::field(&key) else {
         return (StatusCode::UNPROCESSABLE_ENTITY, "unknown field").into_response();
     };
+    if definition.page != page.key() {
+        return (StatusCode::UNPROCESSABLE_ENTITY, "field is on another page").into_response();
+    }
     if !definition.kind.is_image() {
         return (StatusCode::UNPROCESSABLE_ENTITY, "not an image field").into_response();
     }
@@ -185,11 +205,20 @@ pub async fn save(State(config): State<PreviewConfig>, Json(body): Json<Save>) -
     let Some(token) = token(&config) else {
         return (StatusCode::SERVICE_UNAVAILABLE, "no admin token").into_response();
     };
+    let Ok(page) = requested_page(body.page.as_deref()) else {
+        return (StatusCode::UNPROCESSABLE_ENTITY, "unknown page").into_response();
+    };
     for (key, value) in &body.values {
-        let Ok(clean) = crate::manage::content::validate(key, value) else {
+        let Some(field) = shared::site::field(key) else {
+            return (StatusCode::UNPROCESSABLE_ENTITY, "unknown field").into_response();
+        };
+        if field.page != page.key() {
+            return (StatusCode::UNPROCESSABLE_ENTITY, "field is on another page").into_response();
+        }
+        let Ok(clean) = crate::manage::content::validate(page.key(), key, value) else {
             return (StatusCode::UNPROCESSABLE_ENTITY, "invalid value").into_response();
         };
-        if crate::manage::content::upsert(&token, Page::Home.key(), key, &clean)
+        if crate::manage::content::upsert(&token, page.key(), key, &clean)
             .await
             .is_err()
         {
@@ -204,10 +233,16 @@ pub async fn reset(State(config): State<PreviewConfig>, Json(body): Json<Reset>)
     let Some(token) = token(&config) else {
         return (StatusCode::SERVICE_UNAVAILABLE, "no admin token").into_response();
     };
-    if shared::content::field(&body.key).is_none() {
+    let Ok(page) = requested_page(body.page.as_deref()) else {
+        return (StatusCode::UNPROCESSABLE_ENTITY, "unknown page").into_response();
+    };
+    let Some(field) = shared::site::field(&body.key) else {
         return (StatusCode::UNPROCESSABLE_ENTITY, "unknown field").into_response();
+    };
+    if field.page != page.key() {
+        return (StatusCode::UNPROCESSABLE_ENTITY, "field is on another page").into_response();
     }
-    if crate::manage::content::reset_field(&token, Page::Home.key(), &body.key)
+    if crate::manage::content::reset_field(&token, page.key(), &body.key)
         .await
         .is_err()
     {
@@ -224,9 +259,9 @@ mod tests {
 
     #[test]
     fn a_card_anchor_lists_its_fields_with_values() {
-        let mut content = Content::default();
+        let mut content = shared::site::content();
         content.insert("card.alt", Value::Text("saved alt".into()));
-        let payload = payload("tarot-card", &content).expect("anchored");
+        let payload = payload(DEFAULT_PAGE, "tarot-card", &content).expect("anchored");
         let fields = payload["fields"].as_array().unwrap();
         assert_eq!(fields.len(), 3);
         assert_eq!(fields[1]["key"], "card.alt");
@@ -237,6 +272,13 @@ mod tests {
 
     #[test]
     fn an_unknown_anchor_has_no_payload() {
-        assert!(payload("nope", &Content::default()).is_none());
+        assert!(payload(DEFAULT_PAGE, "nope", &shared::site::content()).is_none());
+    }
+
+    #[test]
+    fn a_page_defaults_and_an_unknown_page_is_refused() {
+        assert_eq!(requested_page(None).unwrap(), DEFAULT_PAGE);
+        assert!(requested_page(Some("")).is_ok());
+        assert!(requested_page(Some("nope")).is_err());
     }
 }

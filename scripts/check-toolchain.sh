@@ -24,6 +24,16 @@ else
   actions+=("install rustup (https://rustup.rs), then: rustup component add clippy rustfmt")
 fi
 
+# Dioxus CLI: `dx build --web` produces the wasm client the browser checks use. It may live under
+# $CARGO_HOME/bin rather than PATH, so accept the same fallback as e2e/lib.mjs.
+dx_bin="${CARGO_HOME:-$HOME/.cargo}/bin/dx"
+if have dx || [[ -x "$dx_bin" ]]; then
+  echo "ok   dioxus-cli"
+else
+  missing+=("dioxus-cli")
+  actions+=("cargo install dioxus-cli --version 0.7.10 --locked")
+fi
+
 # Dependency audit: `cargo audit` against the committed Cargo.lock. Advisory, like the shell lint:
 # a missing tool is reported as a skip, a finding is reported and does not fail the gate.
 if have cargo-audit; then

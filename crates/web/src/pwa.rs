@@ -16,20 +16,63 @@ pub const PRECACHE: &[&str] = &[
     "/static/icons/icon-192.png",
     "/static/icons/icon-512.png",
     "/static/icons/icon-maskable-512.png",
-    "/static/hero-dust-road.png",
+    "/static/soultek/soultek-logo.webp",
 ];
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    fn the_precache_list_matches_the_service_worker() {
-        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../SPEC/assets/sw.js");
+    use super::*;
+    use shared::site;
+
+    fn asset_path(entry: &str) -> String {
+        format!(
+            "{}/../../SPEC/assets/{}",
+            env!("CARGO_MANIFEST_DIR"),
+            entry.trim_start_matches("/static/")
+        )
+    }
+
+    fn worker_entries() -> Vec<String> {
+        let path = asset_path("/static/sw.js");
         let sw = std::fs::read_to_string(path).expect("sw.js");
-        for entry in super::PRECACHE {
+        let list = sw
+            .split("const PRECACHE = [")
+            .nth(1)
+            .expect("PRECACHE list")
+            .split("];")
+            .next()
+            .expect("closed list");
+        list.split('"')
+            .enumerate()
+            .filter(|(index, _)| index % 2 == 1)
+            .map(|(_, entry)| entry.to_string())
+            .collect()
+    }
+
+    #[test]
+    fn the_precache_list_matches_the_service_worker_exactly() {
+        assert_eq!(worker_entries(), PRECACHE);
+    }
+
+    #[test]
+    fn every_precached_file_exists() {
+        for entry in PRECACHE {
             assert!(
-                sw.contains(&format!("\"{entry}\"")),
-                "{entry} not precached by sw.js"
+                std::path::Path::new(&asset_path(entry)).is_file(),
+                "{entry} is precached but missing"
             );
         }
+    }
+
+    #[test]
+    fn the_manifest_carries_the_application_identity() {
+        let path = asset_path("/static/manifest.webmanifest");
+        let manifest: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(path).expect("manifest")).expect("json");
+        assert_eq!(manifest["name"], site::PWA_NAME);
+        assert_eq!(manifest["short_name"], site::PWA_SHORT_NAME);
+        assert_eq!(manifest["description"], site::PWA_DESCRIPTION);
+        assert_eq!(manifest["theme_color"], site::THEME_COLOR);
+        assert_eq!(manifest["background_color"], site::THEME_COLOR);
     }
 }

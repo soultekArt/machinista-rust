@@ -5,7 +5,8 @@
 use std::collections::HashMap;
 
 use dioxus::prelude::*;
-use shared::content::{section_fields, FieldKind, ManageView, Page, SECTIONS};
+use shared::content::{FieldKind, ManageView};
+use shared::site::{section_fields, Page, DEFAULT_PAGE, SECTIONS};
 
 const LABEL: &str = "font-mono text-xs uppercase tracking-widest text-brut-muted";
 const INPUT: &str = "w-full bg-brut-surface border-2 border-brut-border px-3 py-2 text-base text-brut-text focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary";
@@ -14,9 +15,40 @@ const TAG_SAVED: &str = "font-mono text-[0.65rem] uppercase tracking-widest text
 const RESET: &str = "inline-flex min-h-11 items-center font-mono text-xs uppercase tracking-widest text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary";
 const PRIMARY: &str = "inline-flex min-h-11 items-center justify-center bg-brut-primary text-brut-canvas font-mono text-sm uppercase tracking-widest border-2 border-brut-primary px-6 py-2 hover:bg-transparent hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary focus-visible:transition-none transition-colors duration-150";
 
+fn page_from_query(query: &str) -> Option<Page> {
+    match query
+        .trim_start_matches('?')
+        .split('&')
+        .find_map(|pair| pair.strip_prefix("page="))
+    {
+        Some(key) => Page::from_key(key),
+        None => Some(DEFAULT_PAGE),
+    }
+}
+
 #[cfg(target_arch = "wasm32")]
-async fn load_state() -> Option<ManageView> {
-    gloo_net::http::Request::get("/manage/state")
+fn selected_page() -> Option<Page> {
+    web_sys::window()
+        .and_then(|window| window.location().search().ok())
+        .and_then(|search| page_from_query(&search))
+        .or(Some(DEFAULT_PAGE))
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn selected_page() -> Option<Page> {
+    #[cfg(feature = "server")]
+    {
+        if let Some(ctx) = dioxus::fullstack::FullstackContext::current() {
+            let query = ctx.parts_mut().uri.query().unwrap_or_default().to_string();
+            return page_from_query(&query);
+        }
+    }
+    Some(DEFAULT_PAGE)
+}
+
+#[cfg(target_arch = "wasm32")]
+async fn load_state(page: Page) -> Option<ManageView> {
+    gloo_net::http::Request::get(&format!("/manage/state?page={}", page.key()))
         .send()
         .await
         .ok()?
@@ -26,7 +58,7 @@ async fn load_state() -> Option<ManageView> {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-async fn load_state() -> Option<ManageView> {
+async fn load_state(_page: Page) -> Option<ManageView> {
     None
 }
 
@@ -47,7 +79,11 @@ fn read_embedded_view() -> ManageView {
 
 #[cfg(feature = "server")]
 fn initial_view() -> ManageView {
-    crate::manage::setup::initial_view()
+    let page = selected_page().unwrap_or(DEFAULT_PAGE);
+    let headers = dioxus::fullstack::FullstackContext::current()
+        .map(|ctx| ctx.parts_mut().headers.clone())
+        .unwrap_or_default();
+    crate::manage::setup::initial_view_for(&headers, page)
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -60,8 +96,8 @@ fn view_script(view: &ManageView) -> String {
 }
 
 #[cfg(target_arch = "wasm32")]
-async fn save_fields(values: HashMap<String, String>) -> Result<(), String> {
-    let body = serde_json::json!({ "page": "home", "values": values });
+async fn save_fields(page: Page, values: HashMap<String, String>) -> Result<(), String> {
+    let body = serde_json::json!({ "page": page.key(), "values": values });
     let response = gloo_net::http::Request::post("/manage/content")
         .json(&body)
         .map_err(|err| err.to_string())?
@@ -76,13 +112,13 @@ async fn save_fields(values: HashMap<String, String>) -> Result<(), String> {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-async fn save_fields(_values: HashMap<String, String>) -> Result<(), String> {
+async fn save_fields(_page: Page, _values: HashMap<String, String>) -> Result<(), String> {
     Err("not in the browser".to_string())
 }
 
 #[cfg(target_arch = "wasm32")]
-async fn reset_fields(key: String) -> Result<(), String> {
-    let body = serde_json::json!({ "page": "home", "key": key });
+async fn reset_fields(page: Page, key: String) -> Result<(), String> {
+    let body = serde_json::json!({ "page": page.key(), "key": key });
     let response = gloo_net::http::Request::post("/manage/content/reset")
         .json(&body)
         .map_err(|err| err.to_string())?
@@ -97,12 +133,12 @@ async fn reset_fields(key: String) -> Result<(), String> {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-async fn reset_fields(_key: String) -> Result<(), String> {
+async fn reset_fields(_page: Page, _key: String) -> Result<(), String> {
     Err("not in the browser".to_string())
 }
 
 #[cfg(target_arch = "wasm32")]
-async fn upload_image(key: String, file: dioxus::html::FileData) -> Result<(), String> {
+async fn upload_image(page: Page, key: String, file: dioxus::html::FileData) -> Result<(), String> {
     let bytes = file.read_bytes().await.map_err(|err| err.to_string())?;
     let array = js_sys::Uint8Array::new_with_length(bytes.len() as u32);
     array.copy_from(&bytes);
@@ -117,7 +153,7 @@ async fn upload_image(key: String, file: dioxus::html::FileData) -> Result<(), S
     let blob = web_sys::Blob::new_with_u8_array_sequence_and_options(&parts, &options)
         .map_err(|_| "cannot read the file".to_string())?;
     let form = web_sys::FormData::new().map_err(|_| "cannot build the form".to_string())?;
-    form.append_with_str("page", "home").ok();
+    form.append_with_str("page", page.key()).ok();
     form.append_with_str("key", &key).ok();
     form.append_with_blob_and_filename("file", &blob, &file.name())
         .ok();
@@ -135,7 +171,11 @@ async fn upload_image(key: String, file: dioxus::html::FileData) -> Result<(), S
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-async fn upload_image(_key: String, _file: dioxus::html::FileData) -> Result<(), String> {
+async fn upload_image(
+    _page: Page,
+    _key: String,
+    _file: dioxus::html::FileData,
+) -> Result<(), String> {
     Err("not in the browser".to_string())
 }
 
@@ -181,6 +221,7 @@ const SAVE_BUTTON: &str = "inline-flex min-h-11 w-full items-center justify-cent
 /// 0089: dirty is "a field differs from what the page loaded, or an image is picked and not yet
 /// uploaded". The saved state is not overwritten while its green is showing.
 fn recompute_save_state(
+    page: Page,
     initial: &HashMap<String, String>,
     pending: bool,
     mut save_state: Signal<SaveState>,
@@ -191,7 +232,7 @@ fn recompute_save_state(
             return;
         }
         let dirty = pending
-            || read_values()
+            || read_values(page)
                 .iter()
                 .any(|(key, value)| initial.get(key) != Some(value));
         save_state.set(if dirty {
@@ -202,7 +243,7 @@ fn recompute_save_state(
     }
     #[cfg(not(target_arch = "wasm32"))]
     {
-        let _ = (initial, pending, &mut save_state);
+        let _ = (page, initial, pending, &mut save_state);
     }
 }
 
@@ -256,7 +297,10 @@ fn show_error_line(mut line: Signal<Option<String>>, mut fading: Signal<bool>, m
 
 #[component]
 pub fn Manage(#[props(default)] view: Option<ManageView>) -> Element {
-    let state = use_resource(move || async move { load_state().await });
+    let selected = selected_page();
+    let invalid_page = selected.is_none();
+    let page = selected.unwrap_or(DEFAULT_PAGE);
+    let state = use_resource(move || async move { load_state(page).await });
     let mut status = use_signal(String::new);
     let error = use_signal(|| false);
     let setup_error = use_signal(|| false);
@@ -314,6 +358,18 @@ pub fn Manage(#[props(default)] view: Option<ManageView>) -> Element {
         .as_ref()
         .map(|data| data.values.clone())
         .unwrap_or_default();
+    #[cfg(target_arch = "wasm32")]
+    let mut seeded_page = use_signal(|| None::<Page>);
+    #[cfg(target_arch = "wasm32")]
+    use_effect(move || {
+        let current = state.value().cloned().flatten();
+        if let Some(ManageView::Editor { data }) = current {
+            if seeded_page() != Some(page) {
+                seed_values(page, &data);
+                seeded_page.set(Some(page));
+            }
+        }
+    });
     let mut collapsed = use_signal(|| false);
     let mut save_state = use_signal(|| SaveState::Clean);
     let mut pending_upload = use_signal(|| false);
@@ -341,7 +397,7 @@ pub fn Manage(#[props(default)] view: Option<ManageView>) -> Element {
             nav { id: "manage-breadcrumb", "aria-label": "Breadcrumb", class: "w-full py-2",
                 ol { class: "flex flex-wrap items-center gap-2 font-mono text-xs uppercase tracking-widest text-brut-muted",
                     li {
-                        h1 { id: "manage-title", class: "text-brut-text", "aria-current": "page", {Page::Home.label()} }
+                        h1 { id: "manage-title", class: "text-brut-text", "aria-current": "page", {page.label()} }
                     }
                 }
             }
@@ -356,7 +412,12 @@ pub fn Manage(#[props(default)] view: Option<ManageView>) -> Element {
             } else {
                 "w-full flex-1 py-10 md:py-16 flex flex-col gap-10 justify-center"
             },
-            if let Some(data) = &data {
+            if invalid_page {
+                div { id: "manage-invalid-page", class: "w-full max-w-md mx-auto border-2 border-brut-border bg-brut-surface p-6 md:p-8",
+                    h1 { id: "manage-title", class: "text-2xl", "Page not found" }
+                    p { class: "mt-2 text-sm text-brut-muted", "That page is not registered in this application." }
+                }
+            } else if let Some(data) = &data {
                 div { id: "manage-editor", "data-proto": "manage.editor", class: "flex flex-1 flex-col gap-6",
                     p {
                         id: "manage-toast",
@@ -408,14 +469,14 @@ pub fn Manage(#[props(default)] view: Option<ManageView>) -> Element {
                                     id: "manage-pages-list",
                                     hidden: collapsed(),
                                     class: "flex flex-row flex-wrap items-center gap-x-6 gap-y-2 md:flex-col md:items-start",
-                                    for page in Page::ALL {
+                                    for entry in Page::ALL {
                                         li {
                                             a {
-                                                id: "manage-page-{page.key()}",
-                                                href: page.href(),
-                                                "aria-current": if page == Page::Home { "page" } else { "false" },
+                                                id: "manage-page-{entry.key()}",
+                                                href: entry.href(),
+                                                "aria-current": if entry == page { "page" } else { "false" },
                                                 class: "inline-flex min-h-11 items-center border-b-2 border-brut-primary font-mono text-xs uppercase tracking-widest text-brut-primary hover:opacity-80 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-opacity duration-150",
-                                                {page.label()}
+                                                {entry.label()}
                                             }
                                         }
                                     }
@@ -427,16 +488,23 @@ pub fn Manage(#[props(default)] view: Option<ManageView>) -> Element {
                         class: "flex min-w-0 flex-1 flex-col gap-6 md:border-r md:border-brut-border",
                         oninput: {
                             let initial = field_initial.clone();
-                            move |_| recompute_save_state(&initial, *pending_upload.peek(), save_state)
+                            move |_| {
+                                recompute_save_state(
+                                    page,
+                                    &initial,
+                                    *pending_upload.peek(),
+                                    save_state,
+                                )
+                            }
                         },
                         onsubmit: move |event| {
                             event.prevent_default();
-                            let changed: HashMap<String, String> = read_values()
+                            let changed: HashMap<String, String> = read_values(page)
                                 .into_iter()
                                 .filter(|(key, value)| initial.get(key) != Some(value))
                                 .collect();
                             spawn(async move {
-                                match save_fields(changed).await {
+                                match save_fields(page, changed).await {
                                     Ok(()) => {
                                         status.set("Saved. The page shows the new values.".to_string());
                                         error_line.set(None);
@@ -482,7 +550,7 @@ pub fn Manage(#[props(default)] view: Option<ManageView>) -> Element {
                                     }
                                 }
                                 div { class: "grid grid-cols-1 gap-6 pt-4 pb-2 md:grid-cols-2 md:pl-10 md:pr-10",
-                        for field in section_fields(Page::Home, *section) {
+                        for field in section_fields(page, *section) {
                             {
                                 let slug = field.slug;
                                 let value = data.values.get(field.key).cloned().unwrap_or_default();
@@ -505,7 +573,7 @@ pub fn Manage(#[props(default)] view: Option<ManageView>) -> Element {
                                                         move |_| {
                                                             let key = key.clone();
                                                             spawn(async move {
-                                                                match reset_fields(key).await {
+                                                                match reset_fields(page, key).await {
                                                                     Ok(()) => {
                                                                         status.set("Reset. The page shows the default.".to_string());
                                                                         error_line.set(None);
@@ -567,7 +635,7 @@ pub fn Manage(#[props(default)] view: Option<ManageView>) -> Element {
                                                                 error_fading.set(false);
                                                                 let key = key.clone();
                                                                 spawn(async move {
-                                                                    match upload_image(key, file).await {
+                                                                    match upload_image(page, key, file).await {
                                                                         Ok(()) => {
                                                                             pending_upload.set(false);
                                                                             status.set("Artwork uploaded. The page shows it after the reload.".to_string());
@@ -703,16 +771,46 @@ pub fn Manage(#[props(default)] view: Option<ManageView>) -> Element {
     }
 }
 
+/// Hydration of an SSR editor: `initial_value` is applied when Dioxus creates the input on the
+/// client, not when it hydrates server markup, so seed the DOM once when the editor data arrives.
+#[cfg(target_arch = "wasm32")]
+fn seed_values(page: Page, data: &shared::content::ManageData) {
+    use wasm_bindgen::JsCast;
+
+    let Some(document) = web_sys::window().and_then(|window| window.document()) else {
+        return;
+    };
+    for field in shared::site::fields(page) {
+        if field.kind.is_image() {
+            continue;
+        }
+        let Some(value) = data.values.get(field.key) else {
+            continue;
+        };
+        let Some(element) = document.get_element_by_id(&format!("manage-field-{}", field.slug))
+        else {
+            continue;
+        };
+        if field.kind == FieldKind::Multiline {
+            if let Ok(input) = element.dyn_into::<web_sys::HtmlTextAreaElement>() {
+                input.set_value(value);
+            }
+        } else if let Ok(input) = element.dyn_into::<web_sys::HtmlInputElement>() {
+            input.set_value(value);
+        }
+    }
+}
+
 /// The input values on submit, read from the DOM by id (the subscribe form's pattern).
 #[cfg(target_arch = "wasm32")]
-fn read_values() -> HashMap<String, String> {
+fn read_values(page: Page) -> HashMap<String, String> {
     use wasm_bindgen::JsCast;
 
     let Some(document) = web_sys::window().and_then(|window| window.document()) else {
         return HashMap::new();
     };
     let mut values = HashMap::new();
-    for field in shared::content::fields(Page::Home) {
+    for field in shared::site::fields(page) {
         if field.kind.is_image() {
             continue;
         }
@@ -739,7 +837,7 @@ fn read_values() -> HashMap<String, String> {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn read_values() -> HashMap<String, String> {
+fn read_values(_page: Page) -> HashMap<String, String> {
     HashMap::new()
 }
 
@@ -747,6 +845,13 @@ fn read_values() -> HashMap<String, String> {
 mod tests {
     use super::*;
     use shared::content::{ManageData, ManageView};
+
+    #[test]
+    fn the_page_query_selects_a_registered_page_or_the_default() {
+        assert_eq!(page_from_query("?page=home"), Some(Page::DEFAULT));
+        assert_eq!(page_from_query(""), Some(Page::DEFAULT));
+        assert_eq!(page_from_query("?page=nope"), None);
+    }
 
     /// 0064/0065: a logged-out `/manage` is only the sign-in card, centred under the header, and the
     /// card's "Sign in" is the page's one `h1` carrying `#manage-title`.
@@ -945,7 +1050,7 @@ mod tests {
             assert!(at >= cursor, "{id} is out of order: {html}");
             cursor = at;
         }
-        for field in shared::content::fields(shared::content::Page::Home) {
+        for field in shared::site::fields(Page::DEFAULT) {
             let slug = field.slug;
             assert_eq!(
                 html.matches(&format!(r#"id="manage-field-{slug}""#))

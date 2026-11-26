@@ -1,5 +1,5 @@
 use dioxus::prelude::*;
-use shared::{LISTEN_LINKS, NAV};
+use shared::site::{self, LISTEN_LINKS, NAV};
 
 use crate::subscribe::SubscribeForm;
 
@@ -49,7 +49,7 @@ fn manage_signed_in() -> bool {
 pub fn Header(manage: bool, signed_in: bool) -> Element {
     let content = try_consume_context::<Signal<shared::content::Content>>()
         .map(|signal| signal())
-        .unwrap_or_default();
+        .unwrap_or_else(shared::site::content);
     let editor = manage && signed_in;
     rsx! {
         header {
@@ -61,8 +61,8 @@ pub fn Header(manage: bool, signed_in: bool) -> Element {
                     href: "/",
                     class: "inline-flex items-center hover:opacity-80 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-brut-primary transition-opacity duration-150",
                     img {
-                        src: "/static/soultek/soultek-logo.webp",
-                        alt: shared::PRODUCT_NAME,
+                        src: site::WORDMARK,
+                        alt: site::PRODUCT_NAME,
                         width: "256",
                         height: "45",
                         class: "h-6 md:h-7 w-auto",
@@ -95,7 +95,7 @@ pub fn Header(manage: bool, signed_in: bool) -> Element {
 /// hydrates from that same JSON, so SSR and hydration agree with no suspense and no flash.
 fn use_page_content() -> Signal<shared::content::Content> {
     #[cfg(feature = "server")]
-    let initial = crate::content::content_blocking(shared::content::Page::Home);
+    let initial = crate::content::content_blocking(shared::site::DEFAULT_PAGE);
     #[cfg(target_arch = "wasm32")]
     let initial = read_embedded_content();
     use_signal(|| initial)
@@ -104,15 +104,15 @@ fn use_page_content() -> Signal<shared::content::Content> {
 #[cfg(target_arch = "wasm32")]
 fn read_embedded_content() -> shared::content::Content {
     let Some(document) = web_sys::window().and_then(|window| window.document()) else {
-        return shared::content::Content::default();
+        return shared::site::content();
     };
     let Some(script) = document.get_element_by_id("content-data") else {
-        return shared::content::Content::default();
+        return shared::site::content();
     };
     script
         .text_content()
         .and_then(|text| serde_json::from_str(&text).ok())
-        .unwrap_or_default()
+        .unwrap_or_else(shared::site::content)
 }
 
 /// The content as a JSON script for the client to read during hydration.
@@ -130,27 +130,41 @@ pub fn Shell() -> Element {
     let content = use_page_content();
     provide_context(content);
     let json = content_script(&content());
-    let manage = matches!(
-        use_route::<crate::app::Route>(),
-        crate::app::Route::Manage {}
-    );
+    let route = use_route::<crate::app::Route>();
+    let manage = matches!(route, crate::app::Route::Manage {});
+    let page = match route {
+        crate::app::Route::Home {} => Some(site::DEFAULT_PAGE),
+        crate::app::Route::Manage {} => None,
+    };
     rsx! {
         script { id: "content-data", r#type: "application/json", dangerous_inner_html: "{json}" }
-        PageChrome { manage, Outlet::<crate::app::Route> {} }
+        PageChrome { manage, page, Outlet::<crate::app::Route> {} }
     }
 }
 
 /// The page frame: one header, the page in `main`, and the footer that route owns - the public
 /// listen/newsletter footer on home, the thin copyright one on `/manage`.
 #[component]
-pub fn PageChrome(manage: bool, children: Element) -> Element {
+pub fn PageChrome(
+    manage: bool,
+    #[props(default)] page: Option<site::Page>,
+    children: Element,
+) -> Element {
     let signed_in = manage && manage_signed_in();
+    let page_key = page.map(|page| page.key()).unwrap_or_default();
+    let view = page.map(|page| page.prototype()).unwrap_or(if manage {
+        site::MANAGE_PROTOTYPE
+    } else {
+        ""
+    });
     rsx! {
         div { class: "min-h-screen flex flex-col",
             Header { manage, signed_in }
             main {
                 id: "main-content",
                 "data-proto": "layout.main",
+                "data-page": page_key,
+                "data-view": view,
                 class: "flex-1 max-w-6xl w-full mx-auto px-4 md:px-8 flex flex-col",
                 {children}
             }
@@ -175,7 +189,7 @@ const LISTEN_KEYS: [&str; 4] = [
 pub fn ListenLinks() -> Element {
     let content = try_consume_context::<Signal<shared::content::Content>>()
         .map(|signal| signal())
-        .unwrap_or_default();
+        .unwrap_or_else(shared::site::content);
     rsx! {
         div { class: "max-w-6xl mx-auto px-4 md:px-8 py-6 flex flex-col items-center gap-3 text-center",
             h2 { id: "listen-heading", class: "font-display text-xl text-brut-text", "Listen" }
@@ -188,7 +202,7 @@ pub fn ListenLinks() -> Element {
                             target: "_blank",
                             class: FOOTER_LINK,
                             img {
-                                src: format!("/static/soultek/{icon}.png"),
+                                src: format!("{}/{icon}.png", site::LISTEN_ICON_DIR),
                                 alt: "",
                                 "aria-hidden": "true",
                                 width: "64",
@@ -211,7 +225,7 @@ pub fn ManageFooter() -> Element {
     rsx! {
         footer { class: "border-t border-brut-border",
             p { class: "max-w-6xl mx-auto px-4 md:px-8 py-4 text-xs font-mono text-brut-muted",
-                "© 2025 Soultek. All rights reserved."
+                {site::COPYRIGHT}
             }
         }
     }
@@ -222,7 +236,7 @@ pub fn ManageFooter() -> Element {
 pub fn Footer() -> Element {
     let content = try_consume_context::<Signal<shared::content::Content>>()
         .map(|signal| signal())
-        .unwrap_or_default();
+        .unwrap_or_else(shared::site::content);
     rsx! {
         footer {
             id: "site-footer",
@@ -246,7 +260,7 @@ pub fn Footer() -> Element {
             }
             div { class: "border-t border-brut-border",
                 p { class: "max-w-6xl mx-auto px-4 md:px-8 py-4 text-xs font-mono text-brut-muted",
-                    "© 2025 Soultek. All rights reserved."
+                    {site::COPYRIGHT}
                 }
             }
         }
@@ -315,6 +329,23 @@ mod tests {
         assert!(!html.contains("py-12"), "{html}");
     }
 
+    /// 0109: the app page publishes the page key and prototype view that Inspect reads after a
+    /// client-side navigation; `/manage` publishes no content page.
+    #[test]
+    fn the_page_chrome_publishes_the_current_page_context() {
+        let home = dioxus_ssr::render_element(rsx! {
+            PageChrome { manage: false, page: Some(site::DEFAULT_PAGE), div { "page" } }
+        });
+        assert!(home.contains(r#"data-page="home""#), "{home}");
+        assert!(home.contains(r#"data-view="index""#), "{home}");
+
+        let manage = dioxus_ssr::render_element(rsx! {
+            PageChrome { manage: true, div { "page" } }
+        });
+        assert!(manage.contains(r#"data-page="""#), "{manage}");
+        assert!(manage.contains(r#"data-view="manage""#), "{manage}");
+    }
+
     /// 0065: `/manage` renders the manage chrome only. The review round 9 defect was two stacked
     /// layouts: two `#app-header`s and the public listen/newsletter footer next to the thin one.
     #[test]
@@ -328,10 +359,7 @@ mod tests {
         assert!(!html.contains(r#"id="listen-links""#), "{html}");
         assert!(!html.contains(r#"id="newsletter""#), "{html}");
         assert!(!html.contains(r#"id="subscribe-form""#), "{html}");
-        assert!(
-            html.contains("© 2025 Soultek. All rights reserved."),
-            "{html}"
-        );
+        assert!(html.contains(site::COPYRIGHT), "{html}");
         assert!(html.contains(r#"id="the-page""#), "{html}");
     }
 

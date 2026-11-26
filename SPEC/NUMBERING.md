@@ -26,7 +26,7 @@ SPEC/demo/
 ```
 
 Prototypes and their assets are **not** demo-only: `SPEC/html/` holds the views and `SPEC/assets/`
-their images (served by the app at `/assets`).
+their images (served by the app at `/static`).
 
 A new project from this template starts with an empty `SPEC/plans/`, `SPEC/tickets/`,
 `SPEC/archive/` and its own prototype in `SPEC/html/`; `init-app` creates them. Deleting

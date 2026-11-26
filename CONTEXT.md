@@ -6,7 +6,7 @@
 
 **Mockups** live in `SPEC/mockups/` (reference only, never served); a new project adds its own.
 
-**Template vs demo.** The template home is `SPEC/` (`DESIGN.md`, `WORKFLOW.md`, `NUMBERING.md`, `issues.md`, `html/`, `assets/`, `plans/ tickets/ archive/`, `templates/`). `README.md` is the human entry point (setup, config, checks); the setup phase's artefacts (`INIT.md`, `SPEC/setup/rust-htmx-pocketbase-blueprint.md`) are archived unedited in `SPEC/setup/` for provenance. The validation run's own history stays in `SPEC/demo/` (design, `demo-` prefixed plans/tickets/archive).
+**Template vs demo.** The template home is `SPEC/` (`DESIGN.md`, `WORKFLOW.md`, `NUMBERING.md`, `issues.md`, `html/`, `assets/`, `plans/ tickets/ archive/`, `templates/`). `README.md` is the human entry point (setup, config, checks); the setup phase's artefacts (`INIT.md`, `SPEC/setup/rust-htmx-pocketbase-blueprint.md`, the historical `SPEC/setup/FEATURE-2026-11-16.md` and `SPEC/setup/HANDOVER.md`) are stored unedited in `SPEC/setup/` for provenance. The validation run's own history stays in `SPEC/demo/` (design, `demo-` prefixed plans/tickets/archive).
 
 **Stack.** Rust with Dioxus 0.7 fullstack (server-rendered RSX plus a wasm client), components copied from the rust-ui registry, Tailwind v4 compiled by the CLI, PocketBase for persistence and auth, Podman/Docker Compose. No htmx. Configuration lives in `Cargo.toml`, `compose.yaml`, `Containerfile` - those files are the first source of truth for technical detail.
 
@@ -18,12 +18,13 @@ fallback.
 
 **Where things live.**
 - `crates/web` - the Dioxus app: `src/app.rs` (routes + document head), `src/layout.rs` (header/footer), `src/pages/` (one module per view), `src/subscribe.rs` (server function + form), `src/ui/` (rust-ui components, vendored with their source commit), `src/serve.rs` (Axum extras: `/static` from `SPEC/assets`, `/sw.js`, `/__health`), `src/preview/` (review shell, raw prototype, comments; `preview` feature only), `tailwind.css` (the token source).
-- `crates/shared` - types shared between crates.
+- `crates/shared` - the template vocabulary and the application-owned content/identity registry
+  (pages, sections, fields, static defaults and PWA copy).
 - `SPEC/` - template scaffolding: `DESIGN.md`, `WORKFLOW.md`, `NUMBERING.md`, `issues.md`, `templates/`, and the versioned history of your project in `plans/`, `tickets/`, `archive/`, `html/`.
 - `SPEC/html/` + `SPEC/assets/` - prototypes and the images they (and the app) load.
 - `SPEC/demo/` - the validation run's history only (design, demo-prefixed plans/tickets/archive).
 - `.agents/skills/<name>/SKILL.md` - the agent-neutral skill folder (ADR 0005): the template's lifecycle skills (start with `resume-run`), the vendored `mattpocock/` engineering skills and `design-taste-frontend`. Load any of them with `cat .agents/skills/<name>/SKILL.md`; `.claude/skills` and `.gg/skills` are symlinks to it; `AGENTS.md` indexes them and `scripts/check-skills.sh` keeps folder, links and index in step.
-- `pocketbase/` - review-phase migrations and setup notes.
+- `pocketbase/` - the review comments, newsletter, editor and page-content migrations.
 - `scripts/dev-stack.sh` - starts/refreshes the review stack (`--build` after Rust changes, `--status` to inspect).
 - `scripts/check-toolchain.sh` - verifies (or with `--setup` installs) cargo/clippy/rustfmt, podman, Node, Playwright + Chromium; writes `.toolchain-status`.
 - `e2e/` - Playwright: `npm run check` (shots at 375/768/1280, app-vs-prototype tokens, component order, prototype iframe).
@@ -42,7 +43,7 @@ Backend changes go through the same loop: the prototype is updated first.
 - Prototype element ids (`id="..."`) are the join key between comments, prototype HTML and Rust source.
 - Preview mode is a cargo feature (`preview`); prod builds do not ship review code.
 
-Visual identity is **Tarot editorial** (`SPEC/DESIGN.md` sections 2 and 7): `brut-*` token classes, black canvas `#0A0A0A`, tan `#CB997E` as the interaction signal and the card's frame, deep red `#780000` for rare emphasis, Cinzel Decorative for display, Libre Baskerville for body, JetBrains Mono for labels.
+Visual identity is **Tarot editorial** (`SPEC/DESIGN.md` sections 2 and 7): `brut-*` token classes, black canvas `#0A0A0A`, tan `#DD614C` as the interaction signal and the card's frame, deep red `#DC2626` for rare emphasis, Cinzel Decorative for display, Libre Baskerville for body, JetBrains Mono for labels.
 
 Numbering: next plan/ticket id = highest 4-digit id + 1 across `SPEC/*` and `SPEC/demo/*` (`SPEC/NUMBERING.md`).
 
@@ -52,6 +53,20 @@ See `SPEC/DESIGN.md` for design rules and `SPEC/WORKFLOW.md` for the enforceable
 `SPEC/adr/README.md`); plans in `SPEC/plans/` hold the reasoning for one change only.
 
 ## Changelog
+
+- **2026-11-26** - Template boundary and stable baseline (plan 0097, tickets 0098-0109, run closed):
+  ADR 0009
+  separates the application-owned registry/identity (`shared::site`) from the template vocabulary
+  (`shared::content`) and the preview/manage machinery. A route now resolves to its page and
+  prototype through the registry (no `/about`/`index` guess), Inspect and `/manage` carry the page
+  with every read/write, the field rule lives in the registry, and `/manage` renders the signed-in
+  editor server-side (with a one-shot hydration seed). The prod smoke gate matches the real routes,
+  the manifest carries Soultek's identity, the worker precaches only files that exist, and the
+  history folders, ADR index and live docs are reconciled. `SPEC/templates/app-reset.md` lists what
+  a new application replaces. The tickets are archived. Evidence: fmt, clippy `-D warnings`,
+  shared 21, prod 60, preview 76 tests; `npm run check` 12/12 + 35/35; `npm run content-editing`
+  green; `PROD_PORT=3100 ./scripts/prod-smoke.sh` green; `check-toolchain`/`check-skills` green.
+  The preview and prod stacks were left running at :3001 and :3100 for the developer review.
 
 - **2026-11-24** - Comment status and ticket link from the review UI (plan 0019 closed, ticket 0023):
   each Inspect comment row now carries a flow-status select and a four-digit ticket field, both

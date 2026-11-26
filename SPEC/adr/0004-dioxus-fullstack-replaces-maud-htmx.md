@@ -1,6 +1,6 @@
 # 0004 - Dioxus fullstack replaces Axum + Maud + htmx
 
-Status: accepted (2026-11-16)
+Status: accepted (2026-11-16; amended 2026-11-25)
 
 ## Context
 
@@ -23,3 +23,10 @@ htmx is removed.
   prototype's `id` and `data-proto` ids still join comments to code.
 - The prototype HTML no longer loads htmx or the Tailwind CDN; it links the built Tailwind CSS.
 - Migration cost is paid once, in plan 0029 phase B; later features are written in RSX only.
+
+## Amendment (2026-11-25)
+
+The shared folder is served at `/static`, not `/assets`. Plain Axum handlers remain for `/static`,
+`/sw.js`, `/__health`, `/manage/*` and `/content/media/*`, plus the preview routes that serve the raw
+prototype; the manifest is a static file and the subscribe write is a Dioxus server function, not an
+Axum handler. The `/about` route was removed with the one-page Soultek run and answers 404.

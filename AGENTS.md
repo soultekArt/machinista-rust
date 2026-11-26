@@ -86,8 +86,7 @@ and run the interview yourself, since `grilling` is not installed (see `docs/age
 - **Plan/ticket ids**: the next one is the highest 4-digit id + 1, counted across `SPEC/plans/`,
   `SPEC/tickets/`, `SPEC/archive/` and `SPEC/demo/{plans,tickets,archive}/`. Never hard-code it.
   Full rule: `SPEC/NUMBERING.md`; `./scripts/check-skills.sh` fails on duplicates.
-  That script `exit 1`s if any of those six dirs is missing, and git does not track empty dirs, so
-  a fresh clone needs any that are empty recreated.
+  Those six dirs are kept in git with `.gitkeep` files, so a fresh clone has them.
 - **One prototype home**: `SPEC/html/<view>.html` is the visual source. Dioxus views in
   `crates/web/src/{layout,pages,subscribe}.rs` translate it; the preview shell's frame loads the raw HTML or the app,
   and `/static` is served from `SPEC/assets` by the app itself (prod and preview),
@@ -96,8 +95,8 @@ and run the interview yourself, since `grilling` is not installed (see `docs/age
   `SPEC/archive/`, `SPEC/html/`, `SPEC/assets/`, `SPEC/templates/`.
 - **Demo home**: only the validation run's design and history (`SPEC/demo/DESIGN.md`, `plans/`,
   `tickets/`, `archive/` with `demo-` prefixed ids). Deleting it is safe.
-- **Open template items** are listed in `SPEC/issues.md`; `HANDOVER.md` states what the template
-  promises and what the next agent must adjust.
+- **Open template items** are listed in `SPEC/issues.md`; the current state is `README.md` and
+  `CONTEXT.md`. The historical validation handover is `SPEC/setup/HANDOVER.md` (unedited).
 
 <!-- gg:init:start -->
 # Project context
@@ -110,11 +109,12 @@ example is the home hero (an identity block) plus the subscribe form; a new proj
 views.
 
 **Parts.** `crates/web` is the app: Dioxus routes and components, the vendored rust-ui components in
-`src/ui/`, `/static` serving, `/sw.js`, the Tailwind build and the compile-time `preview` feature; `crates/shared` owns data only (nav, identity constants, PWA
-copy, `COMMENT_STATUSES`, `REVIEW_RUNS`, `current_run`). Routes: `GET /`, `GET /about`, `/static/*`
-and `/sw.js` in both modes, plus `/__preview/*` (prototype, comments, run, inspect.js) only with the
-`preview` feature. `pocketbase/pb_migrations/` is the comment schema; `e2e/` holds the browser
-checks.
+`src/ui/`, `/static` serving, `/sw.js`, the Tailwind build and the compile-time `preview` feature;
+`crates/shared` owns the template vocabulary (nav/identity types, PWA copy, `COMMENT_STATUSES`,
+`REVIEW_RUNS`, `current_run`) and the application-owned content registry. Routes: `GET /`,
+`GET /manage`, `/static/*` and `/sw.js` in both modes, plus `/__preview/*` (prototype, comments, run,
+inspect.js) only with the `preview` feature; `/about` answers 404. `pocketbase/pb_migrations/` holds
+the comment, newsletter, editor and page-content schema; `e2e/` holds the browser checks.
 
 ## The review shell (preview mode only)
 
@@ -140,8 +140,9 @@ The bar and the Inspect sidebar are the **shell's** chrome; the page is what a *
 
 - `preview` is compile-time: the prod binary refuses `APP_MODE=preview` (exit 2) and the routes do
   not exist. `cargo clippy --all-features` **cannot** see the prod-only `#[cfg(not(feature))]` code,
-  so `cargo test -p web --no-default-features --features server` is the prod path's only guard. `APP_MODE` is
-  validated once and then ignored.
+  so `cargo test -p web --no-default-features --features server` and the prod router test are the
+  prod path's guards; `scripts/prod-smoke.sh` proves it in an image. `APP_MODE` is validated once
+  and then ignored.
 - Everything is cwd-relative: `/static` is `ServeDir::new("SPEC/assets")`, prototypes default to
   `SPEC/html`. Run from the repo root or both 404. `SPEC_HTML_DIR` is `:`-split, so a colon in a
   path breaks lookup; compose mounts only `SPEC/html`.

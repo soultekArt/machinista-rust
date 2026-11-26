@@ -1,46 +1,8 @@
-//! The editable content fields (ADR 0006), one registry for the page, `/manage`, Inspect and the
-//! static fallbacks. Storage is key/value; this module is the contract.
+//! The template-owned content vocabulary (ADR 0006, 0009): a field is a key, a page key, a kind,
+//! a prototype anchor and a static fallback. The application registry lives in `site`; this module
+//! never names a page, a field or an application string.
 
-use crate::{CONTACT_EMAIL, LISTEN_LINKS, PRODUCT_TAGLINE};
-
-/// The page a field belongs to. The key is stored with each row, so more pages need no migration.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Page {
-    Home,
-}
-
-impl Page {
-    pub const fn key(self) -> &'static str {
-        match self {
-            Page::Home => "home",
-        }
-    }
-
-    /// The page a stored row names.
-    pub fn from_key(key: &str) -> Option<Self> {
-        match key {
-            "home" => Some(Page::Home),
-            _ => None,
-        }
-    }
-
-    /// The pages `/manage` lists in its rail, in order. A second page is a row, not a layout change.
-    pub const ALL: [Page; 1] = [Page::Home];
-
-    /// The rail row's label.
-    pub const fn label(self) -> &'static str {
-        match self {
-            Page::Home => "Home",
-        }
-    }
-
-    /// Where the rail row leads.
-    pub const fn href(self) -> &'static str {
-        match self {
-            Page::Home => "/manage",
-        }
-    }
-}
+use std::collections::HashMap;
 
 /// One group of fields in `/manage`: the key its DOM id carries, the heading and summary the editor
 /// shows, and the order the groups appear in. Grouping is registry data (0073), never a second list
@@ -52,37 +14,6 @@ pub struct Section {
     pub summary: &'static str,
     pub order: u8,
 }
-
-pub const SECTION_HERO: Section = Section {
-    key: "hero",
-    label: "Hero",
-    summary: "The title over the card.",
-    order: 0,
-};
-
-pub const SECTION_CARD: Section = Section {
-    key: "card",
-    label: "Tarot card",
-    summary: "The artwork, what it says to a screen reader, and the video it opens.",
-    order: 1,
-};
-
-pub const SECTION_LISTEN: Section = Section {
-    key: "listen",
-    label: "Listening",
-    summary: "The four links in the footer.",
-    order: 2,
-};
-
-pub const SECTION_SITE: Section = Section {
-    key: "site",
-    label: "Contact and newsletter",
-    summary: "The header's address and the newsletter note.",
-    order: 3,
-};
-
-/// Every section, in the order `/manage` renders them.
-pub const SECTIONS: [Section; 4] = [SECTION_HERO, SECTION_CARD, SECTION_LISTEN, SECTION_SITE];
 
 /// What a field accepts. The storage is text; the kind is what /manage renders and what a write
 /// validates.
@@ -111,12 +42,17 @@ impl FieldKind {
     }
 }
 
+/// A per-field rule beyond kind and length, e.g. a video id's shape. Defined in the application
+/// registry, so the template validator has no key-specific branch.
+pub type FieldValidator = fn(&str) -> Result<(), &'static str>;
+
 /// One editable value: its key, the page it belongs to, its form label, its kind, the prototype id
 /// it edits (the Inspect anchor) and the static fallback the page renders without a row.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy)]
 pub struct Field {
     pub key: &'static str,
-    pub page: Page,
+    /// The page key from the application registry; `site::Page::key()` for the registered pages.
+    pub page: &'static str,
     /// The `/manage` group this field renders in.
     pub section: Section,
     pub label: &'static str,
@@ -129,145 +65,9 @@ pub struct Field {
     pub default: &'static str,
     /// Maximum length for text kinds, bytes for an image.
     pub max: usize,
+    /// The application rule for this field, if it has one.
+    pub validate: Option<FieldValidator>,
 }
-
-/// The home page's editable fields, in the order /manage lists them.
-pub const FIELDS: [Field; 11] = [
-    Field {
-        key: "hero.title",
-        slug: "hero-title",
-        wide: true,
-        page: Page::Home,
-        section: SECTION_HERO,
-        label: "Hero title",
-        kind: FieldKind::Text,
-        anchor: "hero-title",
-        default: PRODUCT_TAGLINE,
-        max: 120,
-    },
-    Field {
-        key: "card.image",
-        slug: "card-image",
-        wide: true,
-        page: Page::Home,
-        section: SECTION_CARD,
-        label: "Card artwork",
-        kind: FieldKind::Image,
-        anchor: "tarot-card",
-        default: "/static/soultek/card-the-dancer.png",
-        max: 5_242_880,
-    },
-    Field {
-        key: "card.alt",
-        slug: "card-alt",
-        wide: true,
-        page: Page::Home,
-        section: SECTION_CARD,
-        label: "Card alt text",
-        kind: FieldKind::Multiline,
-        anchor: "tarot-card",
-        default: "The Dancer, card XVI: a black silhouette with gold filigree on a sepia ground",
-        max: 300,
-    },
-    Field {
-        key: "card.label",
-        slug: "card-label",
-        wide: false,
-        page: Page::Home,
-        section: SECTION_CARD,
-        label: "Card accessible name",
-        kind: FieldKind::Text,
-        anchor: "tarot-card",
-        default: "Play the video for The Dancer",
-        max: 160,
-    },
-    Field {
-        key: "card.video_id",
-        slug: "card-video-id",
-        wide: false,
-        page: Page::Home,
-        section: SECTION_CARD,
-        label: "Video ID",
-        kind: FieldKind::Text,
-        anchor: "card-video",
-        default: "L0pX3p9YzhU",
-        max: 11,
-    },
-    Field {
-        key: "listen.spotify",
-        slug: "listen-spotify",
-        wide: false,
-        page: Page::Home,
-        section: SECTION_LISTEN,
-        label: "Spotify",
-        kind: FieldKind::Url,
-        anchor: "listen-links",
-        default: LISTEN_LINKS[0].1,
-        max: 500,
-    },
-    Field {
-        key: "listen.youtube_music",
-        slug: "listen-youtube-music",
-        wide: false,
-        page: Page::Home,
-        section: SECTION_LISTEN,
-        label: "YouTube Music",
-        kind: FieldKind::Url,
-        anchor: "listen-links",
-        default: LISTEN_LINKS[1].1,
-        max: 500,
-    },
-    Field {
-        key: "listen.apple_music",
-        slug: "listen-apple-music",
-        wide: false,
-        page: Page::Home,
-        section: SECTION_LISTEN,
-        label: "Apple Music",
-        kind: FieldKind::Url,
-        anchor: "listen-links",
-        default: LISTEN_LINKS[2].1,
-        max: 500,
-    },
-    Field {
-        key: "listen.instagram",
-        slug: "listen-instagram",
-        wide: false,
-        page: Page::Home,
-        section: SECTION_LISTEN,
-        label: "Instagram",
-        kind: FieldKind::Url,
-        anchor: "listen-links",
-        default: LISTEN_LINKS[3].1,
-        max: 500,
-    },
-    Field {
-        key: "header.contact_email",
-        slug: "contact-email",
-        wide: true,
-        page: Page::Home,
-        section: SECTION_SITE,
-        label: "Contact email",
-        kind: FieldKind::Email,
-        anchor: "site-nav",
-        default: CONTACT_EMAIL,
-        max: 254,
-    },
-    Field {
-        key: "footer.newsletter_body",
-        slug: "newsletter-body",
-        wide: true,
-        page: Page::Home,
-        section: SECTION_SITE,
-        label: "Newsletter text",
-        kind: FieldKind::Multiline,
-        anchor: "newsletter",
-        default: "Occasional notes from the studio: new music, screenings, the next card.",
-        max: 800,
-    },
-];
-
-use std::collections::HashMap;
 
 /// A resolved field: saved text, or a saved image's media URL. Serializable because the page's
 /// loader dehydrates it into the client (one render on the server, no flash).
@@ -277,18 +77,37 @@ pub enum Value {
     Media(String),
 }
 
-/// The resolved page: overrides by key, with the registry's defaults for everything else.
+/// The resolved page: overrides by key plus the registry's defaults, so a page with no rows still
+/// renders every fallback. The defaults travel with the value because the client hydrates from the
+/// server's embedded JSON.
 #[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Content {
     values: HashMap<String, Value>,
+    #[serde(default)]
+    defaults: HashMap<String, String>,
 }
 
 impl Content {
+    /// A content value carrying the registry's fallbacks and no saved overrides.
+    pub fn with_defaults(fields: &[Field]) -> Self {
+        let mut content = Self::default();
+        for field in fields {
+            content
+                .defaults
+                .insert(field.key.to_string(), field.default.to_string());
+        }
+        content
+    }
+
     /// The text a page renders: the saved value, or the registry's static fallback.
     pub fn text(&self, key: &str) -> &str {
         match self.values.get(key) {
             Some(Value::Text(value)) => value,
-            _ => default_for(key).unwrap_or_default(),
+            _ => self
+                .defaults
+                .get(key)
+                .map(String::as_str)
+                .unwrap_or_default(),
         }
     }
 
@@ -296,7 +115,11 @@ impl Content {
     pub fn image(&self, key: &str) -> &str {
         match self.values.get(key) {
             Some(Value::Media(url)) => url,
-            _ => default_for(key).unwrap_or_default(),
+            _ => self
+                .defaults
+                .get(key)
+                .map(String::as_str)
+                .unwrap_or_default(),
         }
     }
 
@@ -327,116 +150,99 @@ pub enum ManageView {
     Editor { data: ManageData },
 }
 
-/// The field with this storage key, if it is in the registry.
-pub fn field(key: &str) -> Option<&'static Field> {
-    FIELDS.iter().find(|field| field.key == key)
+/// The field with this storage key, if the registry contains it.
+pub fn field<'a>(registry: &'a [Field], key: &str) -> Option<&'a Field> {
+    registry.iter().find(|field| field.key == key)
 }
 
 /// A field's static fallback.
-pub fn default_for(key: &str) -> Option<&'static str> {
-    field(key).map(|field| field.default)
+pub fn default_for<'a>(registry: &'a [Field], key: &str) -> Option<&'a str> {
+    field(registry, key).map(|field| field.default)
 }
 
 /// The fields of one page, in registry order.
-pub fn fields(page: Page) -> impl Iterator<Item = &'static Field> {
-    FIELDS.iter().filter(move |field| field.page == page)
+pub fn fields<'r, 'a>(registry: &'r [Field], page: &'a str) -> impl Iterator<Item = &'r Field> + 'a
+where
+    'r: 'a,
+{
+    registry.iter().filter(move |field| field.page == page)
 }
 
 /// The fields of one page inside one section, in registry order.
-pub fn section_fields(page: Page, section: Section) -> impl Iterator<Item = &'static Field> {
-    FIELDS
-        .iter()
-        .filter(move |field| field.page == page && field.section.key == section.key)
+pub fn section_fields<'r, 'a>(
+    registry: &'r [Field],
+    page: &'a str,
+    section: Section,
+) -> impl Iterator<Item = &'r Field> + 'a
+where
+    'r: 'a,
+{
+    fields(registry, page).filter(move |field| field.section.key == section.key)
 }
 
-/// The fields that edit one prototype id; Inspect uses this to list a picked element's fields.
-pub fn fields_for_anchor(anchor: &str) -> impl Iterator<Item = &'static Field> + use<'_> {
-    FIELDS.iter().filter(move |field| field.anchor == anchor)
+/// The fields that edit one prototype id on one page; Inspect uses this to list a picked element's
+/// fields. The page filter is what keeps two pages with the same anchor apart.
+pub fn fields_for_anchor<'r, 'a>(
+    registry: &'r [Field],
+    page: &'a str,
+    anchor: &'a str,
+) -> impl Iterator<Item = &'r Field> + 'a
+where
+    'r: 'a,
+{
+    fields(registry, page).filter(move |field| field.anchor == anchor)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    #[test]
-    fn the_registry_names_every_editable_field_once() {
-        assert_eq!(FIELDS.len(), 11);
-        let mut keys: Vec<&str> = FIELDS.iter().map(|field| field.key).collect();
-        keys.sort_unstable();
-        keys.dedup();
-        assert_eq!(keys.len(), FIELDS.len(), "duplicate key");
-        for field in &FIELDS {
-            assert!(!field.label.is_empty(), "{}", field.key);
-            assert!(!field.default.is_empty(), "{}", field.key);
-            assert!(field.max > 0, "{}", field.key);
-        }
-    }
+    const TEXT: Field = Field {
+        key: "page.title",
+        page: "page",
+        section: Section {
+            key: "main",
+            label: "Main",
+            summary: "The main group.",
+            order: 0,
+        },
+        label: "Title",
+        kind: FieldKind::Text,
+        anchor: "title",
+        slug: "title",
+        wide: true,
+        default: "Fallback",
+        max: 120,
+        validate: None,
+    };
 
-    /// The anchor is the prototype id the field edits: Inspect matches on it and the page renders
-    /// it, so a renamed id must not leave a field pointing at nothing.
-    #[test]
-    fn every_anchor_is_a_prototype_id() {
-        let preview = include_str!("../../../SPEC/html/index.html");
-        for field in &FIELDS {
-            assert!(
-                preview.contains(&format!("id=\"{}\"", field.anchor)),
-                "{} has no #{}",
-                field.key,
-                field.anchor
-            );
-        }
+    fn registry() -> &'static [Field] {
+        Box::leak(vec![TEXT].into_boxed_slice())
     }
 
     #[test]
-    fn fields_are_looked_up_by_key_and_page() {
-        assert_eq!(field("hero.title").map(|f| f.kind), Some(FieldKind::Text));
-        assert!(field("nope").is_none());
-        assert_eq!(fields(Page::Home).count(), FIELDS.len());
-        assert_eq!(default_for("card.video_id"), Some("L0pX3p9YzhU"));
+    fn defaults_travel_with_the_content() {
+        let content = Content::with_defaults(registry());
+        assert_eq!(content.text("page.title"), "Fallback");
+        assert!(content.is_default("page.title"));
     }
 
     #[test]
-    fn one_anchor_can_own_several_fields() {
-        let keys: Vec<&str> = fields_for_anchor("tarot-card").map(|f| f.key).collect();
-        assert_eq!(keys, ["card.image", "card.alt", "card.label"]);
-    }
-
-    /// 0073: grouping is registry data. Every field sits in exactly one section, every section holds
-    /// a field, and the orders are unique and consecutive so the view can render `SECTIONS` as-is.
-    #[test]
-    fn every_field_sits_in_one_registered_section() {
-        let mut orders: Vec<u8> = SECTIONS.iter().map(|section| section.order).collect();
-        orders.sort_unstable();
-        assert_eq!(orders, (0..SECTIONS.len() as u8).collect::<Vec<_>>());
-
-        let mut keys: Vec<&str> = SECTIONS.iter().map(|section| section.key).collect();
-        keys.sort_unstable();
-        keys.dedup();
-        assert_eq!(keys.len(), SECTIONS.len(), "duplicate section key");
-
-        for section in SECTIONS {
-            assert!(!section.label.is_empty(), "{}", section.key);
-            assert!(!section.summary.is_empty(), "{}", section.key);
-            assert!(
-                section_fields(Page::Home, section).next().is_some(),
-                "{} holds no field",
-                section.key
-            );
-        }
-        let placed: usize = SECTIONS
-            .iter()
-            .map(|section| section_fields(Page::Home, *section).count())
-            .sum();
-        assert_eq!(placed, FIELDS.len(), "a field is unplaced or placed twice");
+    fn a_saved_value_overrides_the_default() {
+        let mut content = Content::with_defaults(registry());
+        content.insert("page.title", Value::Text("Saved".into()));
+        assert_eq!(content.text("page.title"), "Saved");
+        assert!(!content.is_default("page.title"));
     }
 
     #[test]
-    fn every_page_is_listed_once_with_a_rail_row() {
-        assert_eq!(Page::ALL, [Page::Home]);
-        for page in Page::ALL {
-            assert!(!page.label().is_empty());
-            assert!(page.href().starts_with('/'));
-            assert_eq!(Page::from_key(page.key()), Some(page));
-        }
+    fn fields_are_filtered_by_page_and_anchor() {
+        let registry = registry();
+        assert_eq!(fields(registry, "page").count(), 1);
+        assert_eq!(fields(registry, "other").count(), 0);
+        assert_eq!(fields_for_anchor(registry, "page", "title").count(), 1);
+        assert_eq!(fields_for_anchor(registry, "other", "title").count(), 0);
+        assert!(field(registry, "page.title").is_some());
+        assert!(field(registry, "nope").is_none());
     }
 }

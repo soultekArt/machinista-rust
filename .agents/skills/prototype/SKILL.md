@@ -22,7 +22,7 @@ it later (ADR 0004). It has no backend features: forms are static, data is reali
 3. **Rules the output must meet.**
    - Every commentable element has a stable kebab-case `id`, never reused; each one has a row in
      DESIGN.md section 3 with its `data-proto` value and Rust location.
-   - Images live in `SPEC/assets/`, referenced as `/assets/...`; no hotlinks.
+   - Images live in `SPEC/assets/`, referenced as `/static/...`; no hotlinks.
    - Loading, empty and error states are present for every interactive view.
    - Landmarks: one `h1`, `header`, `nav`, `main#main-content`, `footer`.
    - No backend: no htmx, no fetch to the server, no PocketBase.

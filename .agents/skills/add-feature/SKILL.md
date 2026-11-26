@@ -20,7 +20,10 @@ new project, use `init-app`.
    `SPEC/DESIGN.md` and `SPEC/adr/`. Ask one question at a time. Name the views and ids the feature
    touches; an id that does not exist yet means a prototype ticket.
 3. **Plan.** Write `SPEC/plans/NNNN-<slug>.md` with the next free id (`SPEC/NUMBERING.md`): goal,
-   decisions, risks, and the ticket list. Show the developer the list and wait for approval.
+   decisions, risks, and the ticket list. Show the developer the list and wait for approval. A new
+   page is registered in the application-owned `crates/shared/src/site.rs` (page key, path,
+   prototype, fields) plus its route/view/prototype; the preview shell, Inspect and `/manage` follow
+   the registry and must not be edited for the page.
 4. **Create the tickets directly with `to-tickets`.** Read `.agents/skills/mattpocock/to-tickets/SKILL.md`
    and write tracer-bullet tickets to `SPEC/tickets/`, each with a `Phase:` line:
    - `Phase: prototype` for any view or visual change (run through `prototype` next);

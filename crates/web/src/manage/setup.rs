@@ -56,11 +56,22 @@ pub(crate) async fn editors_empty(token: &str) -> Result<bool, ()> {
         .is_some_and(Vec::is_empty))
 }
 
-/// The card a server render starts with: setup while the collection is empty, else sign-in. No
-/// session is possible with an empty collection, so this never hides a signed-in editor.
+/// The card a server render starts with: the editor for a live session, otherwise setup while the
+/// collection is empty, otherwise sign-in. Reading the session here is what keeps a signed-in
+/// editor from seeing the sign-in card until hydration.
 #[cfg(feature = "server")]
-pub fn initial_view() -> shared::content::ManageView {
+pub fn initial_view_for(
+    headers: &HeaderMap,
+    page: shared::site::Page,
+) -> shared::content::ManageView {
     use shared::content::ManageView;
+
+    if let Some(editor) = super::session::session(headers) {
+        let content = crate::content::content_blocking(page);
+        return ManageView::Editor {
+            data: super::content::data_for(editor.email, page, &content),
+        };
+    }
 
     let Some(token) = admin_token() else {
         return ManageView::Login;
@@ -315,6 +326,37 @@ mod tests {
             assert_eq!(response.status(), StatusCode::CONFLICT);
             assert_eq!(pb.creates.load(Ordering::SeqCst), 0);
         });
+    }
+
+    #[test]
+    fn a_live_session_renders_the_editor_on_the_server() {
+        use crate::manage::session;
+        use axum::http::header::{HeaderValue, COOKIE};
+        use std::time::Instant;
+
+        let _guard = env_lock().lock().unwrap_or_else(|err| err.into_inner());
+        std::env::set_var("POCKETBASE_URL", "http://127.0.0.1:9");
+        let id = session::store().lock().unwrap().create(
+            Instant::now(),
+            "pb-token".into(),
+            "editor@example.test".into(),
+        );
+        let mut headers = HeaderMap::new();
+        headers.insert(
+            COOKIE,
+            HeaderValue::from_str(&format!("manage_session={id}")).unwrap(),
+        );
+        let view = initial_view_for(&headers, shared::site::DEFAULT_PAGE);
+        session::store().lock().unwrap().remove(&id);
+        std::env::remove_var("POCKETBASE_URL");
+
+        match view {
+            shared::content::ManageView::Editor { data } => {
+                assert_eq!(data.email, "editor@example.test");
+                assert_eq!(data.values.len(), shared::site::FIELDS.len());
+            }
+            other => panic!("expected the editor, got {other:?}"),
+        }
     }
 
     #[test]
