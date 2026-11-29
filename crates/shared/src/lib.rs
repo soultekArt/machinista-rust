@@ -69,10 +69,11 @@ pub const COMMENT_STATUSES: [(&str, &str); 7] = [
 /// Review runs, oldest first. A run is one implementation pass; comments carry its key and the
 /// sidebar only shows the current one. Bump the last entry and add a migration-free record
 /// range when a new pass starts (`scripts/dev-stack.sh` does not touch records).
-pub const REVIEW_RUNS: [(&str, &str); 3] = [
+pub const REVIEW_RUNS: [(&str, &str); 4] = [
     ("r001", "First run"),
     ("r002", "Second run"),
     ("r003", "Third run"),
+    ("r004", "Fourth run"),
 ];
 
 /// The run the sidebar shows.
@@ -121,9 +122,10 @@ mod tests {
 
     #[test]
     fn the_current_run_is_the_last_declared_run() {
-        assert_eq!(current_run(), "r003");
+        assert_eq!(current_run(), "r004");
         assert_eq!(run_label("r001"), "First run");
         assert_eq!(run_label("r003"), "Third run");
+        assert_eq!(run_label("r004"), "Fourth run");
         assert_eq!(run_label("r999"), "r999");
     }
 

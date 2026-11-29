@@ -46,6 +46,11 @@ opens a video, the listening links and the newsletter form. Prototype first (pha
 | 0052 | prototype | Review `ivr8kr346vrccpj`: a quiet hover (static glow, opacity only, 1.02 scale). |
 | 0053 | prototype | Review `jywzgrc358gzvw1`: no flip on close; the frame keeps the expanded card's edge. |
 | 0054 | implement | Review `dsciukul5wl430a`: the opening never scales the video; the embed mounts after the expansion. |
+| 0110 | prototype | Review `2j6or3fuxbolea6`: the hero's full-bleed Desert Sand shader, a dark title outline and a scrim behind the title band. |
+| 0111 | implement | Port that shader to the Dioxus home page: same GLSL, full-bleed band, paused while the video frame is open and while the tab is hidden. Cancelled: absorbed by 0113 (plan 0112). |
+| 0115 | prototype | Review `h7mr2jb0xwck18p`: the tarot card's corners round to 12px like a playing card; the video frame stays square. |
+| 0119 | prototype | Review `cv2pgxjwdmegkic`: the card turns dark and fades out before the frame expands, with no gold contour during the transition. |
+| 0120 | implement | Port that opening to the Dioxus card: turn 0-300, fade 300-500, expand 500-780, content 780-900; update the card-video check. |
 
 ## Risks
 
@@ -166,3 +171,10 @@ Evidence: `cargo fmt --check` and clippy `-D warnings` clean; 18 tests in the pr
 22 with `--all-features`; `npm run lint` and `npm run css:check` clean; `npm run check` 12/12 app +
 28/28 shell; `npm run card-video` 24/24; `./scripts/commit-gate.sh --full` exit 0. The review run's
 comments are validated and archived; the sidebar moved to `r002` (`shared::REVIEW_RUNS`).
+
+## Outcome (2026-11-29 review round)
+
+Tickets 0115, 0119 and 0120 closed the card's review: the card alone carries a 12px playing-card
+radius, its opening now turns to the black back, fades the contour and card out, then expands the
+16:9 frame (port in 0120), and the hero's shader refinements (0116-0118) sit under it. Evidence in
+plan 0112's outcome; the tickets are archived.

@@ -664,6 +664,60 @@ pub fn Manage(#[props(default)] view: Option<ManageView>) -> Element {
                                                     p { class: "text-sm text-brut-muted", "PNG, JPEG or WebP, up to 5 MB. Upload wiring is next; the current artwork is above." }
                                                 }
                                             }
+        } else if let FieldKind::Background(options) = field.kind {
+                                            div { class: "flex flex-col gap-3",
+                                                select {
+                                                    id: "manage-field-{slug}",
+                                                    class: "{INPUT} bg-brut-canvas",
+                                                    for option in options {
+                                                        option {
+                                                            value: "{option.value}",
+                                                            selected: option.value == value.as_str(),
+                                                            "{option.label}"
+                                                        }
+                                                    }
+                                                }
+                                                div { class: "flex flex-col gap-2",
+                                                    input {
+                                                        id: "manage-upload-{slug}",
+                                                        r#type: "file",
+                                                        accept: "image/png,image/jpeg,image/webp",
+                                                        onchange: {
+                                                            let key = field.key.to_string();
+                                                            move |event: FormEvent| {
+                                                                let Some(file) = event.files().into_iter().next() else { return };
+                                                                pending_upload.set(true);
+                                                                save_state.set(SaveState::Dirty);
+                                                                error_line.set(None);
+                                                                error_fading.set(false);
+                                                                let key = key.clone();
+                                                                spawn(async move {
+                                                                    match upload_image(page, key.clone(), file).await {
+                                                                        Ok(()) => {
+                                                                            if let Err(err) = save_fields(page, HashMap::from([(key.clone(), "image".to_string())])).await {
+                                                                                status.set(format!("Not saved: {err}"));
+                                                                                show_error_line(error_line, error_fading, format!("Not saved: {err}"));
+                                                                                return;
+                                                                            }
+                                                                            pending_upload.set(false);
+                                                                            status.set("Background uploaded. The page shows it after the reload.".to_string());
+                                                                            save_state.set(SaveState::Clean);
+                                                                            show_toast(toast, "Background uploaded. The page shows it after the reload.".to_string(), false);
+                                                                            reload_soon();
+                                                                        }
+                                                                        Err(err) => {
+                                                                            status.set(format!("Not uploaded: {err}"));
+                                                                            show_error_line(error_line, error_fading, format!("Not uploaded: {err}"));
+                                                                        }
+                                                                    }
+                                                                });
+                                                            }
+                                                        },
+                                                        class: "block w-full text-sm text-brut-muted file:mr-4 file:min-h-11 file:cursor-pointer file:border-2 file:border-brut-border file:bg-brut-surface file:px-4 file:font-mono file:text-xs file:uppercase file:tracking-widest file:text-brut-text hover:file:border-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary",
+                                                    }
+                                                    p { class: "text-sm text-brut-muted", "Used when the select says Image. PNG, JPEG or WebP, up to 5 MB." }
+                                                }
+                                            }
                                         } else {
                                             input {
                                                 id: "manage-field-{slug}",
@@ -791,7 +845,11 @@ fn seed_values(page: Page, data: &shared::content::ManageData) {
         else {
             continue;
         };
-        if field.kind == FieldKind::Multiline {
+        if field.kind.background_options().is_some() {
+            if let Ok(select) = element.dyn_into::<web_sys::HtmlSelectElement>() {
+                select.set_value(value);
+            }
+        } else if field.kind == FieldKind::Multiline {
             if let Ok(input) = element.dyn_into::<web_sys::HtmlTextAreaElement>() {
                 input.set_value(value);
             }
@@ -823,6 +881,11 @@ fn read_values(page: Page) -> HashMap<String, String> {
                         .dyn_into::<web_sys::HtmlTextAreaElement>()
                         .ok()
                         .map(|input| input.value())
+                } else if field.kind.background_options().is_some() {
+                    element
+                        .dyn_into::<web_sys::HtmlSelectElement>()
+                        .ok()
+                        .map(|select| select.value())
                 } else {
                     element
                         .dyn_into::<web_sys::HtmlInputElement>()
@@ -1168,9 +1231,9 @@ mod tests {
         assert_eq!(html.matches("md:pr-10").count(), 8, "{html}");
         assert_eq!(html.matches("md:pl-10").count(), 8, "{html}");
         assert_eq!(html.matches("md:ml-10").count(), 1, "{html}");
-        // The prototype's wide fields (hero title, artwork, alt text, contact email, newsletter
-        // note) span both columns; the short ones keep one. The port must not decide by kind alone.
-        assert_eq!(html.matches("md:col-span-2").count(), 5, "{html}");
+        // The prototype's wide fields (hero title, hero background, artwork, alt text, contact
+        // email, newsletter note) span both columns; the short ones keep one.
+        assert_eq!(html.matches("md:col-span-2").count(), 6, "{html}");
 
         // The port keeps the prototype's ids: the site group's fields drop their storage prefix.
         for id in [

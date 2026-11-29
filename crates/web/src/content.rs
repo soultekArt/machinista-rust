@@ -41,6 +41,25 @@ pub fn merge(page: Page, rows: &[Row]) -> Content {
         if definition.page != page.key() {
             continue;
         }
+        if let Some(options) = definition.kind.background_options() {
+            let value = row.value.trim();
+            if value == "image" {
+                if !row.asset.is_empty() {
+                    content.insert(
+                        definition.key,
+                        Value::Text(format!(
+                            "image:{}",
+                            media_url(page, definition.key, &row.asset)
+                        )),
+                    );
+                }
+                continue;
+            }
+            if options.iter().any(|option| option.value == value) {
+                content.insert(definition.key, Value::Text(value.to_string()));
+            }
+            continue;
+        }
         if definition.kind.is_image() {
             if !row.asset.is_empty() {
                 content.insert(
@@ -310,6 +329,49 @@ mod tests {
             content.image("card.image"),
             "/content/media/home/card.image?v=cardthedancerabcpng"
         );
+    }
+
+    #[test]
+    fn a_background_row_resolves_its_mode_and_image_url() {
+        let shader = merge(
+            Page::Home,
+            &[row("hero.background", " shader:sand ", "", "")],
+        );
+        assert_eq!(shader.text("hero.background"), "shader:sand");
+        assert!(!shader.is_default("hero.background"));
+
+        let colour = merge(
+            Page::Home,
+            &[row("hero.background", "color:surface", "", "")],
+        );
+        assert_eq!(colour.text("hero.background"), "color:surface");
+
+        let image = merge(
+            Page::Home,
+            &[row(
+                "hero.background",
+                "image",
+                "bg-abc.webp",
+                "2026-11-29 10:00:00.000Z",
+            )],
+        );
+        assert_eq!(
+            image.text("hero.background"),
+            "image:/content/media/home/hero.background?v=bgabcwebp"
+        );
+
+        // An image without an upload, and a value that is no longer an option, keep the default.
+        for rows in [
+            vec![row("hero.background", "image", "", "")],
+            vec![row("hero.background", "shader:gone", "", "")],
+        ] {
+            let content = merge(Page::Home, &rows);
+            assert_eq!(
+                content.text("hero.background"),
+                shared::site::default_for("hero.background").unwrap()
+            );
+            assert!(content.is_default("hero.background"));
+        }
     }
 
     #[test]

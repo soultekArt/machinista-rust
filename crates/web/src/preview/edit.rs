@@ -16,18 +16,32 @@ use shared::site::{fields_for_anchor, Page, DEFAULT_PAGE};
 pub fn payload(page: Page, anchor: &str, content: &Content) -> Option<serde_json::Value> {
     let fields: Vec<_> = fields_for_anchor(page, anchor)
         .map(|field| {
+            let text = content.text(field.key);
             let value = if field.kind.is_image() {
                 content.image(field.key)
+            } else if field.kind.background_options().is_some() && text.starts_with("image:") {
+                // The sidebar's select says `image`; the uploaded file is the asset behind it.
+                "image"
             } else {
-                content.text(field.key)
+                text
             };
-            serde_json::json!({
+            let mut entry = serde_json::json!({
                 "key": field.key,
                 "label": field.label,
                 "kind": field.kind.as_str(),
                 "value": value,
                 "is_default": content.is_default(field.key),
-            })
+            });
+            if let Some(options) = field.kind.background_options() {
+                entry["options"] = serde_json::json!(options
+                    .iter()
+                    .map(|option| serde_json::json!({
+                        "value": option.value,
+                        "label": option.label,
+                    }))
+                    .collect::<Vec<_>>());
+            }
+            entry
         })
         .collect();
     if fields.is_empty() {
@@ -117,7 +131,7 @@ pub async fn media(State(config): State<PreviewConfig>, mut multipart: Multipart
     if definition.page != page.key() {
         return (StatusCode::UNPROCESSABLE_ENTITY, "field is on another page").into_response();
     }
-    if !definition.kind.is_image() {
+    if !definition.kind.accepts_media() {
         return (StatusCode::UNPROCESSABLE_ENTITY, "not an image field").into_response();
     }
     let Some((content_type, bytes)) = file else {
@@ -268,6 +282,25 @@ mod tests {
         assert_eq!(fields[1]["value"], "saved alt");
         assert_eq!(fields[1]["is_default"], false);
         assert_eq!(fields[0]["is_default"], true);
+    }
+
+    #[test]
+    fn a_background_field_carries_its_options() {
+        let background =
+            payload(DEFAULT_PAGE, "home-hero", &shared::site::content()).expect("anchored");
+        let fields = background["fields"].as_array().unwrap();
+        assert_eq!(fields.len(), 1);
+        assert_eq!(fields[0]["key"], "hero.background");
+        assert_eq!(fields[0]["kind"], "background");
+        assert_eq!(fields[0]["value"], "shader:sand");
+        let options = fields[0]["options"].as_array().expect("options");
+        assert!(options.iter().any(|option| option["value"] == "image"));
+        assert!(options
+            .iter()
+            .any(|option| option["value"] == "shader:sand"));
+
+        let text = payload(DEFAULT_PAGE, "hero-title", &shared::site::content()).expect("title");
+        assert!(text["fields"][0].get("options").is_none());
     }
 
     #[test]

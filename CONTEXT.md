@@ -54,6 +54,20 @@ See `SPEC/DESIGN.md` for design rules and `SPEC/WORKFLOW.md` for the enforceable
 
 ## Changelog
 
+- **2026-11-29** - Hero shader, element backgrounds and the card's fade-out opening (plan 0112 and
+  0030, tickets 0110-0120, run closed): the hero's ground is the self-hosted *Desert Sand* WebGL2
+  shader (`SPEC/assets/shaders/`, one manifest row, one renderer shared by prototype and app). A
+  `Background` content field now stores none, a palette colour, an uploaded image or a shader;
+  `hero.background` defaults to `shader:sand`, and both `/manage` and Inspect offer the registry's
+  options. The card alone rounds to 12px, and its opening turns to the black back, fades the card
+  and its contour out, then expands the video frame (Rust sequence 0/300/500ms, expansion 280ms,
+  focus after it). The renderer draws one still frame on a software GPU and for reduced motion, and
+  the full-screen blur is dropped while the card moves so the turn keeps its pacing. The validated
+  comments were archived and `REVIEW_RUNS` rotated to `r004`. Evidence: `commit-gate.sh --full`
+  exit 0; 80 preview + 63 prod tests, 24 shared tests run directly; clippy `-D warnings` and fmt
+  clean; `npm run check` 12/12 + 35/35; `npm run card-video` ok; `css:check` and `check-skills`
+  clean.
+
 - **2026-11-26** - Template workflow (plan 0097 follow-up): a run is now a branch and a PR.
   `add-feature` gates on a clean tree and an empty `SPEC/tickets/`, then creates
   `run/NNNN-<slug>` from the default branch before writing its plan. `close-run` gates on that

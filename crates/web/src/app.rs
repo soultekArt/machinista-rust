@@ -30,6 +30,8 @@ fn Head() -> Element {
         document::Link { rel: "preconnect", href: "https://fonts.gstatic.com", crossorigin: "anonymous" }
         // One stylesheet for prototype and app: Tailwind v4 built into SPEC/assets (DESIGN.md 4).
         document::Link { rel: "stylesheet", href: "/static/tailwind.css" }
+        // 0113: the shared WebGL2 renderer for a `canvas[data-shader]` ground (ticket 0110).
+        document::Script { src: "/static/shaders.js", defer: true }
         document::Meta { name: "description", content: description }
         document::Meta { property: "og:title", content: og_title.clone() }
         document::Meta { property: "og:description", content: description }

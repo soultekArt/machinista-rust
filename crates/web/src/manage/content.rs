@@ -60,10 +60,16 @@ pub(crate) fn data_for(
     let mut values = HashMap::new();
     let mut saved = Vec::new();
     for field in shared::site::fields(page) {
-        let value = if field.kind.is_image() {
+        let raw = if field.kind.is_image() {
             content.image(field.key)
         } else {
             content.text(field.key)
+        };
+        // A background image is stored as its media URL; the editor's select says "image".
+        let value = if field.kind.background_options().is_some() && raw.starts_with("image:") {
+            "image"
+        } else {
+            raw
         };
         if !content.is_default(field.key) {
             saved.push(field.key.to_string());
@@ -135,6 +141,11 @@ pub(crate) fn validate(page: &str, key: &str, value: &str) -> Result<String, Str
         }
         shared::content::FieldKind::Image => {}
         shared::content::FieldKind::Text | shared::content::FieldKind::Multiline => {}
+        shared::content::FieldKind::Background(options) => {
+            if !options.iter().any(|option| option.value == value) {
+                return Err("not a background option".to_string());
+            }
+        }
     }
     if let Some(rule) = field.validate {
         rule(value).map_err(str::to_string)?;
@@ -325,7 +336,7 @@ async fn upload(headers: HeaderMap, mut multipart: Multipart) -> Response {
     if definition.page != page.key() {
         return (StatusCode::UNPROCESSABLE_ENTITY, "field is on another page").into_response();
     }
-    if !definition.kind.is_image() {
+    if !definition.kind.accepts_media() {
         return (StatusCode::UNPROCESSABLE_ENTITY, "not an image field").into_response();
     }
     let Some((content_type, bytes)) = file else {
@@ -398,7 +409,7 @@ async fn media(Path((page, key)): Path<(String, String)>) -> Response {
     let Some(definition) = shared::site::field(&key) else {
         return StatusCode::NOT_FOUND.into_response();
     };
-    if !definition.kind.is_image() || definition.page != page.key() {
+    if !definition.kind.accepts_media() || definition.page != page.key() {
         return StatusCode::NOT_FOUND.into_response();
     }
     let Ok(response) = client()
@@ -537,6 +548,17 @@ mod tests {
             &"x".repeat(200)
         )
         .is_err());
+    }
+
+    #[test]
+    fn a_background_must_be_one_of_its_options() {
+        let page = shared::site::DEFAULT_PAGE.key();
+        for value in ["none", "color:surface", "shader:sand", "image"] {
+            assert!(validate(page, "hero.background", value).is_ok(), "{value}");
+        }
+        for value in ["shader:gone", "colour:red", "url:https://example.test"] {
+            assert!(validate(page, "hero.background", value).is_err(), "{value}");
+        }
     }
 
     #[test]

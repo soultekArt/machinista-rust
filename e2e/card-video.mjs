@@ -54,6 +54,8 @@ const sampleCard = (ms) =>
             dt: Math.round(now - last),
             state: hero.dataset.state,
             deg,
+            opacity: card ? Number(getComputedStyle(card).opacity) : null,
+            border: inner ? getComputedStyle(inner).borderTopColor : null,
             cardW: card ? Math.round(card.getBoundingClientRect().width) : 0,
             expW: expander ? Math.round(expander.getBoundingClientRect().width) : null,
             frameTransform: frame ? getComputedStyle(frame).transform : null,
@@ -75,6 +77,11 @@ page.on("request", (request) => {
     external.push({ url: request.url(), at: Date.now() });
 });
 await page.goto(app, { waitUntil: "networkidle" });
+// The hero shader compiles and draws its still once on mount; that load cost is not the card's.
+await page
+  .waitForFunction(() => document.querySelector("canvas[data-shader]")?.dataset.shaderReady === "1", null, { timeout: 15000 })
+  .catch(() => {});
+await page.waitForTimeout(400);
 record(
   "no YouTube request before the click",
   external.length === 0,
@@ -98,7 +105,10 @@ const activatedAt = Date.now();
 await page.keyboard.press("Enter");
 const flipped = await state();
 record("activating the card starts the flip", flipped === "flipped", `state ${flipped}`);
-await page.waitForSelector("#card-video", { state: "visible", timeout: 4000 });
+await page.waitForFunction(() => {
+  const frame = document.getElementById("card-video");
+  return !!frame && getComputedStyle(frame).display !== "none";
+}, null, { timeout: 4000 });
 // Wait for the open state and for every animation it starts (0079: the expansion has landed).
 await page.waitForFunction(() => document.querySelector("#home-hero").dataset.state === "open", null, { timeout: 4000 });
 await page.evaluate(() => Promise.all(document.querySelector("#card-video").getAnimations().map((a) => a.finished)));
@@ -133,29 +143,30 @@ record(
   afterOpen.some((f) => f.iframes === 1),
   `${afterOpen.filter((f) => f.iframes === 1).length}/${afterOpen.length} frames`,
 );
-// 0079/0080: the expansion starts while the card is still turning, and the whole open is one move.
-const overlap = openSamples.find(
-  (f) =>
-    (f.state === "flipped" || f.state === "faded") &&
-    f.deg !== null &&
-    Math.abs(f.deg) > 5 &&
-    Math.abs(f.deg) < 175 &&
-    f.expW !== null &&
-    f.expW > f.cardW + 20,
+// 0119/0120: the card darkens and fades, and only then does the frame expand.
+const fadedSamples = openSamples.filter((f) => f.state === "faded");
+const lastFaded = fadedSamples[fadedSamples.length - 1];
+record(
+  "the card fades out before the frame expands",
+  fadedSamples.length > 0 && (lastFaded?.opacity ?? 1) < 0.3,
+  `last faded opacity ${lastFaded?.opacity}`,
 );
 record(
-  "the expansion starts while the card turns",
-  Boolean(overlap),
-  overlap
-    ? `deg ${overlap.deg}, expander ${overlap.expW}px vs card ${overlap.cardW}px at ${overlap.t}ms`
-    : "no frame showed both moving",
+  "no expander shows while the card is visible",
+  openSamples
+    .filter((f) => f.state !== "open" && f.expW !== null)
+    .every((f) => f.expW < 60),
+  [...new Set(openSamples.filter((f) => f.state !== "open").map((f) => f.expW))].join(" | "),
 );
 record(
-  "the whole open is one move under 500ms",
-  openedAt > 0 && openedAt <= 500,
+  "the frame expands after the fade, by about 500ms",
+  openedAt >= 450 && openedAt <= 700,
   `${openedAt}ms`,
 );
 const deltas = moving
+  // The back's own motion is the turn plus the expansion; the YouTube embed mounts after it and
+  // its load is not the card's frame pacing (0119/0120).
+  .filter((f) => f.state !== "open" || f.t <= openedAt + 280)
   .map((f) => f.dt)
   .sort((a, b) => a - b);
 const p95 = deltas[Math.min(deltas.length - 1, Math.floor(deltas.length * 0.95))] ?? 0;
@@ -168,8 +179,11 @@ record(
 );
 record("the frame replaces the card", (await page.locator("#tarot-card").count()) === 0);
 record("the opened frame plays the embed", (await page.locator("#card-video iframe").count()) === 1, await page.getAttribute("#card-video iframe", "src"));
+await page
+  .waitForFunction(() => document.activeElement?.id === "card-video-close", null, { timeout: 2000 })
+  .catch(() => {});
 record(
-  "focus moves into the frame",
+  "focus moves into the frame once the expansion has landed",
   await page.evaluate(() => document.activeElement?.id === "card-video-close"),
   await page.evaluate(() => document.activeElement?.id ?? "none"),
 );
@@ -243,9 +257,15 @@ record(
 
 // The close control does the same; the click path opens it again.
 await page.click("#tarot-card");
-await page.waitForSelector("#card-video-close", { state: "visible", timeout: 4000 });
+await page.waitForFunction(() => {
+  const button = document.getElementById("card-video-close");
+  return !!button && button.getBoundingClientRect().height > 0;
+}, null, { timeout: 4000 });
 await page.click("#card-video-close");
-await page.waitForSelector("#tarot-card", { state: "visible", timeout: 4000 });
+await page.waitForFunction(() => {
+  const card = document.getElementById("tarot-card");
+  return !!card && getComputedStyle(card).display !== "none" && card.getBoundingClientRect().height > 0;
+}, null, { timeout: 4000 });
 record("a click opens and Close shuts it", (await page.locator("#card-video").count()) === 0);
 
 // Reduced motion reaches the open state without the 750ms sequence.

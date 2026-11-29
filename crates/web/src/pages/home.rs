@@ -65,23 +65,23 @@ impl CardState {
     }
 }
 
-/// Opening: one overlapping move (0079/0080). The turn starts at 0, the front fades at 150ms and the
-/// frame opens at 330ms, when the expansion (started at 40ms, 280ms long) has landed. Each delay is
-/// milliseconds after the previous step; the prototype's script carries the same numbers.
+/// Opening (0119/0120): the turn starts at 0, the card is dark and fading at 300ms, and the frame
+/// opens at 500ms; the expansion (280ms) starts there and the content fades in after it. Each delay
+/// is milliseconds after the previous step; the prototype's script carries the same numbers.
 pub const OPEN_SEQUENCE: [(u32, CardState); 3] = [
     (0, CardState::Flipped),
-    (150, CardState::Faded),
-    (180, CardState::Open),
+    (300, CardState::Faded),
+    (200, CardState::Open),
 ];
 
 /// Closing: the frame's content goes, the back collapses into the card, and the card appears face
 /// up in one step. No `flipped` stop and no turn back (0053); focus returns to the card.
 pub const CLOSE_SEQUENCE: [(u32, CardState); 2] = [(0, CardState::Faded), (200, CardState::Rest)];
 
-/// The back's expansion (0049) starts 40ms in and lasts 280ms, so it has landed by the open state
-/// (330ms, 0079). The embed is created at `open` — never inside the motion (0054).
+/// The back's expansion (0049) starts at `open` and lasts 280ms (0119); the content fades in after
+/// it and the embed is created then — never inside the motion (0054).
 #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
-pub const EXPAND_MS: u32 = 0;
+pub const EXPAND_MS: u32 = 280;
 
 /// Move focus to an element by id, once it is in the document.
 #[cfg(target_arch = "wasm32")]
@@ -122,13 +122,12 @@ pub fn embed_url(video_id: &str) -> String {
     format!("https://www.youtube-nocookie.com/embed/{video_id}?autoplay=1&rel=0")
 }
 
-/// Where focus belongs once a state has rendered: the frame's close control when it opens, the card
-/// when it returns.
+/// Where focus belongs once a state has rendered: the frame's close control is focused by the
+/// content effect once the expansion has landed (0119), and the card when it returns.
 const fn focus_target(state: CardState) -> Option<&'static str> {
     match state {
-        CardState::Open => Some("card-video-close"),
         CardState::Rest => Some("tarot-card"),
-        CardState::Flipped | CardState::Faded => None,
+        CardState::Flipped | CardState::Faded | CardState::Open => None,
     }
 }
 
@@ -178,6 +177,24 @@ fn advance(
     }
 }
 
+/// The hero's ground (tickets 0110/0113): a shader canvas, a palette colour, an uploaded image, or
+/// nothing. The CSS in `tailwind.css` gives it the band, the blur and the dim.
+#[component]
+fn HeroGround(mode: String, value: String) -> Element {
+    rsx! {
+        if mode == "shader" {
+            canvas { "data-shader": "{value}", "aria-hidden": "true" }
+        } else if mode == "color" {
+            div {
+                class: "hero-colour",
+                style: "background-color: var(--color-brut-{value});",
+            }
+        } else if mode == "image" {
+            img { src: "{value}", alt: "", class: "hero-image" }
+        }
+    }
+}
+
 /// Mirrors `#home-hero` in `SPEC/html/index.html`: the title, and the card that opens the video.
 #[component]
 pub fn Home() -> Element {
@@ -195,6 +212,7 @@ pub fn Home() -> Element {
             video_ready.set(false);
         } else if prefers_reduced_motion() {
             video_ready.set(true);
+            focus_on.set(Some("card-video-close"));
         } else {
             #[cfg(target_arch = "wasm32")]
             {
@@ -230,6 +248,13 @@ pub fn Home() -> Element {
     let content = try_consume_context::<Signal<shared::content::Content>>()
         .map(|signal| signal())
         .unwrap_or_else(shared::site::content);
+    // 0113: the hero's ground is a content field; its value is `none`, `color:<token>`,
+    // `shader:<key>` or `image:<media url>`.
+    let background = content.text("hero.background").to_string();
+    let (background_mode, background_value) = match background.split_once(':') {
+        Some((mode, value)) => (mode.to_string(), value.to_string()),
+        None => (background.clone(), String::new()),
+    };
 
     rsx! {
         section {
@@ -238,15 +263,18 @@ pub fn Home() -> Element {
             "data-state": current.as_str(),
             "data-dir": direction.as_str(),
             "aria-labelledby": "hero-title",
-            class: "flex-1 flex flex-col px-4 pt-6 pb-6 gap-6",
+            class: "relative isolate flex-1 flex flex-col px-4 pt-6 pb-6 gap-6",
             onkeydown: move |event: KeyboardEvent| {
                 if event.key() == Key::Escape && state() != CardState::Rest {
                     advance(&CLOSE_SEQUENCE, Direction::Close, dir, state, generation, focus_on);
                 }
             },
+            div { class: "hero-ground", "aria-hidden": "true",
+                HeroGround { mode: background_mode.clone(), value: background_value.clone() }
+            }
             h1 {
                 id: "hero-title",
-                class: "font-display text-[clamp(1.5rem,7.2vw,4rem)] leading-tight tracking-wide [word-spacing:0.3em] text-brut-text text-center max-w-full",
+                class: "text-outline font-display text-[clamp(1.5rem,7.2vw,4rem)] leading-tight tracking-wide [word-spacing:0.3em] text-brut-text text-center max-w-full",
                 {content.text("hero.title")}
             }
             div { class: "relative flex-1 min-h-0 flex items-center justify-center w-full [container-type:inline-size]",
@@ -258,25 +286,25 @@ pub fn Home() -> Element {
                         "aria-haspopup": "dialog",
                         "aria-controls": "card-video",
                         "aria-label": content.text("card.label"),
-                        class: "group relative block h-[calc(100vh-15rem)] w-auto max-w-full aspect-[827/1470] rounded-xl p-1 bg-[linear-gradient(to_bottom_right,#000_0%,#000_70%,var(--color-brut-gold-light)_100%)] bg-brut-canvas focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-brut-primary",
+                        class: "group relative block h-[calc(100vh-15rem)] w-auto max-w-full aspect-[827/1470] rounded-card p-1 bg-[linear-gradient(to_bottom_right,#000_0%,#000_70%,var(--color-brut-gold-light)_100%)] bg-brut-canvas focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-brut-primary",
                         onclick: move |_| advance(&OPEN_SEQUENCE, Direction::Open, dir, state, generation, focus_on),
                         // 0052: the hover is a static, blurred glow (opacity only); nothing animates
                         // a shadow or a filter on the card itself.
                         span {
-                            class: "card-glow pointer-events-none absolute -inset-3 rounded-xl bg-brut-gold-light blur-2xl",
+                            class: "card-glow pointer-events-none absolute -inset-3 rounded-card bg-brut-gold-light blur-2xl",
                             "aria-hidden": "true",
                         }
-                        span { class: "card-inner relative block h-full w-full rounded-lg border-2 border-brut-gold bg-brut-canvas motion-safe:transition-transform motion-safe:duration-[300ms] motion-safe:ease-out",
+                        span { class: "card-inner relative block h-full w-full rounded-card border-2 border-brut-gold bg-brut-canvas motion-safe:transition-transform motion-safe:duration-[300ms] motion-safe:ease-out",
                             img {
                                 src: content.image("card.image"),
                                 alt: content.text("card.alt"),
                                 width: "827",
                                 height: "1470",
-                                class: "card-face absolute inset-0 h-full w-full object-cover rounded-lg [backface-visibility:hidden]",
+                                class: "card-face absolute inset-0 h-full w-full object-cover rounded-card [backface-visibility:hidden]",
                             }
                             // The black back the card turns to before it opens.
                             span {
-                                class: "absolute inset-0 rounded-lg border-2 border-brut-gold bg-brut-canvas [transform:rotateY(180deg)] [backface-visibility:hidden]",
+                                class: "absolute inset-0 rounded-card border-2 border-brut-gold bg-brut-canvas [transform:rotateY(180deg)] [backface-visibility:hidden]",
                                 "aria-hidden": "true",
                             }
                         }
@@ -378,7 +406,7 @@ mod tests {
             OPEN_SEQUENCE.map(|(_, state)| state),
             [CardState::Flipped, CardState::Faded, CardState::Open]
         );
-        assert_eq!(OPEN_SEQUENCE.map(|(delay, _)| delay), [0, 150, 180]);
+        assert_eq!(OPEN_SEQUENCE.map(|(delay, _)| delay), [0, 300, 200]);
         assert_eq!(
             CLOSE_SEQUENCE.map(|(_, state)| state),
             [CardState::Faded, CardState::Rest]
@@ -407,25 +435,36 @@ mod tests {
         assert!(CardState::Open.video_mounted());
     }
 
-    /// 0079/0080: the turn and the expansion overlap. The app's steps, the stylesheet's animation
-    /// and the prototype's script are one timeline, so a drift in any of them fails here.
+    /// 0119/0120: the card is dark and gone before the frame expands. The app's steps, the
+    /// stylesheet's animations and the prototype's script are one timeline, so a drift in any of
+    /// them fails here.
     #[test]
-    fn the_open_sequence_overlaps_the_turn_and_the_expansion() {
+    fn the_open_sequence_fades_the_card_before_the_expansion() {
         let total: u32 = OPEN_SEQUENCE.iter().map(|(delay, _)| delay).sum();
-        assert_eq!(total, 330, "open at 330ms");
-        assert_eq!(EXPAND_MS, 0, "the expansion has landed when open starts");
+        assert_eq!(total, 500, "the frame expands from 500ms");
+        assert_eq!(EXPAND_MS, 280, "the expansion lasts 280ms");
 
         let css = include_str!("../../tailwind.css");
         assert!(
-            css.contains("card-back-expand 280ms 40ms ease-out both"),
+            css.contains("card-back-expand 280ms ease-out both"),
             "{css}"
         );
-        assert!(css.contains("card-content-in 120ms ease-out both"), "{css}");
-        assert!(40 + 280 <= total, "the expansion lands by the open state");
+        assert!(
+            css.contains("card-expander-in 180ms ease-out both"),
+            "{css}"
+        );
+        assert!(
+            css.contains("card-content-in 120ms ease-out 280ms both"),
+            "{css}"
+        );
+        assert!(
+            css.contains("[data-dir=\"open\"][data-state=\"faded\"] #tarot-card"),
+            "{css}"
+        );
 
         let prototype = include_str!("../../../../SPEC/html/index.html");
-        assert!(prototype.contains("}, 150);"), "fade step: {prototype}");
-        assert!(prototype.contains("}, 330);"), "open step: {prototype}");
+        assert!(prototype.contains("}, 300);"), "fade step: {prototype}");
+        assert!(prototype.contains("}, 500);"), "open step: {prototype}");
         assert!(
             prototype.contains("motion-safe:duration-[300ms]"),
             "the turn is 300ms: {prototype}"
@@ -447,6 +486,37 @@ mod tests {
 
     /// 0047: the title is the hero's first child, directly under the header, and the card takes the
     /// rest of the screen. The rest state is what the browser checks compare with the prototype.
+    /// 0113: the ground renders each stored mode, and `none` renders no layer at all.
+    #[test]
+    fn the_hero_ground_renders_each_background_mode() {
+        let render = |mode: &str, value: &str| {
+            dioxus_ssr::render_element(rsx! {
+                HeroGround { mode: mode.to_string(), value: value.to_string() }
+            })
+        };
+        let shader = render("shader", "sand");
+        assert!(shader.contains(r#"data-shader="sand""#), "{shader}");
+
+        let colour = render("color", "surface");
+        assert!(colour.contains(r#"class="hero-colour""#), "{colour}");
+        assert!(
+            colour.contains("background-color: var(--color-brut-surface)"),
+            "{colour}"
+        );
+
+        let image = render("image", "/content/media/home/hero.background?v=abc");
+        assert!(image.contains(r#"class="hero-image""#), "{image}");
+        assert!(
+            image.contains(r#"src="/content/media/home/hero.background?v=abc""#),
+            "{image}"
+        );
+
+        let none = render("none", "");
+        assert!(!none.contains("<canvas"), "{none}");
+        assert!(!none.contains("hero-colour"), "{none}");
+        assert!(!none.contains("hero-image"), "{none}");
+    }
+
     #[test]
     fn the_rest_state_mirrors_the_prototypes_hero() {
         let html = dioxus_ssr::render_element(rsx! { Home {} });
@@ -459,6 +529,8 @@ mod tests {
             html.contains("flex-1 flex flex-col px-4 pt-6 pb-6 gap-6"),
             "{html}"
         );
+        assert!(html.contains(r#"class="hero-ground""#), "{html}");
+        assert!(html.contains(r#"data-shader="sand""#), "{html}");
         assert!(html.contains(r#"id="hero-title""#), "{html}");
         assert!(html.contains(shared::site::PRODUCT_TAGLINE), "{html}");
         assert!(!html.contains("hero-subtitle"), "{html}");
@@ -596,12 +668,14 @@ mod tests {
         assert!(html.contains(r#"data-proto="home.card""#), "{html}");
     }
 
-    /// 0054/0079: the embed is created at the open state, when the expansion has landed; the
-    /// stylesheet's content fade is short and has no delay, so the content is visible then.
+    /// 0054/0119: the embed is created after the expansion has landed; the content fades in then.
     #[test]
     fn the_embed_is_created_when_the_expansion_has_landed() {
-        assert_eq!(EXPAND_MS, 0);
+        assert_eq!(EXPAND_MS, 280);
         let css = include_str!("../../tailwind.css");
-        assert!(css.contains("card-content-in 120ms ease-out both"), "{css}");
+        assert!(
+            css.contains("card-content-in 120ms ease-out 280ms both"),
+            "{css}"
+        );
     }
 }

@@ -15,6 +15,13 @@ pub struct Section {
     pub order: u8,
 }
 
+/// One choice in a background field: the stored value and the label the editors show.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct BackgroundOption {
+    pub value: &'static str,
+    pub label: &'static str,
+}
+
 /// What a field accepts. The storage is text; the kind is what /manage renders and what a write
 /// validates.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -24,6 +31,9 @@ pub enum FieldKind {
     Url,
     Email,
     Image,
+    /// The application registry supplies the allowed values (`none`, `color:<token>`,
+    /// `shader:<key>`, `image`).
+    Background(&'static [BackgroundOption]),
 }
 
 impl FieldKind {
@@ -34,11 +44,24 @@ impl FieldKind {
             FieldKind::Url => "url",
             FieldKind::Email => "email",
             FieldKind::Image => "image",
+            FieldKind::Background(_) => "background",
         }
     }
 
     pub const fn is_image(self) -> bool {
         matches!(self, FieldKind::Image)
+    }
+
+    /// A field that stores an uploaded file in the row's `asset` column.
+    pub const fn accepts_media(self) -> bool {
+        matches!(self, FieldKind::Image | FieldKind::Background(_))
+    }
+
+    pub const fn background_options(self) -> Option<&'static [BackgroundOption]> {
+        match self {
+            FieldKind::Background(options) => Some(options),
+            _ => None,
+        }
     }
 }
 
@@ -244,5 +267,29 @@ mod tests {
         assert_eq!(fields_for_anchor(registry, "other", "title").count(), 0);
         assert!(field(registry, "page.title").is_some());
         assert!(field(registry, "nope").is_none());
+    }
+
+    #[test]
+    fn a_background_carries_its_options() {
+        const GREEN: BackgroundOption = BackgroundOption {
+            value: "color:green",
+            label: "Green",
+        };
+        const BACKGROUND: Field = Field {
+            kind: FieldKind::Background(&[GREEN]),
+            ..TEXT
+        };
+        assert_eq!(BACKGROUND.kind.as_str(), "background");
+        assert!(!BACKGROUND.kind.is_image());
+        assert!(BACKGROUND.kind.accepts_media());
+        assert_eq!(
+            BACKGROUND
+                .kind
+                .background_options()
+                .expect("options")
+                .as_ptr(),
+            (&[GREEN] as &[BackgroundOption]).as_ptr()
+        );
+        assert!(TEXT.kind.background_options().is_none());
     }
 }
