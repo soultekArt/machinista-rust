@@ -4,7 +4,7 @@
 //!
 //! The current application is Soultek.
 
-use crate::content::{self, Content, Field, FieldKind, Section};
+use crate::content::{self, BackgroundOption, Content, Field, FieldKind, Section};
 
 /// The pages the application registers. The key is stored with each content row, so a second page
 /// is a row here plus its view and prototype, not a database migration.
@@ -144,8 +144,44 @@ pub const SECTION_SITE: Section = Section {
 /// Every section, in the order `/manage` renders them.
 pub const SECTIONS: [Section; 4] = [SECTION_HERO, SECTION_CARD, SECTION_LISTEN, SECTION_SITE];
 
+/// The shader library, in step with `SPEC/assets/shaders/manifest.json` (tested below). Adding one
+/// is a GLSL file, a manifest row and a row here.
+pub const SHADERS: [(&str, &str); 1] = [("sand", "Desert sand")];
+
+/// What an element's background field offers: none, a palette ground, a shader, or an upload.
+pub const BACKGROUND_OPTIONS: [BackgroundOption; 7] = [
+    BackgroundOption {
+        value: "none",
+        label: "None",
+    },
+    BackgroundOption {
+        value: "color:canvas",
+        label: "Canvas",
+    },
+    BackgroundOption {
+        value: "color:surface",
+        label: "Surface",
+    },
+    BackgroundOption {
+        value: "color:primary",
+        label: "Tan",
+    },
+    BackgroundOption {
+        value: "color:gold-light",
+        label: "Gold light",
+    },
+    BackgroundOption {
+        value: "shader:sand",
+        label: "Desert sand",
+    },
+    BackgroundOption {
+        value: "image",
+        label: "Image",
+    },
+];
+
 /// The home page's editable fields, in the order /manage lists them.
-pub const FIELDS: [Field; 11] = [
+pub const FIELDS: [Field; 12] = [
     Field {
         key: "hero.title",
         slug: "hero-title",
@@ -157,6 +193,19 @@ pub const FIELDS: [Field; 11] = [
         anchor: "hero-title",
         default: PRODUCT_TAGLINE,
         max: 120,
+        validate: None,
+    },
+    Field {
+        key: "hero.background",
+        slug: "hero-background",
+        wide: true,
+        page: Page::Home.key(),
+        section: SECTION_HERO,
+        label: "Hero background",
+        kind: FieldKind::Background(&BACKGROUND_OPTIONS),
+        anchor: "home-hero",
+        default: "shader:sand",
+        max: 80,
         validate: None,
     },
     Field {
@@ -390,7 +439,7 @@ mod tests {
 
     #[test]
     fn the_registry_names_every_editable_field_once() {
-        assert_eq!(FIELDS.len(), 11);
+        assert_eq!(FIELDS.len(), 12);
         let mut keys: Vec<&str> = FIELDS.iter().map(|field| field.key).collect();
         keys.sort_unstable();
         keys.dedup();
@@ -415,6 +464,36 @@ mod tests {
                 field.key,
                 field.anchor
             );
+        }
+    }
+
+    #[test]
+    fn the_hero_background_is_a_registered_option() {
+        let field = field("hero.background").expect("registered");
+        let options = field.kind.background_options().expect("background options");
+        assert!(options.iter().any(|option| option.value == field.default));
+        for option in options {
+            if let Some(key) = option.value.strip_prefix("shader:") {
+                assert!(
+                    SHADERS.iter().any(|(shader, _)| *shader == key),
+                    "unknown shader option {key}"
+                );
+            }
+        }
+        assert!(options.iter().any(|option| option.value == "image"));
+        assert!(options.iter().any(|option| option.value == "none"));
+    }
+
+    #[test]
+    fn the_shader_registry_matches_the_manifest() {
+        let manifest = include_str!("../../../SPEC/assets/shaders/manifest.json");
+        for (key, label) in SHADERS {
+            assert!(
+                manifest.contains(&format!("\"key\": \"{key}\"")),
+                "{manifest}"
+            );
+            assert!(manifest.contains(label), "{}", manifest);
+            assert!(manifest.contains(&format!("{key}.glsl")), "{manifest}");
         }
     }
 

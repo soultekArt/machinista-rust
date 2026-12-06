@@ -56,6 +56,8 @@
   --radius-2xl: 0px;
   --radius-3xl: 0px;
   --radius-4xl: 0px;
+  /* 0115: the tarot card alone is a playing card; every chrome edge stays square. */
+  --radius-card: 12px;
 }
 
 @layer base {
@@ -108,6 +110,22 @@
 [data-state="open"] #tarot-card {
   display: none;
 }
+/* 0119: before the expansion the card turns dark - its gradient edge and gold borders go to the
+   canvas - and fades out, so no contour is left when the frame grows. */
+[data-dir="open"][data-state="faded"] #tarot-card {
+  opacity: 0;
+  transition: opacity 200ms ease-out;
+  background-image: none;
+  background-color: var(--color-brut-canvas);
+}
+[data-dir="open"][data-state="faded"] #tarot-card .card-inner,
+[data-dir="open"][data-state="faded"] #tarot-card .card-inner > span {
+  border-color: var(--color-brut-canvas);
+  transition: border-color 120ms ease-out;
+}
+[data-dir="open"][data-state="faded"] #tarot-card .card-glow {
+  opacity: 0;
+}
 /* Closing: the frame holds while the back collapses, then the card returns in its place (0053). */
 [data-dir="close"][data-state="faded"] #tarot-card {
   display: none;
@@ -140,16 +158,15 @@
 #card-expander {
   opacity: 1;
 }
-/* 0079: the expansion starts while the card turns (40ms delay, 280ms) and lands at 320ms, when the
-   card hides and the content fades in. One selector covers the three states so the animation runs
-   across them instead of restarting. */
-[data-state="flipped"] #card-expander,
-[data-state="faded"] #card-expander,
+/* 0119: the expansion starts only once the card has faded out (open), never under a visible card
+   contour; it lands after 280ms and the content fades in then. */
 [data-state="open"] #card-expander {
-  animation: card-back-expand 280ms 40ms ease-out both;
+  animation:
+    card-back-expand 280ms ease-out both,
+    card-expander-in 180ms ease-out both;
 }
 [data-state="open"] #card-video:has(#card-expander) > div:not(#card-expander) {
-  animation: card-content-in 120ms ease-out both;
+  animation: card-content-in 120ms ease-out 280ms both;
 }
 [data-dir="close"][data-state="faded"] #card-expander {
   animation: card-back-collapse 200ms ease-out both;
@@ -189,6 +206,14 @@
     opacity: 1;
   }
 }
+@keyframes card-expander-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
 @keyframes card-content-in {
   from {
     opacity: 0;
@@ -214,5 +239,86 @@
   }
   [data-state="open"] #card-video:has(#card-expander) > div:not(#card-expander) {
     animation: none;
+  }
+}
+
+/* 0110 (comment `2j6or3fuxbolea6`): the hero's ground. The band is full-bleed while its content
+   keeps the main column: the layer breaks out of the section with 100vw and is clipped by the
+   document, so no scrollbar appears. The scrim covers the title band only; the title carries the
+   dark outline. Ticket 0113 turns the ground into a content field (`hero.background`). */
+html {
+  overflow-x: clip;
+}
+#home-hero {
+  position: relative;
+  isolation: isolate;
+}
+.hero-ground {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 100vw;
+  transform: translateX(-50%);
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--color-brut-canvas);
+}
+.hero-ground canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  /* 0116: slight soften; the 3% overscale keeps the blurred edge out of the band's clip. */
+  filter: blur(2px);
+  transform: scale(1.03);
+}
+.hero-ground canvas[hidden] {
+  display: none;
+}
+/* 0113: a colour or image ground, the two modes that are not a canvas. */
+.hero-ground .hero-colour,
+.hero-ground .hero-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.hero-ground .hero-image {
+  object-fit: cover;
+}
+/* 0119/0120: a full-screen CSS blur is re-composited under the moving card. Drop it while the
+   card's sequence runs (the turn would otherwise fall to ~15fps on a software GPU) and restore it
+   at rest; the low-resolution canvas already reads soft. */
+#home-hero:not([data-state="rest"]) .hero-ground canvas {
+  filter: none;
+  transform: none;
+}
+/* The hover glow is a 40px blur inside a 3D turn; it is invisible mid-turn and expensive in a
+   software compositor, so it sits out the sequence. */
+#home-hero:not([data-state="rest"]) #tarot-card .card-glow {
+  display: none;
+}
+/* 0118: one light, even dim over the whole band (not a band behind the title) so the card's tan
+   hover glow reads against the dunes. */
+.hero-ground::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgb(10 10 10 / 0.15);
+  pointer-events: none;
+}
+/* 0117: the outline is a stroke painted behind the fill, so the rasterizer antialiases it. The
+   hard shadow copies it replaced stepped visibly at the 64px display size. The stroke is double
+   the visible edge width because `paint-order: stroke fill` hides the inner half. */
+.text-outline {
+  -webkit-text-stroke: 3px var(--color-brut-canvas);
+  paint-order: stroke fill;
+  text-shadow: 0 0.35rem 1.6rem rgb(10 10 10 / 0.85);
+}
+@media (min-width: 768px) {
+  .text-outline {
+    -webkit-text-stroke-width: 6px;
+    text-shadow: 0 0.5rem 2.2rem rgb(10 10 10 / 0.9);
   }
 }

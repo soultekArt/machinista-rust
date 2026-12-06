@@ -46,9 +46,17 @@
 
     <!-- One section per screen: title and card together fill the first viewport. -->
     <section id="home-hero" data-proto="home.hero" data-state="rest" data-dir="open" aria-labelledby="hero-title"
-             class="flex-1 flex flex-col px-4 pt-6 pb-6 gap-6">
+             class="relative isolate flex-1 flex flex-col px-4 pt-6 pb-6 gap-6">
 
-      <h1 id="hero-title" class="font-display text-[clamp(1.5rem,7.2vw,4rem)] leading-tight tracking-wide [word-spacing:0.3em] text-brut-text text-center max-w-full">ImMoRtAL MemORIES</h1>
+      <!-- 0110: the hero's ground is a full-bleed WebGL band under the content column. It starts at
+           the header rule and ends at the fold; the canvas is drawn by /static/shaders.js from the
+           GLSL listed in /static/shaders/manifest.json. 0116 softens it and slows the drift; reduced
+           motion draws one still frame and no WebGL leaves brut-canvas. -->
+      <div class="hero-ground" aria-hidden="true">
+        <canvas data-shader="sand" aria-hidden="true"></canvas>
+      </div>
+
+      <h1 id="hero-title" class="text-outline font-display text-[clamp(1.5rem,7.2vw,4rem)] leading-tight tracking-wide [word-spacing:0.3em] text-brut-text text-center max-w-full">ImMoRtAL MemORIES</h1>
 
       <div class="relative flex-1 min-h-0 flex items-center justify-center w-full [container-type:inline-size]">
         <!-- The card is the page's one action: it turns and opens in one overlapping move (0079).
@@ -57,17 +65,17 @@
         <button id="tarot-card" data-proto="home.card" type="button"
                 aria-haspopup="dialog" aria-controls="card-video"
                 aria-label="Play the video for The Dancer"
-                class="group relative block h-[calc(100vh-15rem)] w-auto max-w-full aspect-[827/1470] rounded-xl p-1 bg-[linear-gradient(to_bottom_right,#000_0%,#000_70%,var(--color-brut-gold-light)_100%)] bg-brut-canvas focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-brut-primary">
+                class="group relative block h-[calc(100vh-15rem)] w-auto max-w-full aspect-[827/1470] rounded-card p-1 bg-[linear-gradient(to_bottom_right,#000_0%,#000_70%,var(--color-brut-gold-light)_100%)] bg-brut-canvas focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-brut-primary">
           <!-- 0052: the hover glow is a static, blurred field behind the card; only its opacity
                changes. Nothing animates a shadow or a filter on the card itself. -->
-          <span class="card-glow pointer-events-none absolute -inset-3 rounded-xl bg-brut-gold-light blur-2xl" aria-hidden="true"></span>
-          <span class="card-inner relative block h-full w-full rounded-lg border-2 border-brut-gold bg-brut-canvas motion-safe:transition-transform motion-safe:duration-[300ms] motion-safe:ease-out">
+          <span class="card-glow pointer-events-none absolute -inset-3 rounded-card bg-brut-gold-light blur-2xl" aria-hidden="true"></span>
+          <span class="card-inner relative block h-full w-full rounded-card border-2 border-brut-gold bg-brut-canvas motion-safe:transition-transform motion-safe:duration-[300ms] motion-safe:ease-out">
             <img src="/static/soultek/card-the-dancer.png"
                  alt="The Dancer, card XVI: a black silhouette with gold filigree on a sepia ground"
                  width="827" height="1470"
-                 class="card-face absolute inset-0 h-full w-full object-cover rounded-lg [backface-visibility:hidden]">
+                 class="card-face absolute inset-0 h-full w-full object-cover rounded-card [backface-visibility:hidden]">
             <!-- The black back the card turns to before it opens. -->
-            <span class="absolute inset-0 rounded-lg border-2 border-brut-gold bg-brut-canvas [transform:rotateY(180deg)] [backface-visibility:hidden]" aria-hidden="true"></span>
+            <span class="absolute inset-0 rounded-card border-2 border-brut-gold bg-brut-canvas [transform:rotateY(180deg)] [backface-visibility:hidden]" aria-hidden="true"></span>
           </span>
         </button>
 
@@ -171,6 +179,7 @@
   </footer>
 
   <!-- Prototype-only state machine: click flips, then opens; Close reverses it and returns focus. -->
+  <script src="/static/shaders.js" defer></script>
   <script>
     (() => {
       const hero = document.getElementById("home-hero");
@@ -193,15 +202,15 @@
           close.focus();
           return;
         }
-        // 0079: one move. The turn starts at 0; the expander starts at 40ms while the card is
-        // still turning and lands at 320ms; the front fades 150-330ms; the card hides and the
-        // content fades in at 330ms.
+        // 0119: the turn (0-300ms), then the card darkens and fades (300-500ms), then the frame
+        // expands (500-780ms) and its content fades in (780-900ms). The card's contour is gone
+        // before the expansion starts.
         hero.dataset.state = "flipped";
-        later(() => { hero.dataset.state = "faded"; }, 150);
+        later(() => { hero.dataset.state = "faded"; }, 300);
         later(() => {
           hero.dataset.state = "open";
           close.focus();
-        }, 330);
+        }, 500);
       };
       const shut = () => {
         clear();

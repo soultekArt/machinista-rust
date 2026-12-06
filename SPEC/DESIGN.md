@@ -34,7 +34,8 @@ supplies the accent colours and the composition.
 | Accent (deep red) | `#DC2626` | `brut-danger` | rare emphasis: form errors, the dirty Save state |
 | Success | `#16A34A` | `brut-success` | subscribe success |
 
-Rules: the page is black at rest; the sepia artwork is the only large colour. Tan is an interaction
+Rules: the page is black at rest except the hero's desert ground (ticket 0110, below); the sepia
+artwork and that ground are the only large colour. Tan is an interaction
 signal and the card's frame; deep red appears at most once per screen. No off-palette colours. The
 table matches `crates/web/tailwind.css` (the tan and the red were retuned during the Soultek run;
 0088 records the corrected values).
@@ -60,8 +61,9 @@ table matches `crates/web/tailwind.css` (the tan and the red were retuned during
 
 ### Shape and elevation
 
-- Square edges on chrome (buttons, inputs, the modal frame). The card keeps its own painted,
-  irregular border — the image's, not a CSS radius.
+- Square edges on chrome (buttons, inputs, the modal frame). The card's artwork keeps its painted,
+  irregular border and the card alone carries a 12px playing-card radius on its frame, glow, face
+  and back (`rounded-card`, ticket 0115); the video frame it opens into stays square.
 - No soft shadows on content; the modal may dim the page behind it (overlay only).
 
 ### Motion and interaction signal
@@ -80,6 +82,10 @@ table matches `crates/web/tailwind.css` (the tan and the red were retuned during
 ### Anti-patterns
 
 - No gradients as decoration, no glassmorphism, no rounded cards, no drop shadows on text.
+- Exception (ticket 0110, comment `2j6or3fuxbolea6`): the hero's ground is the *Desert Sand*
+  shader, requested by the developer. It is one deliberate animated ground - not licence for
+  gradients or shadows elsewhere - and the title carries a dark outline so it stays legible over
+  moving colour. There is no band or scrim behind the title (0116, comment `k8pwra654yroeor`).
 - No stock-looking "band template" grid of three features; the page is title, card, listening links.
 - Never autoplay audio or video before the visitor asks (the card click is the ask).
 
@@ -134,32 +140,51 @@ Component rules:
   between the two words (ticket 0050). It wraps between the words on narrow screens, never inside
   one. There is no subtitle; the card carries the rest. The clamp is `clamp(1.5rem, 7.2vw, 4rem)`
   so the gap keeps the title on one line at tablet widths; desktop stays at 4rem.
+- The hero's ground (ticket 0110) is full-bleed: `.hero-ground` sits behind the section from the
+  header rule to the fold, breaking out to `100vw` while the content keeps `main`'s column. It is a
+  self-hosted WebGL2 canvas (`SPEC/assets/shaders.js`, GLSL in `SPEC/assets/shaders/`) drawing the
+  shader named by `data-shader`; `#hero-title` carries `.text-outline` only (no scrim, ticket 0116):
+  a canvas-coloured text stroke painted behind the fill (3px phones, 6px from 768, with
+  `paint-order: stroke fill`) plus one soft shadow, so the outline is anti-aliased and the counters
+  stay open (ticket 0117). The canvas is blurred 2px and scaled 1.03 so its edge never shows, sits
+  under a 15% canvas dim (0118) so the card's tan hover glow reads, and the camera runs at 0.3x real
+  time. Reduced motion draws one still frame; no WebGL leaves `brut-canvas`. Ticket 0113 makes the
+  ground a content field (`hero.background`, default `shader:sand`).
+- A background is content (0113): the `Background` field kind stores `none`, `color:<token>`,
+  `shader:<key>` or `image`; an `image` uses the row's upload, served at `/content/media/...`.
+  `/manage` and Inspect both offer the registry's options (the palette grounds and `SHADERS`), and
+  an uploaded image becomes `image` in one save. An `image` with no upload falls back to the
+  field's default. A software WebGL renderer (SwiftShader/llvmpipe) draws the still frame rather
+  than a loop, and the full-screen CSS blur is dropped while the card's sequence runs so the turn
+  keeps its frame pacing (0119/0120).
 - The title sits one spacing step under the header rule (24px desktop, 16-24px mobile) and the card
   fills the rest of the first screen, leaving 24-35px above the fold. This supersedes the earlier
   "title centred in the gap" rule (ticket 0047): the title is close to the header and the artwork
   takes the space.
 - The card is a `button`: its accessible name is "Play the video for The Dancer", it shows the
   artwork with no play badge, and it is height-bounded from the viewport (`calc(100vh - 15rem)`),
-  so its width follows the 827:1470 ratio and never overflows. Hover scales it to 1.02 over 300ms
-  (`transform` only, `will-change: transform`) and fades in a static, blurred `brut-gold-light` glow
-  behind it (opacity 0 → 0.25), so no shadow or filter is repainted (ticket 0052).
-  `prefers-reduced-motion` keeps the glow and drops the scale.
+  so its width follows the 827:1470 ratio and never overflows. Its frame, glow, face and back carry
+  the 12px `rounded-card` radius (0115); the video frame stays square. Hover scales it to 1.02 over
+  300ms (`transform` only, `will-change: transform`) and fades in a static, blurred
+  `brut-gold-light` glow behind it (opacity 0 → 0.25), so no shadow or filter is repainted (ticket
+  0052). `prefers-reduced-motion` keeps the glow and drops the scale.
 - Activating the card runs one transition in four states (`data-state` on the hero; `data-dir` says
   which way it runs): **rest** -> **flipped** (one Y-axis turn to the black back; the turn is held,
-  never reversed) -> **faded** (the front image is gone, the back stays black) -> **open**. The
-  frame (`#card-video`) is an overlay above the card's area but below the card until the card hides,
-  so the turn stays visible while the expansion runs behind it (0079). In `open` the card is hidden
-  and `#card-expander` — the black back with its gold border and gradient edge — has grown from the
-  card's rectangle to the 16:9 frame at the header's content width (the same edges as the wordmark
-  and "Get in touch"), and stays as the frame's field and its one visible edge. The frame draws no
+  never reversed) -> **faded** (the back's gold contour goes to the canvas and the whole card fades
+  out) -> **open**. The frame (`#card-video`) is present under the card from `flipped`, but nothing
+  in it is visible or focusable until `open` (0119). In `open` the card is gone and
+  `#card-expander` — the black back with its gold border and gradient edge — grows from the card's
+  rectangle to the 16:9 frame at the header's content width (the same edges as the wordmark and
+  "Get in touch"), and stays as the frame's field and its one visible edge. The frame draws no
   border or field of its own; the embed is created when the expansion lands, never inside the
   motion (ticket 0054).
-- The opening is **one overlapping move of about 330ms** (0079): the turn starts at the click, the
-  expansion starts 40ms into it (280ms) and lands at 320ms, the front fades from 150ms, and at 330ms
-  the card hides and the frame's content — the 16:9 video and its Close control, no title — fades in
-  above the back, inset 6px (4px gradient + 2px inner border), at final size (never scaled). Nothing
-  in the frame is visible or focusable before it lands, and nothing rotates after the expansion
-  starts. The title never moves during the transition.
+- The opening runs in four beats (0119, superseding 0079's overlapping move): the turn at 0-300ms;
+  the card darkens and fades at 300-500ms, its gold borders and gradient edge reaching the canvas
+  before it becomes transparent; the expansion at 500-780ms from the card's rectangle to the frame;
+  and at 780-900ms the frame's content — the 16:9 video and its Close control, no title — fades in
+  above the back, inset 6px (4px gradient + 2px inner border), at final size (never scaled).
+  Nothing in the frame is visible or focusable before it lands, and nothing rotates after the turn.
+  The title never moves during the transition.
 - Closing (the Close control or Escape) walks back without a flip: the frame's content disappears,
   the back collapses into the card's rectangle (200ms) and the card appears face up in one step;
   there is no `flipped` stop and no turn back. The video unmounts (playback stops), and focus
@@ -232,6 +257,8 @@ Component rules:
   only with this table.
 - Same classes in prototype and Dioxus - copy the class string. The `brut-*` tokens live once, in
   `crates/web/tailwind.css` under `@theme`.
+- Shaders are static assets: `SPEC/assets/shaders/` holds the GLSL and `manifest.json`, served at
+  `/static/shaders`; one renderer, `/static/shaders.js`, paints the canvas in prototype and app.
 
 ## 5. Accessibility and responsiveness
 
@@ -290,7 +317,11 @@ met, each for a reason recorded here rather than silently.
 | `flush` (WARN) | The card ends 30px above the footer rule: the hero is exactly one screen tall and the footer band starts at the fold, which is the design. |
 | `flush` (FAIL) on `/manage` at 375 | The editor state sheds the page's bottom padding so the rail and the content reach the footer's rule at ≥768 (0091); on a phone the rail is a row, the closing panel is the last row, and the footer rule follows it directly — the developer's 0091 review asked for no bottom gap at 375. |
 | `placeholder` | The subscribe section shows its three result states as sample data (`name@example.com`); no address or number is published. The copy is illustrative until the content run. |
-| `text-contrast` | The editor's error line is `brut-danger` `#dc2626` text on the panel's `brut-surface` (4.3:1), just under AA for small text. It is the palette's only red token and the review asked for red text there (0093); deep red stays a fill. |
+| `text-contrast` | The editor's error line is `brut-danger` `#dc2626` text on the panel's `brut-surface` (4.3:1), just under AA for small text. It is the palette's only red token and the review asked for red text there (0093); deep red stays a fill. The prototype's subscribe error state is the same red on `brut-canvas` (4.1:1) until the content run replaces the sample copy. |
+| `effects-fit` | Shader grounds are for tech pages by the skill's table; this is a `place` page. The hero's *Desert Sand* ground is the developer's explicit request (comment `2j6or3fuxbolea6`, tickets 0110/0113): one self-hosted WebGL2 context, reduced to a still frame under reduced motion and paused while the video frame is open or the tab is hidden. |
+| `gl-fallback` | With the shader rejected (compile or link failure, or no WebGL2) the hero keeps its `brut-canvas` band and the title keeps its outline. The developer chose the black band over a poster asset on 2026-11-28 (ticket 0110), so no still picture replaces it. |
+| `container-edges` on `.hero-ground` | The ground is deliberately full-bleed: the comment asked for the background to take the whole width of the screen. The section's content stays on the container lines; only the background layer leaves them. |
+| `hover` (WARN) | The nav's "Get in touch" does answer the pointer: measured, it goes from `brut-muted` `rgb(156,163,175)` to `brut-primary` `rgb(221,97,76)` over its 150ms transition. The checker's pointer pass reads it before the transition lands; every other hover in the layer passes. |
 | `container-edges`, `hero-screen`, `one-heading`, `one-section`, `section-height`, `text-only`, `copy-headline`, `no-visual`, `fold-action` on `/manage` | `/manage` is an admin form, not a marketing page: one centred state card (setup, sign-in or the editor form), one page `h1` and a thin copyright footer. It has no hero, picture, moment or several screens; its inner content shares the header's edges, and the headings name the state, not a claim. Save closes the long form instead of sitting in the first screen: a sticky duplicate was tried and rejected because it covered keyboard-focused fields (`focus-hidden`). |
 | `row-lines`, `container-edges` on the editor form | The signed-in view is deliberately two columns: a Pages rail on the content edge and the form starting at the rail's right rule. A row's first item therefore starts at the form column, not the page margin; that split is the CMS layout. |
 | `action-repeat` on `/manage` | Each field carries its own Reset; the editor's model is one value, one reset, so the action repeats down the form by design. |

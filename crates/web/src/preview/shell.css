@@ -194,6 +194,7 @@ html, body { margin: 0; background: var(--ink); }
 #preview-inspect #preview-edit input[type="text"],
 #preview-inspect #preview-edit input[type="url"],
 #preview-inspect #preview-edit input[type="email"],
+#preview-inspect #preview-edit select,
 #preview-inspect #preview-edit textarea {
   box-sizing: border-box;
   width: 100%;

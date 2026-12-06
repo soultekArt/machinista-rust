@@ -299,6 +299,13 @@
       const control = (field) => {
         const id = `edit-${esc(field.key)}`;
         const key = esc(field.key);
+        // 0114: a background field is a choice from the registry's options.
+        if (field.kind === "background") {
+          const options = (field.options || [])
+            .map((option) => `<option value="${esc(option.value)}"${option.value === field.value ? " selected" : ""}>${esc(option.label)}</option>`)
+            .join("");
+          return `<select id="${id}" data-key="${key}">${options}</select>`;
+        }
         if (field.kind === "multiline") {
           return `<textarea id="${id}" rows="3" data-key="${key}">${esc(field.value)}</textarea>`;
         }
@@ -316,11 +323,19 @@
               <p class="hint">PNG, JPEG or WebP, up to 5 MB</p>
               ${reset(field.key)}
             </div>`
-          : `<div class="field">
-              <label for="edit-${esc(field.key)}">${esc(field.label)}</label>
-              ${control(field)}
-              ${reset(field.key)}
-            </div>`;
+          : field.kind === "background"
+            ? `<div class="field">
+                <label for="edit-${esc(field.key)}">${esc(field.label)}</label>
+                ${control(field)}
+                <input type="file" id="edit-upload-${esc(field.key)}" data-upload="${esc(field.key)}" data-upload-mode="background" accept="image/png,image/jpeg,image/webp">
+                <p class="hint">Used when the choice is Image. PNG, JPEG or WebP, up to 5 MB</p>
+                ${reset(field.key)}
+              </div>`
+            : `<div class="field">
+                <label for="edit-${esc(field.key)}">${esc(field.label)}</label>
+                ${control(field)}
+                ${reset(field.key)}
+              </div>`;
       box.hidden = false;
       box.innerHTML =
         `<h3>Content</h3><p class="meta">Preview only · saving is live</p>` +
@@ -351,6 +366,18 @@
           form.append("key", input.dataset.upload);
           form.append("file", input.files[0]);
           const res = await fetch("/__preview/media", { method: "POST", body: form });
+          if (res.ok && input.dataset.uploadMode === "background") {
+            // 0114: an uploaded image becomes the chosen mode in one step.
+            const saved = await fetch("/__preview/content", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({ page, values: { [input.dataset.upload]: "image" } }),
+            });
+            if (!saved.ok) {
+              status.textContent = `Not saved (${saved.status}).`;
+              return;
+            }
+          }
           if (res.ok) {
             status.textContent = "Uploaded. Reloading the frame…";
             reloadFrame();
