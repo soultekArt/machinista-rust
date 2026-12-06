@@ -119,8 +119,8 @@ try {
   );
 
   record(
-    "signing in shows the 11 fields",
-    (await frame.locator("[id^=manage-field-]").count()) === 11,
+    "signing in shows the 12 fields",
+    (await frame.locator("[id^=manage-field-]").count()) === 12,
   );
 
   await frame.locator("#manage-field-hero-title").fill("E2E live title");
