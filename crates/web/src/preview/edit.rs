@@ -272,35 +272,26 @@ mod tests {
     use shared::content::Value;
 
     #[test]
-    fn a_card_anchor_lists_its_fields_with_values() {
+    fn a_section_anchor_lists_its_fields_with_values() {
         let mut content = shared::site::content();
-        content.insert("card.alt", Value::Text("saved alt".into()));
-        let payload = payload(DEFAULT_PAGE, "tarot-card", &content).expect("anchored");
+        content.insert("overview.lead", Value::Text("saved lead".into()));
+        let payload = payload(DEFAULT_PAGE, "home-overview", &content).expect("anchored");
         let fields = payload["fields"].as_array().unwrap();
-        assert_eq!(fields.len(), 3);
-        assert_eq!(fields[1]["key"], "card.alt");
-        assert_eq!(fields[1]["value"], "saved alt");
+        assert_eq!(fields.len(), 2);
+        assert_eq!(fields[0]["key"], "overview.eyebrow");
+        assert_eq!(fields[1]["key"], "overview.lead");
+        assert_eq!(fields[1]["value"], "saved lead");
         assert_eq!(fields[1]["is_default"], false);
         assert_eq!(fields[0]["is_default"], true);
     }
 
     #[test]
-    fn a_background_field_carries_its_options() {
-        let background =
-            payload(DEFAULT_PAGE, "home-hero", &shared::site::content()).expect("anchored");
-        let fields = background["fields"].as_array().unwrap();
-        assert_eq!(fields.len(), 1);
-        assert_eq!(fields[0]["key"], "hero.background");
-        assert_eq!(fields[0]["kind"], "background");
-        assert_eq!(fields[0]["value"], "shader:sand");
-        let options = fields[0]["options"].as_array().expect("options");
-        assert!(options.iter().any(|option| option["value"] == "image"));
-        assert!(options
-            .iter()
-            .any(|option| option["value"] == "shader:sand"));
-
-        let text = payload(DEFAULT_PAGE, "hero-title", &shared::site::content()).expect("title");
-        assert!(text["fields"][0].get("options").is_none());
+    fn a_text_field_has_no_options() {
+        let title = payload(DEFAULT_PAGE, "home-title", &shared::site::content()).expect("title");
+        assert_eq!(title["fields"].as_array().unwrap().len(), 1);
+        assert_eq!(title["fields"][0]["key"], "overview.title");
+        assert_eq!(title["fields"][0]["kind"], "text");
+        assert!(title["fields"][0].get("options").is_none());
     }
 
     #[test]

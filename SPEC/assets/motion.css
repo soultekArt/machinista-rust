@@ -1,0 +1,54 @@
+/* Machinista motion layer: the hero entrance, the 2px card lift and the 1.03 display zoom.
+   The prototype and ticket 0124 load this after /static/tailwind.css. */
+/* The hero entrance from design-taste-frontend's motion.md, in CSS only: the head script adds
+   `m-enter`; without script or under reduced motion the words simply stand. */
+@media (prefers-reduced-motion: no-preference) {
+  html.m-enter .mk-enter {
+    animation: mk-rise 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  html.m-enter .mk-enter-2 {
+    animation-delay: 80ms;
+  }
+  html.m-enter .mk-enter-3 {
+    animation-delay: 160ms;
+  }
+  html.m-enter .mk-enter-4 {
+    animation-delay: 240ms;
+  }
+  @keyframes mk-rise {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+/* One quiet hover layer: linked cards lift 2px, photographs zoom 1.03 inside their frame. */
+.mk-lift {
+  transition:
+    transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 180ms ease-out;
+}
+.mk-lift:hover {
+  transform: translateY(-2px);
+}
+.mk-zoom {
+  overflow: hidden;
+}
+.mk-zoom img {
+  transition: transform 600ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.mk-zoom:hover img {
+  transform: scale(1.03);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mk-lift:hover,
+  .mk-zoom:hover img {
+    transform: none;
+  }
+}
+

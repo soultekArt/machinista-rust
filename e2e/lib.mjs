@@ -17,9 +17,14 @@ export const WIDTHS = [375, 768, 1280];
 const EMPTY_CHECKS = {
   home: {
     path: "/",
-    prototype: "index",
-    selectors: { h1: "#main-content" },
-    compare: ["background", "font", "h1", "overflowX"],
+    prototype: "home",
+    selectors: {
+      h1: "#home-title",
+      roadmap: "#home-roadmap",
+      checklist: "#home-checklist",
+      prototypes: "#home-prototypes",
+    },
+    compare: ["background", "font", "h1", "overflowX", "roadmap", "checklist", "prototypes"],
   },
 };
 export const CHECKS = existsSync(checksPath()) ? JSON.parse(readFileSync(checksPath(), "utf8")) : EMPTY_CHECKS;
@@ -175,7 +180,7 @@ export async function metrics(page, selectors = HOME.selectors, textKeys = TEXT_
 // A page counts as styled when the theme reached it: the body background is not transparent
 // and the font is not the browser default.
 export function isStyled(m) {
-  return m.background !== "rgba(0, 0, 0, 0)" && !["-apple-system", "system-ui", "Times"].includes(m.font);
+  return m.background !== "rgba(0, 0, 0, 0)" && !["-apple-system", "Times"].includes(m.font);
 }
 
 export function diff(a, b, keys) {

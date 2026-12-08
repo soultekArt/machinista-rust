@@ -21,7 +21,7 @@ const ORDER_JS = () => [...document.querySelectorAll("[data-proto]")].map((node)
 
 // The page's first landmark, measured inside a frame: identical in app and prototype display.
 const HERO_JS = () => {
-  const hero = document.querySelector("#home-hero") ?? document.querySelector("#main-content");
+  const hero = document.querySelector("#home-overview") ?? document.querySelector("#main-content");
   const r = hero.getBoundingClientRect();
   const doc = document.documentElement;
   return {
@@ -427,7 +427,7 @@ try {
       if (ready) break;
       await page.waitForTimeout(100);
     }
-    await target.click("#home-hero", { position: { x: 20, y: 20 } });
+    await target.click("#home-overview", { position: { x: 20, y: 200 } });
     await page.waitForTimeout(400);
     const picked = await page.evaluate(() => {
       const hero = document.getElementById("preview-frame").getBoundingClientRect();
@@ -438,7 +438,7 @@ try {
   }
   record(
     "picking with Inspect open selects the clicked element, same key in both displays",
-    picks.every(({ badge }) => badge === "#home-hero") && picks[0].badge === picks[1].badge,
+    picks.every(({ badge }) => badge === "#home-overview") && picks[0].badge === picks[1].badge,
     JSON.stringify(picks),
   );
 
@@ -537,7 +537,7 @@ try {
   // 0081: with Inspect open in the app display, a control is the page being used, not a pick:
   // clicking the field focuses it, typing works, and the sidebar does not select anything. Any
   // other element still picks its component.
-  await page.goto(`${APP_URL}/manage`, { waitUntil: "networkidle" });
+  await page.goto(`${APP_URL}/manage`, { waitUntil: "domcontentloaded" });
   await setPanel(true);
   await page.waitForTimeout(600);
   const manageFrame = page.frameLocator("#preview-frame");
@@ -620,25 +620,25 @@ try {
   }));
   record("a prototype without states shows no chips", chipsForHome.hidden && chipsForHome.count === 0, JSON.stringify(chipsForHome));
 
-  // 7b. A project may have one page. This one does: the prototype has a single nav entry and no
-  //     `/about` prototype, and the shell still opens a frame for a path the app does not serve.
-  //     A multi-page project swaps this for the per-page prototype round-trip.
+  // 7b. A project may have one page. This one does: the dashboard prototype has its three section
+  //     anchors and no `/about` prototype, and the shell still opens a frame for a path the app does
+  //     not serve. A multi-page project swaps this for the per-page prototype round-trip.
   const single = await page.evaluate(async (base) => {
-    const html = await (await fetch(`${base}/__preview/prototype/index`)).text();
+    const html = await (await fetch(`${base}/__preview/prototype/home`)).text();
     const doc = new DOMParser().parseFromString(html, "text/html");
     const about = await fetch(`${base}/__preview/prototype/about`);
     return {
-      navLinks: [...doc.querySelectorAll("#site-nav a")].map((a) => a.getAttribute("href")),
+      navLinks: [...doc.querySelectorAll("#app-header nav a")].map((a) => a.getAttribute("href")),
       aboutPrototype: about.status,
     };
   }, APP_URL);
   const missing = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-  await missing.goto(`${APP_URL}/nope`, { waitUntil: "networkidle" });
+  await missing.goto(`${APP_URL}/nope`, { waitUntil: "domcontentloaded" });
   await missing.waitForTimeout(800);
   const fallback = missing.frames().map((f) => f.url()).find((u) => u.includes("__preview_frame=1")) ?? "";
   record(
-    "a single-page project: one nav entry, and the shell still opens a frame",
-    single.navLinks.length === 1 && single.aboutPrototype === 404 && fallback.includes("__preview_frame=1"),
+    "a single-page project: three section anchors, and the shell still opens a frame",
+    single.navLinks.length === 3 && single.aboutPrototype === 404 && fallback.includes("__preview_frame=1"),
     JSON.stringify({ ...single, fallback }),
   );
   await missing.close();

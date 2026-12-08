@@ -34,6 +34,15 @@ else
   actions+=("cargo install dioxus-cli --version 0.7.10 --locked")
 fi
 
+# dx builds the fullstack server bundle for x86_64-unknown-linux-musl, so cc needs the musl gcc.
+# The container has musl-dev; a source machine needs the package (or a local wrapper on PATH).
+if have x86_64-linux-musl-gcc || [[ -x "${HOME}/.local/bin/x86_64-linux-musl-gcc" ]]; then
+  echo "ok   musl-gcc"
+else
+  missing+=("musl-gcc")
+  actions+=("Arch: sudo pacman -S musl; Debian/Ubuntu: sudo apt install musl-tools")
+fi
+
 # Dependency audit: `cargo audit` against the committed Cargo.lock. Advisory, like the shell lint:
 # a missing tool is reported as a skip, a finding is reported and does not fail the gate.
 if have cargo-audit; then

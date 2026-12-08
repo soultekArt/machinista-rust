@@ -1,0 +1,4 @@
+# Machinista: Maschine MK2 (17cc:1140) without root or a fixed group.
+# Install: sudo cp packaging/udev/71-machinista-mk2.rules /etc/udev/rules.d/
+#          sudo udevadm control --reload-rules && sudo udevadm trigger
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="17cc", ATTRS{idProduct}=="1140", TAG+="uaccess"

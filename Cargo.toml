@@ -1,6 +1,15 @@
 [workspace]
 members = [
-    "crates/shared",
-    "crates/web",
+  "crates/shared",
+  "crates/web",
+  "crates/machinista-core",
+  "crates/machinista-controller",
+  "crates/machinista-testkit",
+  "crates/machinista-app",
 ]
 resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"

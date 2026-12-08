@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en" data-type="product" data-radius="soft" data-buttons="solid" data-motion>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#171513">
+  <meta name="description" content="The Machinista Milestone 0 probe: MK2 displays, controls and LEDs, and the MK3 protocol test card.">
+  <meta property="og:title" content="Machinista MK2 controller probe">
+  <meta property="og:description" content="The Machinista Milestone 0 probe: MK2 displays, controls and LEDs, and the MK3 protocol test card.">
+  <meta property="og:image" content="/static/probe/mk2-left.png">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="page-type" content="product">
+  <meta name="site-kind" content="tech">
+  <title>Machinista MK2 controller probe</title>
+  <link rel="icon" href="/static/icons/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/tailwind.css">
+  <link rel="stylesheet" href="/static/motion.css">
+  <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+</head>
+<body class="mk-page bg-mk-ground text-mk-text antialiased">
+
+
+  <header class="nav fixed inset-x-0 top-0 z-50 border-b border-mk-line bg-mk-ground">
+    <div class="mk-wrap wrap flex h-[72px] items-center justify-between gap-6">
+      <a href="#probe" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded focus:bg-mk-text focus:px-4 focus:py-2 focus:text-sm focus:text-mk-ground">Skip to content</a>
+      <a href="#probe" class="flex items-center gap-3 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mk-accent" aria-label="Machinista probe, back to top">
+        <span class="grid size-6 grid-cols-2 gap-0.5" aria-hidden="true">
+          <span class="bg-mk-accent"></span><span class="bg-mk-text"></span>
+          <span class="bg-mk-text"></span><span class="bg-mk-accent"></span>
+        </span>
+        <span class="text-lg font-medium tracking-tight">Machinista <span class="text-mk-muted">Probe</span></span>
+      </a>
+      <nav aria-label="Main" class="hidden items-center gap-7 md:flex">
+        <a href="#probe-mk2" class="link mk-link text-sm">MK2</a>
+        <a href="#probe-mk3" class="link mk-link text-sm">MK3</a>
+        <a href="#probe-help" class="link mk-link text-sm">Commands</a>
+      </nav>
+      <a href="#probe-help" class="btn mk-btn mk-btn-primary text-sm">Run the probe</a>
+    </div>
+  </header>
+
+  <main id="probe">
+
+    <section id="probe-overview" data-proto="probe.root" data-enter class="section hero mk-section flex min-h-[100svh] items-center pt-[72px] border-b border-mk-line">
+      <div class="mk-wrap wrap py-8 md:py-12 lg:py-16">
+          <div class="hero-text grid items-start gap-5 md:gap-8 lg:grid-cols-12 lg:gap-6">
+            <div class="lg:col-span-7">
+            <div id="probe-status" data-proto="probe.status" class="mk-enter flex flex-wrap items-center gap-3 font-code text-[11px] text-mk-muted">
+              <span class="flex items-center gap-2 text-mk-success"><span class="size-1.5 rounded-full bg-mk-success" aria-hidden="true"></span>hidraw0 connected</span>
+              <span aria-hidden="true">·</span><span>17cc:1140</span>
+              <span aria-hidden="true">·</span><span>1000 Hz</span>
+              <span aria-hidden="true">·</span><span id="probe-mk2-settings" data-proto="probe.mk2.settings">brightness 100 · contrast L42 R42</span>
+            </div>
+            <h1 id="probe-title" class="mk-enter mk-enter-2 mt-5 max-w-[20ch] text-4xl font-semibold leading-[1.03] tracking-[-0.03em] sm:text-5xl lg:text-6xl">Machinista MK2 controller probe</h1>
+            <p class="mk-enter mk-enter-3 mt-6 max-w-[56ch] text-base leading-7 text-mk-muted">The Milestone 0 probe opens the MK2 over hidraw, draws both test cards and logs every control edge. MK3 is code-complete and golden-tested; its hardware run is deferred.</p>
+            <div class="mk-enter mk-enter-4 mt-8 flex flex-wrap gap-3">
+              <a href="#probe-help" class="btn mk-btn mk-btn-primary">Run the probe</a>
+              <a href="#probe-mk2" class="btn mk-btn">See the protocol</a>
+            </div>
+            <p class="mk-enter mk-enter-4 mt-7 hidden font-code text-[11px] text-mk-muted sm:block">48 buttons · 9 encoders · 16 pads</p>
+          </div>
+
+          <div class="lg:col-span-5">
+            <div class="card mk-card overflow-hidden">
+              <div class="flex items-center justify-between gap-3 border-b border-mk-line px-4 py-3">
+                <span class="font-code text-[10px] uppercase tracking-[0.14em] text-mk-muted">MK2 · dual display</span>
+                <span class="mk-chip border-mk-success/40 text-mk-success">live</span>
+              </div>
+              <div class="flex flex-col gap-3 bg-mk-ground p-3 sm:flex-row sm:p-4">
+                <img id="probe-mk2-left" data-proto="probe.mk2.left" src="/static/probe/mk2-left.png" alt="MK2 left display test card: MACHINISTA RUST, MK2 OK, a checkerboard and LEFT" width="256" height="64" class="mk-display w-full min-w-0 border border-mk-line">
+                <img id="probe-mk2-right" data-proto="probe.mk2.right" src="/static/probe/mk2-right.png" alt="MK2 right display test card: MACHINISTA RUST, MK2 OK, a checkerboard and RIGHT" width="256" height="64" class="mk-display w-full min-w-0 border border-mk-line">
+              </div>
+              <div class="flex items-center gap-2 border-t border-mk-line px-4 py-3 font-code text-[10px] text-mk-muted">
+                <span class="text-mk-accent">$</span><span>machinista probe mk2 --displays</span>
+                <span class="ml-0.5 inline-block h-3 w-1.5 animate-pulse bg-mk-accent align-middle" aria-hidden="true"></span>
+              </div>
+              <div class="hidden border-t border-mk-line px-4 py-2 font-code text-[10px] text-mk-muted lg:block">
+                <div class="flex justify-between py-0.5"><span>00:00.412</span><span>button PLAY 1</span></div>
+                <div class="flex justify-between py-0.5"><span>00:00.731</span><span>encoder MASTER +3</span></div>
+                <div class="flex justify-between py-0.5"><span>00:01.044</span><span>pad_on PAD 01 96</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="probe-mk2" data-proto="probe.mk2" class="section mk-section flex min-h-[100svh] items-center border-b border-mk-line">
+      <div class="mk-wrap wrap py-20">
+        <h2 class="text-3xl font-semibold leading-tight tracking-[-0.02em] sm:text-4xl">MK2 controls</h2>
+        <p class="mt-4 max-w-[58ch] text-base leading-7 text-mk-muted">Every button edge, encoder delta and pad pressure in one stream. The log is a replay capture, so the page runs without a controller.</p>
+        <div class="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-12">
+          <div class="card mk-card md:col-span-2 lg:col-span-5">
+            <div class="flex items-center justify-between border-b border-mk-line px-4 py-3">
+              <h3 class="font-medium">Event log</h3>
+              <span class="font-code text-[10px] text-mk-muted">replay · 2026-12-06</span>
+            </div>
+            <div id="probe-mk2-events" data-proto="probe.mk2.events" class="px-4 py-3">
+              <table class="w-full border-collapse font-code text-[11px]">
+                <thead><tr class="border-b border-mk-line text-left text-mk-muted"><th class="py-2 pr-2 font-normal">Time</th><th class="py-2 pr-2 font-normal">Kind</th><th class="py-2 pr-2 font-normal">Control</th><th class="py-2 text-right font-normal">Value</th></tr></thead>
+                <tbody class="tabular-nums">
+                  <tr class="border-b border-mk-line/60"><td class="py-2 pr-2">00:00.412</td><td class="py-2 pr-2">button</td><td class="py-2 pr-2">PLAY</td><td class="py-2 text-right">1</td></tr>
+                  <tr class="border-b border-mk-line/60"><td class="py-2 pr-2">00:00.598</td><td class="py-2 pr-2">button</td><td class="py-2 pr-2">PLAY</td><td class="py-2 text-right">0</td></tr>
+                  <tr class="border-b border-mk-line/60"><td class="py-2 pr-2">00:00.731</td><td class="py-2 pr-2">encoder</td><td class="py-2 pr-2">MASTER</td><td class="py-2 text-right">+3</td></tr>
+                  <tr class="border-b border-mk-line/60"><td class="py-2 pr-2">00:01.044</td><td class="py-2 pr-2">pad_on</td><td class="py-2 pr-2">PAD 01</td><td class="py-2 text-right">96</td></tr>
+                  <tr class="border-b border-mk-line/60"><td class="py-2 pr-2">00:01.061</td><td class="py-2 pr-2">pressure</td><td class="py-2 pr-2">PAD 01</td><td class="py-2 text-right">88</td></tr>
+                  <tr class="border-b border-mk-line/60"><td class="py-2 pr-2">00:01.208</td><td class="py-2 pr-2">pad_off</td><td class="py-2 pr-2">PAD 01</td><td class="py-2 text-right">0</td></tr>
+                  <tr class="border-b border-mk-line/60"><td class="py-2 pr-2">00:01.422</td><td class="py-2 pr-2">strip</td><td class="py-2 pr-2">TOUCH</td><td class="py-2 text-right">512</td></tr>
+                  <tr><td class="py-2 pr-2">00:01.600</td><td class="py-2 pr-2">pedal</td><td class="py-2 pr-2">PEDAL 1</td><td class="py-2 text-right">640</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card mk-card lg:col-span-4">
+            <div class="border-b border-mk-line px-4 py-3"><h3 class="font-medium">LED legend</h3></div>
+            <div id="probe-mk2-leds" data-proto="probe.mk2.leds" class="divide-y divide-mk-line/60 px-4 py-3 font-code text-[11px]">
+              <div class="flex items-center justify-between py-2"><span class="text-mk-muted">0x82</span><span>31 button LEDs</span></div>
+              <div class="flex items-center justify-between py-2"><span class="text-mk-muted">0x81</span><span>groups A–H · transport</span></div>
+              <div class="flex items-center justify-between py-2"><span class="text-mk-muted">0x80</span><span>16 pad LEDs</span></div>
+              <div class="flex items-center justify-between py-2"><span class="text-mk-muted">PLAY</span><span>0x82 byte 1</span></div>
+              <div class="flex items-center justify-between py-2"><span class="text-mk-muted">GROUP A</span><span>0x81 bytes 1–6</span></div>
+              <div class="flex items-center justify-between py-2"><span class="text-mk-muted">PAD 01</span><span>0x80 bytes 1–3</span></div>
+              <div class="flex items-center justify-between py-2"><span class="text-mk-muted">STOP</span><span>0x81 byte 49</span></div>
+            </div>
+          </div>
+
+          <div id="probe-mk2-error" data-proto="probe.mk2.error" class="card mk-card border-mk-danger/40 lg:col-span-3">
+            <div class="border-b border-mk-line px-4 py-3"><h3 class="font-medium text-mk-danger">Permission denied</h3></div>
+            <div class="px-4 py-3">
+              <p class="text-sm leading-6 text-mk-muted"><code class="font-code text-[11px] text-mk-danger">/dev/hidraw3</code> is owned by root. Install the udev rule, then reload it.</p>
+              <pre class="mt-3 overflow-x-auto rounded border border-mk-line bg-mk-ground p-3 font-code text-[10px] leading-5 text-mk-text">SUBSYSTEM=="hidraw",
+  ATTRS{idVendor}=="17cc",
+  ATTRS{idProduct}=="1140",
+  TAG+="uaccess"</pre>
+              <p class="mt-3 font-code text-[10px] leading-5 text-mk-muted">udevadm control --reload-rules<br>udevadm trigger</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="probe-mk3" data-proto="probe.mk3" class="section mk-section flex min-h-[100svh] items-center border-b border-mk-line">
+      <div class="mk-wrap wrap py-12 md:py-16 lg:py-14">
+        <h2 class="text-3xl font-semibold leading-tight tracking-[-0.02em] sm:text-4xl">MK3 test card</h2>
+        <p class="mt-4 max-w-[58ch] text-base leading-7 text-mk-muted">480×272 colour, RGB565. The encoder sends a full-frame 0x84 packet over the display interface; the test card is the fixed image.</p>
+        <div class="mt-8 grid gap-4 md:grid-cols-2">
+          <img id="probe-mk3-left" data-proto="probe.mk3.left" src="/static/probe/mk3-left.png" alt="MK3 left display test card: MACHINISTA RUST, MK3 OK, role colour swatches and a checkerboard" width="480" height="272" class="mk-display w-full rounded border border-mk-line">
+          <img id="probe-mk3-right" data-proto="probe.mk3.right" src="/static/probe/mk3-right.png" alt="MK3 right display test card: MACHINISTA RUST, MK3 OK, role colour swatches and a checkerboard" width="480" height="272" class="mk-display w-full rounded border border-mk-line">
+        </div>
+        <div class="mt-6 grid gap-4 md:grid-cols-3 lg:grid-cols-12">
+          <div class="card mk-card lg:col-span-4">
+            <div class="border-b border-mk-line px-4 py-3"><h3 class="font-medium">Role palette</h3></div>
+            <div id="probe-mk3-palette" data-proto="probe.mk3.palette" class="grid grid-cols-5 gap-2 py-3">
+              <div><span class="block h-8 rounded-sm bg-mk3-position"></span><span class="mt-1 block font-code text-[9px] text-mk-muted">POS</span></div>
+              <div><span class="block h-8 rounded-sm bg-mk3-envelope"></span><span class="mt-1 block font-code text-[9px] text-mk-muted">ENV</span></div>
+              <div><span class="block h-8 rounded-sm bg-mk3-filter"></span><span class="mt-1 block font-code text-[9px] text-mk-muted">FILT</span></div>
+              <div><span class="block h-8 rounded-sm bg-mk3-level"></span><span class="mt-1 block font-code text-[9px] text-mk-muted">LVL</span></div>
+              <div><span class="block h-8 rounded-sm bg-mk3-error"></span><span class="mt-1 block font-code text-[9px] text-mk-muted">ERR</span></div>
+            </div>
+          </div>
+          <div class="card mk-card lg:col-span-4">
+            <div class="border-b border-mk-line px-4 py-3"><h3 class="font-medium">Event log</h3></div>
+            <div id="probe-mk3-events" data-proto="probe.mk3.events" class="divide-y divide-mk-line/60 px-4 py-2 font-code text-[10px]">
+              <div class="flex justify-between py-1.5"><span class="text-mk-muted">00:00.310</span><span>button PLAY 1</span></div>
+              <div class="flex justify-between py-1.5"><span class="text-mk-muted">00:00.455</span><span>strip 512</span></div>
+              <div class="flex justify-between py-1.5"><span class="text-mk-muted">00:00.702</span><span>pad_on PAD 01 96</span></div>
+              <div class="flex justify-between py-1.5"><span class="text-mk-muted">00:00.918</span><span>pedal 1 640</span></div>
+              <div class="flex justify-between py-1.5"><span class="text-mk-muted">00:01.204</span><span>encoder 0 +2</span></div>
+            </div>
+          </div>
+          <div class="card mk-card lg:col-span-4">
+            <div class="border-b border-mk-line px-4 py-3"><h3 class="font-medium">LEDs</h3></div>
+            <div id="probe-mk3-leds" data-proto="probe.mk3.leds" class="divide-y divide-mk-line/60 px-4 py-2 font-code text-[10px]">
+              <div class="flex justify-between py-1.5"><span class="text-mk-muted">0x80</span><span>62 values</span></div>
+              <div class="flex justify-between py-1.5"><span class="text-mk-muted">0x81</span><span>41 values</span></div>
+              <div class="flex justify-between py-1.5"><span class="text-mk-muted">range</span><span>0–127</span></div>
+              <div class="flex justify-between py-1.5"><span class="text-mk-muted">transport</span><span>hidraw</span></div>
+              <div class="flex justify-between py-1.5"><span class="text-mk-muted">display</span><span>libusb · interface 5</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="probe-commands" class="section mk-section flex min-h-[100svh] items-center border-b border-mk-line">
+      <div class="mk-wrap wrap py-20">
+        <h2 class="text-3xl font-semibold leading-tight tracking-[-0.02em] sm:text-4xl">Probe commands</h2>
+        <p class="mt-4 max-w-[58ch] text-base leading-7 text-mk-muted">Each command is a vertical slice: open the device, show the result, exit with a documented code.</p>
+        <div class="mt-8 grid items-start gap-6 lg:grid-cols-12">
+        <div id="probe-help" data-proto="probe.help" class="overflow-x-auto lg:col-span-7">
+          <table class="w-full min-w-[42rem] border-collapse text-sm">
+            <thead><tr class="text-left"><th class="py-3 pr-4 font-code text-[10px] font-normal uppercase tracking-[0.12em] text-mk-muted">Command</th><th class="py-3 font-code text-[10px] font-normal uppercase tracking-[0.12em] text-mk-muted">What it does</th></tr></thead>
+            <tbody class="divide-y divide-mk-line/60">
+              <tr><td class="py-3 pr-4 font-code text-[12px] text-mk-accent">machinista devices</td><td class="py-3 text-mk-muted">List the hidraw node and the MIDI ports.</td></tr>
+              <tr><td class="py-3 pr-4 font-code text-[12px] text-mk-accent">machinista probe mk2 --info</td><td class="py-3 text-mk-muted">Open the MK2 and print the report ids and lengths.</td></tr>
+              <tr><td class="py-3 pr-4 font-code text-[12px] text-mk-accent">machinista probe mk2 --displays</td><td class="py-3 text-mk-muted">Draw both test cards; apply brightness and contrast.</td></tr>
+              <tr><td class="py-3 pr-4 font-code text-[12px] text-mk-accent">machinista probe mk2 --controls</td><td class="py-3 text-mk-muted">Log buttons, encoders, pads, strip and pedal once per edge.</td></tr>
+              <tr><td class="py-3 pr-4 font-code text-[12px] text-mk-accent">machinista probe mk2 --leds</td><td class="py-3 text-mk-muted">Walk every named button, group and pad light.</td></tr>
+              <tr><td class="py-3 pr-4 font-code text-[12px] text-mk-accent">machinista probe mk2 --replay &lt;file&gt;</td><td class="py-3 text-mk-muted">Feed a captured session through the same driver.</td></tr>
+              <tr><td class="py-3 pr-4 font-code text-[12px] text-mk-accent">machinista probe mk3 --info</td><td class="py-3 text-mk-muted">Print the MK3 ids; exit 2 when no unit is attached.</td></tr>
+              <tr><td class="py-3 pr-4 font-code text-[12px] text-mk-accent">machinista probe midi</td><td class="py-3 text-mk-muted">List ports and show note on/off, velocity and channel.</td></tr>
+              <tr><td class="py-3 pr-4 font-code text-[12px] text-mk-accent">machinista probe mk2 --soak 30m</td><td class="py-3 text-mk-muted">Run the probe, count events and reconnects, print a summary.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card mk-card mt-3 overflow-hidden lg:col-span-5">
+          <div class="border-b border-mk-line px-4 py-3"><h3 class="font-medium">Info output</h3></div>
+          <img src="/static/probe/info.png" alt="Terminal output of machinista probe mk2 --info: the device path, USB id and every report id and length" width="480" height="272" class="mk-display w-full">
+        </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer id="probe-footer" data-proto="probe.footer" class="closing flex min-h-[100svh] flex-col border-t border-mk-line">
+    <div class="mk-wrap wrap flex h-full flex-1 flex-col justify-between gap-16 py-24">
+      <div>
+        <h2 class="max-w-[18ch] text-4xl font-semibold leading-[1.05] tracking-[-0.03em] sm:text-5xl">Run the MK2 probe</h2>
+        <p class="mt-5 max-w-[52ch] text-base leading-7 text-mk-muted">Plug in the controller, install the udev rule if the node is root-owned, then run the first slice.</p>
+        <pre class="mt-6 overflow-x-auto rounded border border-mk-line bg-mk-surface py-4 font-code text-[12px] text-mk-text">$ machinista probe mk2 --displays</pre>
+        <a href="#probe-help" class="btn mk-btn mk-btn-primary mt-8">Run the probe</a>
+        <div class="mt-10 grid gap-4 sm:grid-cols-3">
+          <div><p class="font-code text-[10px] uppercase tracking-[0.14em] text-mk-muted">Milestone</p><p class="mt-1 text-sm">0 · hardware spike</p></div>
+          <div><p class="font-code text-[10px] uppercase tracking-[0.14em] text-mk-muted">Hardware gate</p><p class="mt-1 text-sm">Maschine MK2 · 17cc:1140</p></div>
+          <div><p class="font-code text-[10px] uppercase tracking-[0.14em] text-mk-muted">Licence</p><p class="mt-1 text-sm">GPL-3.0-or-later</p></div>
+        </div>
+      </div>
+      <div class="flex flex-col justify-between gap-6 border-t border-mk-line pt-6 sm:flex-row sm:items-center">
+        <p class="font-code text-[11px] uppercase tracking-[0.14em] text-mk-muted">Machinista · Milestone 0 · GPL-3.0-or-later</p>
+        <nav aria-label="Footer" class="flex gap-5 font-code text-[11px] uppercase tracking-[0.14em]">
+          <a href="#probe" class="link mk-link">Top</a>
+          <a href="#probe-mk2" class="link mk-link">MK2</a>
+          <a href="#probe-mk3" class="link mk-link">MK3</a>
+        </nav>
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>

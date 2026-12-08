@@ -91,6 +91,11 @@ fn initial_view() -> ManageView {
     read_embedded_view()
 }
 
+#[cfg(not(any(feature = "server", target_arch = "wasm32")))]
+fn initial_view() -> ManageView {
+    ManageView::Login
+}
+
 fn view_script(view: &ManageView) -> String {
     serde_json::to_string(view).unwrap_or_else(|_| "{\"state\":\"login\"}".to_string())
 }
@@ -1023,7 +1028,10 @@ mod tests {
         assert!(html.contains(r#"data-state="editor""#), "{html}");
         assert!(html.contains(r#"id="manage-editor""#), "{html}");
         assert!(html.contains("editor@example.test"), "{html}");
-        assert!(html.contains(r#"id="manage-field-hero-title""#), "{html}");
+        assert!(
+            html.contains(r#"id="manage-field-overview-title""#),
+            "{html}"
+        );
     }
 
     /// 0082/0077: the editor renders the body breadcrumb, the slim rail with its toggle, and the
@@ -1057,7 +1065,7 @@ mod tests {
         let crumb_markup = &html[crumb..section];
         assert!(!crumb_markup.contains("Soultek"), "{crumb_markup}");
         assert!(!crumb_markup.contains("Manage"), "{crumb_markup}");
-        assert!(crumb_markup.contains(">Home</h1>"), "{crumb_markup}");
+        assert!(crumb_markup.contains(">Dashboard</h1>"), "{crumb_markup}");
 
         // The rail: the manage.pages marker, one Home row marked current, and a toggle.
         assert!(html.contains(r#"data-proto="manage.pages""#), "{html}");
@@ -1094,20 +1102,20 @@ mod tests {
         assert_eq!(html.matches("<summary").count(), 4, "{html}");
         assert!(html.contains(" open"), "{html}");
         for (id, heading) in [
-            ("manage-section-hero", "Hero"),
-            ("manage-section-card", "Tarot card"),
-            ("manage-section-listen", "Listening"),
-            ("manage-section-site", "Contact and newsletter"),
+            ("manage-section-overview", "Overview"),
+            ("manage-section-roadmap", "Roadmap"),
+            ("manage-section-checklist", "Checklist"),
+            ("manage-section-surfaces", "Review surfaces"),
         ] {
             assert!(html.contains(&format!(r#"id="{id}""#)), "{id}: {html}");
             assert!(html.contains(heading), "{heading}: {html}");
         }
         let mut cursor = 0;
         for (id, _) in [
-            ("manage-section-hero", ""),
-            ("manage-section-card", ""),
-            ("manage-section-listen", ""),
-            ("manage-section-site", ""),
+            ("manage-section-overview", ""),
+            ("manage-section-roadmap", ""),
+            ("manage-section-checklist", ""),
+            ("manage-section-surfaces", ""),
         ] {
             let at = html.find(&format!(r#"id="{id}""#)).unwrap();
             assert!(at >= cursor, "{id} is out of order: {html}");
@@ -1237,21 +1245,15 @@ mod tests {
 
         // The port keeps the prototype's ids: the site group's fields drop their storage prefix.
         for id in [
-            "manage-field-contact-email",
-            "manage-reset-contact-email",
-            "manage-field-newsletter-body",
-            "manage-reset-newsletter-body",
+            "manage-field-overview-title",
+            "manage-reset-overview-title",
+            "manage-field-overview-lead",
+            "manage-reset-overview-lead",
         ] {
             assert!(html.contains(&format!(r#"id="{id}""#)), "{id}: {html}");
         }
-        assert!(
-            !html.contains("manage-field-header-contact-email"),
-            "{html}"
-        );
-        assert!(
-            !html.contains("manage-field-footer-newsletter-body"),
-            "{html}"
-        );
+        assert!(!html.contains("manage-field-overview.title"), "{html}");
+        assert!(!html.contains("manage-field-overview.lead"), "{html}");
         let actions = tag_of(&html, "manage-actions");
         assert!(actions.contains("md:ml-10"), "{actions}");
         assert!(actions.contains("md:mr-10"), "{actions}");

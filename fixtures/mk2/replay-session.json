@@ -1,0 +1,47 @@
+{
+  "events": [
+    {
+      "elapsed_ns": 10000000,
+      "kind": "button",
+      "name": "CONTROL",
+      "raw_control": 8,
+      "value": 1
+    },
+    {
+      "elapsed_ns": 30000000,
+      "kind": "pad_on",
+      "name": "PAD_1",
+      "raw_control": 12,
+      "value": 900
+    },
+    {
+      "elapsed_ns": 40000000,
+      "kind": "button",
+      "name": "CONTROL",
+      "raw_control": 8,
+      "value": 0
+    },
+    {
+      "elapsed_ns": 40000000,
+      "kind": "encoder",
+      "name": "ENCODER",
+      "raw_control": 0,
+      "value": 1
+    },
+    {
+      "elapsed_ns": 60000000,
+      "kind": "pad_off",
+      "name": "PAD_1",
+      "raw_control": 12,
+      "value": 900
+    }
+  ],
+  "note": "Synthetic session, no personal data; replay transport input for ticket 0133.",
+  "oracle": {
+    "branch": "beta",
+    "captured": "2026-12-07",
+    "checkout": "/home/riban/Apps/machinista",
+    "commit": "13f6259"
+  },
+  "source": "tools/mk2_monitor.cpp:21 (print_events); tools/mk2_sim.py:34 (event shape)"
+}

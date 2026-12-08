@@ -1,10 +1,11 @@
-//! The application-owned registry and identity (ADR 0009). A new project replaces this file, its
-//! pages/views, assets, manifest and measured browser ids; the template modules in `preview/` and
-//! `manage/` must not name anything in here directly.
+//! The application-owned registry and identity (ADR 0009).
 //!
-//! The current application is Soultek.
+//! The application is the Machinista Rust review dashboard. The native product lives in
+//! `crates/machinista-*`; this registry belongs to the template's review harness and to the later
+//! browser page (ADR 0010). A new page is a row here, its view and its prototype; a field is the
+//! value `/manage` and Inspect edit, anchored on the prototype id.
 
-use crate::content::{self, BackgroundOption, Content, Field, FieldKind, Section};
+use crate::content::{self, Content, Field, FieldKind, Section};
 
 /// The pages the application registers. The key is stored with each content row, so a second page
 /// is a row here plus its view and prototype, not a database migration.
@@ -51,7 +52,7 @@ impl Page {
     /// The raw prototype the review shell shows for this page.
     pub const fn prototype(self) -> &'static str {
         match self {
-            Page::Home => "index",
+            Page::Home => "home",
             #[cfg(test)]
             Page::Fixture => "fixture",
         }
@@ -70,7 +71,7 @@ impl Page {
     /// The rail row's label.
     pub const fn label(self) -> &'static str {
         match self {
-            Page::Home => "Home",
+            Page::Home => "Dashboard",
             #[cfg(test)]
             Page::Fixture => "Fixture",
         }
@@ -113,245 +114,123 @@ pub fn view_for_path(path: &str) -> Option<ResolvedView> {
     })
 }
 
-pub const SECTION_HERO: Section = Section {
-    key: "hero",
-    label: "Hero",
-    summary: "The title over the card.",
+pub const SECTION_OVERVIEW: Section = Section {
+    key: "overview",
+    label: "Overview",
+    summary: "The product name, the current milestone and the one-line lead.",
     order: 0,
 };
 
-pub const SECTION_CARD: Section = Section {
-    key: "card",
-    label: "Tarot card",
-    summary: "The artwork, what it says to a screen reader, and the video it opens.",
+pub const SECTION_ROADMAP: Section = Section {
+    key: "roadmap",
+    label: "Roadmap",
+    summary: "The six phases and the Milestone 0 gate.",
     order: 1,
 };
 
-pub const SECTION_LISTEN: Section = Section {
-    key: "listen",
-    label: "Listening",
-    summary: "The four links in the footer.",
+pub const SECTION_CHECKLIST: Section = Section {
+    key: "checklist",
+    label: "Checklist",
+    summary: "The MK2 acceptance steps and their current state.",
     order: 2,
 };
 
-pub const SECTION_SITE: Section = Section {
-    key: "site",
-    label: "Contact and newsletter",
-    summary: "The header's address and the newsletter note.",
+pub const SECTION_SURFACES: Section = Section {
+    key: "surfaces",
+    label: "Review surfaces",
+    summary: "The probe console, the plan and the hardware log.",
     order: 3,
 };
 
 /// Every section, in the order `/manage` renders them.
-pub const SECTIONS: [Section; 4] = [SECTION_HERO, SECTION_CARD, SECTION_LISTEN, SECTION_SITE];
-
-/// The shader library, in step with `SPEC/assets/shaders/manifest.json` (tested below). Adding one
-/// is a GLSL file, a manifest row and a row here.
-pub const SHADERS: [(&str, &str); 1] = [("sand", "Desert sand")];
-
-/// What an element's background field offers: none, a palette ground, a shader, or an upload.
-pub const BACKGROUND_OPTIONS: [BackgroundOption; 7] = [
-    BackgroundOption {
-        value: "none",
-        label: "None",
-    },
-    BackgroundOption {
-        value: "color:canvas",
-        label: "Canvas",
-    },
-    BackgroundOption {
-        value: "color:surface",
-        label: "Surface",
-    },
-    BackgroundOption {
-        value: "color:primary",
-        label: "Tan",
-    },
-    BackgroundOption {
-        value: "color:gold-light",
-        label: "Gold light",
-    },
-    BackgroundOption {
-        value: "shader:sand",
-        label: "Desert sand",
-    },
-    BackgroundOption {
-        value: "image",
-        label: "Image",
-    },
+pub const SECTIONS: [Section; 4] = [
+    SECTION_OVERVIEW,
+    SECTION_ROADMAP,
+    SECTION_CHECKLIST,
+    SECTION_SURFACES,
 ];
 
-/// The home page's editable fields, in the order /manage lists them.
-pub const FIELDS: [Field; 12] = [
+/// The dashboard's editable fields, in the order `/manage` lists them.
+pub const FIELDS: [Field; 6] = [
     Field {
-        key: "hero.title",
-        slug: "hero-title",
+        key: "overview.eyebrow",
+        slug: "overview-eyebrow",
         wide: true,
         page: Page::Home.key(),
-        section: SECTION_HERO,
-        label: "Hero title",
+        section: SECTION_OVERVIEW,
+        label: "Eyebrow",
         kind: FieldKind::Text,
-        anchor: "hero-title",
-        default: PRODUCT_TAGLINE,
-        max: 120,
-        validate: None,
-    },
-    Field {
-        key: "hero.background",
-        slug: "hero-background",
-        wide: true,
-        page: Page::Home.key(),
-        section: SECTION_HERO,
-        label: "Hero background",
-        kind: FieldKind::Background(&BACKGROUND_OPTIONS),
-        anchor: "home-hero",
-        default: "shader:sand",
+        anchor: "home-overview",
+        default: "Milestone 0 · hardware spike",
         max: 80,
         validate: None,
     },
     Field {
-        key: "card.image",
-        slug: "card-image",
+        key: "overview.title",
+        slug: "overview-title",
         wide: true,
         page: Page::Home.key(),
-        section: SECTION_CARD,
-        label: "Card artwork",
-        kind: FieldKind::Image,
-        anchor: "tarot-card",
-        default: "/static/soultek/card-the-dancer.png",
-        max: 5_242_880,
-        validate: None,
-    },
-    Field {
-        key: "card.alt",
-        slug: "card-alt",
-        wide: true,
-        page: Page::Home.key(),
-        section: SECTION_CARD,
-        label: "Card alt text",
-        kind: FieldKind::Multiline,
-        anchor: "tarot-card",
-        default: "The Dancer, card XVI: a black silhouette with gold filigree on a sepia ground",
-        max: 300,
-        validate: None,
-    },
-    Field {
-        key: "card.label",
-        slug: "card-label",
-        wide: false,
-        page: Page::Home.key(),
-        section: SECTION_CARD,
-        label: "Card accessible name",
+        section: SECTION_OVERVIEW,
+        label: "Title",
         kind: FieldKind::Text,
-        anchor: "tarot-card",
-        default: "Play the video for The Dancer",
-        max: 160,
+        anchor: "home-title",
+        default: "Machinista Rust review dashboard",
+        max: 120,
         validate: None,
     },
     Field {
-        key: "card.video_id",
-        slug: "card-video-id",
-        wide: false,
-        page: Page::Home.key(),
-        section: SECTION_CARD,
-        label: "Video ID",
-        kind: FieldKind::Text,
-        anchor: "card-video",
-        default: "L0pX3p9YzhU",
-        max: 11,
-        validate: Some(video_id),
-    },
-    Field {
-        key: "listen.spotify",
-        slug: "listen-spotify",
-        wide: false,
-        page: Page::Home.key(),
-        section: SECTION_LISTEN,
-        label: "Spotify",
-        kind: FieldKind::Url,
-        anchor: "listen-links",
-        default: LISTEN_LINKS[0].1,
-        max: 500,
-        validate: None,
-    },
-    Field {
-        key: "listen.youtube_music",
-        slug: "listen-youtube-music",
-        wide: false,
-        page: Page::Home.key(),
-        section: SECTION_LISTEN,
-        label: "YouTube Music",
-        kind: FieldKind::Url,
-        anchor: "listen-links",
-        default: LISTEN_LINKS[1].1,
-        max: 500,
-        validate: None,
-    },
-    Field {
-        key: "listen.apple_music",
-        slug: "listen-apple-music",
-        wide: false,
-        page: Page::Home.key(),
-        section: SECTION_LISTEN,
-        label: "Apple Music",
-        kind: FieldKind::Url,
-        anchor: "listen-links",
-        default: LISTEN_LINKS[2].1,
-        max: 500,
-        validate: None,
-    },
-    Field {
-        key: "listen.instagram",
-        slug: "listen-instagram",
-        wide: false,
-        page: Page::Home.key(),
-        section: SECTION_LISTEN,
-        label: "Instagram",
-        kind: FieldKind::Url,
-        anchor: "listen-links",
-        default: LISTEN_LINKS[3].1,
-        max: 500,
-        validate: None,
-    },
-    Field {
-        key: "header.contact_email",
-        slug: "contact-email",
+        key: "overview.lead",
+        slug: "overview-lead",
         wide: true,
         page: Page::Home.key(),
-        section: SECTION_SITE,
-        label: "Contact email",
-        kind: FieldKind::Email,
-        anchor: "site-nav",
-        default: CONTACT_EMAIL,
-        max: 254,
-        validate: None,
-    },
-    Field {
-        key: "footer.newsletter_body",
-        slug: "newsletter-body",
-        wide: true,
-        page: Page::Home.key(),
-        section: SECTION_SITE,
-        label: "Newsletter text",
+        section: SECTION_OVERVIEW,
+        label: "Lead",
         kind: FieldKind::Multiline,
-        anchor: "newsletter",
-        default: "Occasional notes from the studio: new music, screenings, the next card.",
-        max: 800,
+        anchor: "home-overview",
+        default: "The native Rust rewrite of Machinista. Milestone 0 proves the MK2 displays, controls and LEDs on real hardware before the audio engine starts.",
+        max: 400,
+        validate: None,
+    },
+    Field {
+        key: "roadmap.title",
+        slug: "roadmap-title",
+        wide: true,
+        page: Page::Home.key(),
+        section: SECTION_ROADMAP,
+        label: "Roadmap heading",
+        kind: FieldKind::Text,
+        anchor: "home-roadmap",
+        default: "Roadmap to the Machinista MVP",
+        max: 120,
+        validate: None,
+    },
+    Field {
+        key: "checklist.title",
+        slug: "checklist-title",
+        wide: true,
+        page: Page::Home.key(),
+        section: SECTION_CHECKLIST,
+        label: "Checklist heading",
+        kind: FieldKind::Text,
+        anchor: "home-checklist",
+        default: "MK2 acceptance checklist",
+        max: 120,
+        validate: None,
+    },
+    Field {
+        key: "surfaces.title",
+        slug: "surfaces-title",
+        wide: true,
+        page: Page::Home.key(),
+        section: SECTION_SURFACES,
+        label: "Surfaces heading",
+        kind: FieldKind::Text,
+        anchor: "home-prototypes",
+        default: "Review surfaces",
+        max: 120,
         validate: None,
     },
 ];
-
-/// A video id: eleven YouTube characters.
-fn video_id(value: &str) -> Result<(), &'static str> {
-    if value.len() == 11
-        && value
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
-    {
-        Ok(())
-    } else {
-        Err("not a video id")
-    }
-}
 
 /// The field with this storage key, if it is in the application registry.
 pub fn field(key: &str) -> Option<&'static Field> {
@@ -388,50 +267,26 @@ pub fn content() -> Content {
 
 // Application identity. A new project replaces this block with its own values.
 
-pub const AUTHOR_NAME: &str = "Soultek";
+pub const AUTHOR_NAME: &str = "Machinista";
 pub const PRODUCT_NAME: &str = AUTHOR_NAME;
-/// The work's title, exactly as the artist writes it; the page's only `h1`.
-pub const PRODUCT_TAGLINE: &str = "ImMoRtAL MemORIES";
-pub const CONTACT_EMAIL: &str = "booking@soultek.art";
+/// The dashboard's short product line; the h1 itself is the editable `overview.title`.
+pub const PRODUCT_TAGLINE: &str = "Machinista Rust";
 
 /// What the web app manifest says about the installed app.
-pub const PWA_NAME: &str = "Soultek — ImMoRtAL MEMORIES";
+pub const PWA_NAME: &str = "Machinista Rust";
 pub const PWA_DESCRIPTION: &str =
-    "Soultek: the music, the tarot world of Le voyage de Soulcito, and where to listen.";
-pub const PWA_SHORT_NAME: &str = "Soultek";
-pub const THEME_COLOR: &str = "#0A0A0A";
+    "Milestone 0 review dashboard for the Machinista Rust controller-first rewrite.";
+pub const PWA_SHORT_NAME: &str = "Machinista";
+pub const THEME_COLOR: &str = "#171513";
+pub const OG_IMAGE: &str = "/static/probe/mk3-left.png";
+pub const COPYRIGHT: &str = "© 2026 Machinista Rust contributors. GPL-3.0-or-later.";
 
-pub const WORDMARK: &str = "/static/soultek/soultek-logo.webp";
-pub const LISTEN_ICON_DIR: &str = "/static/soultek";
-pub const OG_IMAGE: &str = "/static/soultek/card-the-dancer.png";
-pub const COPYRIGHT: &str = "© 2025 Soultek. All rights reserved.";
-
-/// Where to listen: label, destination, and the brand mark in `SPEC/assets/soultek/`.
-pub const LISTEN_LINKS: [(&str, &str, &str); 4] = [
-    (
-        "Spotify",
-        "https://open.spotify.com/album/3BJ4t4KMdyO02ddTeLma8D",
-        "icon-spotify",
-    ),
-    (
-        "YouTube Music",
-        "https://music.youtube.com/playlist?list=OLAK5uy_m5vxU-YpyLbuTazGk4KpoDxz_lH4BTD7s",
-        "icon-youtube",
-    ),
-    (
-        "Apple Music",
-        "https://music.apple.com/nl/album/1800081440",
-        "icon-apple-music",
-    ),
-    (
-        "Instagram",
-        "https://www.instagram.com/soul.tek",
-        "icon-instagram",
-    ),
+/// The dashboard's section anchors, in the header and footer.
+pub const NAV: [(&str, &str); 3] = [
+    ("Roadmap", "#home-roadmap"),
+    ("Checklist", "#home-checklist"),
+    ("Prototypes", "#home-prototypes"),
 ];
-
-/// Nav entries as (label, path). One page, one way to reach the artist.
-pub const NAV: [(&str, &str); 1] = [("Get in touch", "mailto:booking@soultek.art")];
 
 #[cfg(test)]
 mod tests {
@@ -439,7 +294,7 @@ mod tests {
 
     #[test]
     fn the_registry_names_every_editable_field_once() {
-        assert_eq!(FIELDS.len(), 12);
+        assert_eq!(FIELDS.len(), 6);
         let mut keys: Vec<&str> = FIELDS.iter().map(|field| field.key).collect();
         keys.sort_unstable();
         keys.dedup();
@@ -456,7 +311,7 @@ mod tests {
     /// it, so a renamed id must not leave a field pointing at nothing.
     #[test]
     fn every_anchor_is_a_prototype_id() {
-        let preview = include_str!("../../../SPEC/html/index.html");
+        let preview = include_str!("../../../SPEC/html/home.html");
         for field in &FIELDS {
             assert!(
                 preview.contains(&format!("id=\"{}\"", field.anchor)),
@@ -468,53 +323,29 @@ mod tests {
     }
 
     #[test]
-    fn the_hero_background_is_a_registered_option() {
-        let field = field("hero.background").expect("registered");
-        let options = field.kind.background_options().expect("background options");
-        assert!(options.iter().any(|option| option.value == field.default));
-        for option in options {
-            if let Some(key) = option.value.strip_prefix("shader:") {
-                assert!(
-                    SHADERS.iter().any(|(shader, _)| *shader == key),
-                    "unknown shader option {key}"
-                );
-            }
-        }
-        assert!(options.iter().any(|option| option.value == "image"));
-        assert!(options.iter().any(|option| option.value == "none"));
-    }
-
-    #[test]
-    fn the_shader_registry_matches_the_manifest() {
-        let manifest = include_str!("../../../SPEC/assets/shaders/manifest.json");
-        for (key, label) in SHADERS {
-            assert!(
-                manifest.contains(&format!("\"key\": \"{key}\"")),
-                "{manifest}"
-            );
-            assert!(manifest.contains(label), "{}", manifest);
-            assert!(manifest.contains(&format!("{key}.glsl")), "{manifest}");
-        }
-    }
-
-    #[test]
     fn fields_are_looked_up_by_key_and_page() {
-        assert_eq!(field("hero.title").map(|f| f.kind), Some(FieldKind::Text));
+        assert_eq!(
+            field("overview.title").map(|f| f.kind),
+            Some(FieldKind::Text)
+        );
         assert!(field("nope").is_none());
         assert_eq!(fields(Page::Home).count(), FIELDS.len());
-        assert_eq!(default_for("card.video_id"), Some("L0pX3p9YzhU"));
+        assert_eq!(
+            default_for("overview.title"),
+            Some("Machinista Rust review dashboard")
+        );
     }
 
     #[test]
     fn one_anchor_can_own_several_fields() {
-        let keys: Vec<&str> = fields_for_anchor(Page::Home, "tarot-card")
+        let keys: Vec<&str> = fields_for_anchor(Page::Home, "home-overview")
             .map(|f| f.key)
             .collect();
-        assert_eq!(keys, ["card.image", "card.alt", "card.label"]);
+        assert_eq!(keys, ["overview.eyebrow", "overview.lead"]);
     }
 
-    /// 0073: grouping is registry data. Every field sits in exactly one section, every section holds
-    /// a field, and the orders are unique and consecutive so the view can render `SECTIONS` as-is.
+    /// Grouping is registry data. Every field sits in exactly one section, every section holds a
+    /// field, and the orders are unique and consecutive so the view can render `SECTIONS` as-is.
     #[test]
     fn every_field_sits_in_one_registered_section() {
         let mut orders: Vec<u8> = SECTIONS.iter().map(|section| section.order).collect();
@@ -597,33 +428,19 @@ mod tests {
     }
 
     #[test]
-    fn the_video_id_rule_refuses_a_bad_shape() {
-        let field = field("card.video_id").expect("registered");
-        let rule = field.validate.expect("has a rule");
-        assert!(rule("short").is_err());
-        assert!(rule("L0pX3p9YzhU").is_ok());
-    }
-
-    #[test]
     fn the_pwa_copy_is_the_products_identity() {
         assert_eq!(PWA_SHORT_NAME, PRODUCT_NAME);
-        assert!(PWA_NAME.contains("Soultek"));
-        assert!(PWA_DESCRIPTION.contains("Soultek"));
+        assert!(PWA_NAME.contains("Machinista"));
+        assert!(PWA_DESCRIPTION.contains("Machinista"));
         assert!(THEME_COLOR.starts_with('#'));
     }
 
     #[test]
-    fn the_nav_is_the_booking_link() {
-        assert_eq!(NAV.map(|(label, _)| label), ["Get in touch"]);
-        assert!(NAV[0].1.starts_with("mailto:"));
-    }
-
-    #[test]
-    fn the_four_listening_links_have_a_brand_icon_each() {
-        assert_eq!(LISTEN_LINKS.len(), 4);
-        for (label, href, icon) in LISTEN_LINKS {
-            assert!(!label.is_empty() && href.starts_with("https://"), "{label}");
-            assert!(icon.starts_with("icon-"), "{label}");
-        }
+    fn the_nav_is_the_dashboard_anchors() {
+        assert_eq!(
+            NAV.map(|(label, _)| label),
+            ["Roadmap", "Checklist", "Prototypes"]
+        );
+        assert!(NAV.iter().all(|(_, href)| href.starts_with("#home-")));
     }
 }

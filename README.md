@@ -1,18 +1,82 @@
-# web-app-rust
+# Machinista Rust
 
-An agent-driven template for building web apps: a design (jpeg, Canva, PSD) becomes an HTML
-prototype in `SPEC/html/`, a human reviews it live, then it is implemented in Rust with Dioxus 0.7
-fullstack (components copied from the rust-ui registry, Tailwind v4) and PocketBase for persistence.
-The app ships as a container and installs
-as a PWA (manifest, icons and a service worker that caches only static files).
+The native Linux rewrite of **Machinista**: one Rust binary for the Maschine MK2/MK3 controller,
+the audio engine, MIDI and the existing project format. The product is controller-first; the
+Dioxus/PocketBase application in this repository is the **review harness** (prototypes, Inspect,
+comments and `/manage`), not the shipped product. See ADR 0010.
 
 This file is the entry point for a human: setup, configuration and checks. The project is
 documented for agents first: `AGENTS.md` holds the rules, `CONTEXT.md` the project context and
-changelog, `SPEC/WORKFLOW.md` the enforceable development workflow.
+changelog, `SPEC/WORKFLOW.md` the enforceable development workflow, `FEATURE.md` the full contract.
+
+## Native app
+
+```bash
+cargo run -p machinista-app -- --version
+cargo run -p machinista-app -- devices    # lists the MK2 or says no controller
+cargo run -p machinista-app -- doctor     # config, logs, hidraw, audio, udev
+cargo test --workspace
+```
+
+Milestone 0 is the MK2 hardware spike: probe, displays, controls, LEDs, MIDI notes and a replay
+fixture. Audio, the song model, LV2 and the browser page arrive in later milestones. The binary is
+GPL-3.0-or-later; the review harness keeps the template's MIT notice in
+`THIRD_PARTY_NOTICES.md`.
+
+### Probes
+
+```bash
+machinista probe mk2 --info                       # path, USB id, report ids/lengths, open status
+machinista probe mk2 --displays                   # test card on both screens; exits, screens keep it
+machinista probe mk2 --controls                   # one line per button edge / encoder step / pad change (Ctrl-C stops)
+machinista probe mk2 --leds                       # walks every named light once
+machinista probe mk2 --soak 30s                   # summary: events, frames, write errors, reconnects
+machinista probe mk2 --replay fixtures/mk2/replay-session.json --controls
+machinista probe mk2 --controls --capture fixtures/mk2/session-$(date +%Y%m%d).jsonl
+machinista probe mk3 --info                       # no unit: "no MK3 found", exit 2
+machinista probe mk3 --frames                     # 480x272 full frames over libusb (needs a unit)
+machinista probe midi --list                      # ports; without --list it listens and sends a C4
+```
+
+`--replay` takes either the recorded session shape (`{"events": [...]}`, as in
+`fixtures/mk2/replay-session.json`) or JSONL raw reports (`{"elapsed_ns":N,"hex":"..."}`), so a
+capture made with `--capture` replays through the same decoders. The MK3 has no unit in this run:
+its protocol is golden-tested and `probe mk3 --frames` is marked deferred in the hardware log.
+
+### udev rule
+
+The controller needs read/write access to its hidraw node. The shipped rules use `uaccess` and
+nothing else:
+
+```bash
+sudo cp packaging/udev/71-machinista-mk2.rules packaging/udev/71-machinista-mk3.rules /etc/udev/rules.d/
+sudo udevadm control --reload-rules
+sudo udevadm trigger
+```
+
+`machinista doctor` checks whether a matching rule is installed and `devices` prints the exact
+rule and reload commands when the node is present but not readable.
+
+### Troubleshooting
+
+| Symptom | Meaning | Fix |
+| --- | --- | --- |
+| `permission denied for /dev/hidrawN` (exit 2) | the node exists, the rule does not | install the udev rule above and replug |
+| `no controller found` (exit 0 for `devices`/`doctor`) | no `17cc:1140` on hidraw | connect the MK2; a missing device is normal |
+| `no MK3 found (17cc:1600 or 17cc:1820)` (exit 2) | no MK3/Maschine+ unit | expected in this run; MK3 hardware is deferred |
+| `no MIDI ports found` | no external keyboard | connect one; not an error |
+| `audio: warn neither PipeWire nor ALSA found` | no sound stack on the machine | install PipeWire or ALSA; audio is Milestone 1 |
+| `stale hidraw` after a replug | the old node is gone | `probe mk2` retries every 1-2 s and reconnects |
+
+The MK2 acceptance procedure and its current state are in `docs/hardware-test-log.md`; the thread
+model and crate boundary are in `docs/architecture.md`. This run ships no package: no `install.sh`,
+deb, rpm, AppImage or Flatpak (Milestone 1).
 
 ## Requirements
 
 - Rust with `clippy` and `rustfmt` (`rustup component add clippy rustfmt`)
+- `x86_64-linux-musl-gcc` for the local `dx build --web` server bundle (`pacman -S musl` on Arch,
+  `apt install musl-tools` on Debian/Ubuntu); the container image already has it
 - Dioxus CLI 0.7.10 (`cargo install dioxus-cli --version 0.7.10 --locked`); the browser checks
   find it under `$CARGO_HOME/bin` even when that directory is not on PATH
 - Podman + `podman-compose` (see `SPEC/setup/rust-htmx-pocketbase-blueprint.md` section 2 for
@@ -84,23 +148,71 @@ in that file):
 `SPEC_HTML_DIR` (default `SPEC/html`, `:`-separated list allowed) and `PORT` are read by the app
 and set in `compose.yaml`.
 
-The subscribe form writes through `POST /subscribe` to the PocketBase `newsletter` collection
-(migration `1750000300_newsletter.js`): anyone may create a record, nobody may list, view, update or
-delete one over the API - read the list as a superuser in the dashboard. A duplicate address or a
-record PocketBase itself rejects comes back as 422 with the address kept in the form; an outage is
-502 with a retry message. The reason is logged, never shown.
+The `newsletter` migration stays in the template for a later browser page; the dashboard has no
+subscribe form in this run.
+
+### Native configuration, logs and exit codes
+
+The native binary reads `$XDG_CONFIG_HOME/machinista/config.toml` (`~/.config/machinista/config.toml`
+when the variable is unset). A missing file is normal and means the defaults; `--config <PATH>`
+reads another file. Every key and its default:
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `log.level` | `"info"` | `error`, `warn`, `info`, `debug` or `trace`; `--log-level` overrides it |
+| `controller.retry_ms` | `1500` | Hotplug retry interval, 250-10000 ms |
+| `controller.mk2.brightness` | `80` | MK2 display backlight, 0-100 |
+| `controller.mk2.contrast` | `60` | MK2 display contrast, 0-100 |
+| `midi.input` | unset | Preferred MIDI input port name; the first port when unset |
+| `midi.output` | unset | Preferred MIDI output port name; the first port when unset |
+
+```toml
+[log]
+level = "info"
+
+[controller]
+retry_ms = 1500
+
+[controller.mk2]
+brightness = 80
+contrast = 60
+
+[midi]
+input = "Keystation 49"
+output = "Keystation 49"
+```
+
+Directories follow the XDG base spec: config in `$XDG_CONFIG_HOME/machinista/`, state in
+`$XDG_STATE_HOME/machinista/`, cache in `$XDG_CACHE_HOME/machinista/`; unset variables fall back to
+`~/.config`, `~/.local/state` and `~/.cache`. Logs go to
+`$XDG_STATE_HOME/machinista/logs/machinista.log` on both stderr and the file; a log that reaches
+1 MiB is rotated once to `machinista.log.1` at the next start. The log never carries secrets.
+
+Exit codes, the same for every command:
+
+| Code | Meaning |
+| --- | --- |
+| 0 | success (including "no controller found") |
+| 1 | user, configuration or a command argument |
+| 2 | the controller or MIDI device could not be opened |
+| 3 | the audio engine failed |
+| 4 | internal error |
+
+`machinista devices` and `machinista doctor` exit 0 without a device and say what is not checked
+yet; `probe mk2|mk3|midi|audio` exits 1 with the ticket that implements it.
 
 ## Editing content
 
-The home page's copy, card artwork, video id and links can be changed without a deploy.
+The dashboard's eyebrow, title, lead and the three section headings can be changed without a
+deploy.
 
 - Create the editor account once: on an empty `editors` collection, `/manage` offers the first-run
   setup card and the first visitor creates the single account (ADR 0008). That route needs the
   server-held `POCKETBASE_ADMIN_TOKEN` to check and claim the collection; once an account exists the
   card disappears and the write route answers 409. Extra accounts and password resets stay a
   PocketBase admin UI task (`http://127.0.0.1:8090/_/`); no credential lives in the repo.
-- Sign in at `/manage` (no link on the public page). Text changes save in place; the card artwork
-  accepts PNG, JPEG or WebP up to 5 MB and is served from `/content/media/...`.
+- Sign in at `/manage`. The six text fields save in place; there are no image or video fields in
+  this run.
 - Every field falls back to the static value in the code when nothing is saved; `Reset` removes the
   saved value. Saves are live (the read cache is invalidated), and preview and prod can share a
   database, so an Inspect save is a real save.
@@ -111,8 +223,8 @@ The home page's copy, card artwork, video id and links can be changed without a 
 ```bash
 npm run setup                              # once: installs Playwright's Chromium
 npm run check                              # browser checks (needs the app on :3001)
-npm run card-video                         # card -> video transition, focus and lazy embed
-npm run content-editing                    # /manage sign-in, save, reset, upload (creates a temp editor)
+cargo run -p machinista-app -- --version
+cargo test -p machinista-app -p machinista-testkit
 cargo fmt --check
 cargo clippy --all-targets --all-features -- -D warnings
 cargo test -p web --no-default-features --features server   # production feature set
@@ -171,13 +283,15 @@ service up for a manual look and `--expect-fail` is its self-test.
 - `SPEC/setup/FEATURE-2026-11-16.md` and `SPEC/setup/HANDOVER.md` - the historical feature request
   and validation handover, kept unedited; the current state is this README, `CONTEXT.md` and
   `SPEC/issues.md`
-- `crates/web` - Dioxus app (routes, pages, vendored rust-ui components, review shell);
-  `crates/shared` - template vocabulary and the application-owned content/identity registry
+- `crates/machinista-core` - configuration, errors and the native vocabulary; `-controller` - the
+  controller trait, models and frames; `-testkit` - fixtures and the boundary test; `-app` - the
+  `machinista` binary. `-audio`, `-seq`, `-midi`, `-web` and `-lv2` arrive with their milestones.
+- `crates/web` - Dioxus review harness (routes, dashboard, vendored rust-ui components, preview
+  shell); `crates/shared` - template vocabulary and the application-owned content/identity registry
 - `SPEC/html/` - prototypes (the single visual source); `SPEC/assets/` - images, served at `/static`
 - `SPEC/DESIGN.md`, `SPEC/WORKFLOW.md`, `SPEC/plans/`, `SPEC/tickets/`, `SPEC/archive/`;
   `SPEC/issues.md` lists the open template items
-- `SPEC/mockups/` - a new project's reference mockups (never served); `designs/` holds the current
-  app's reference design
+- `SPEC/mockups/` - a new project's reference mockups (never served)
 - `pocketbase/` - review-phase migrations; `scripts/` - toolchain, skills and stack scripts
 - `.agents/skills/` - the agent-neutral skill folder; load a skill with `cat .agents/skills/<name>/SKILL.md`
   (`.claude/skills` and `.gg/skills` link to it). `mattpocock/` holds Matt Pocock's engineering skills,
@@ -187,4 +301,5 @@ service up for a manual look and `--expect-fail` is its self-test.
 
 ## Licence
 
-MIT - see `LICENSE`.
+GPL-3.0-or-later - see `LICENSE`; the template and vendored skills keep their MIT notices in
+`THIRD_PARTY_NOTICES.md`.

@@ -1,51 +1,84 @@
 # Context
 
-**Purpose.** This project is **Soultek**, built with the agent-driven template: a design becomes an HTML prototype, the prototype is reviewed by a human, then implemented in Rust with Dioxus and shipped in a container as a PWA-capable web app. The template's own starting example has been replaced by this project's home page.
+**Purpose.** This project is **Machinista Rust**, the native Linux rewrite of
+[Machinista](https://github.com/photogeen/machinista): one Rust binary for the Maschine MK2/MK3
+controller, the audio engine, MIDI and the existing project format. It is a derivative of the
+GPLv3-or-later original and stays GPLv3-or-later (ADR 0011). The repository keeps the template's
+Dioxus/PocketBase review harness as development tooling; the product is the `machinista` binary
+(ADR 0010). The full contract is `FEATURE.md` at the repository root.
 
-**One visual source.** `SPEC/html/<view>.html` is the prototype; Rust views translate it and are promoted to prod as features validate. There is no intermediate HTML copy and no separate demo view: the preview serves `SPEC/html` raw and the app serves `/static` from `SPEC/assets`, so prototype and app load the same images.
+**One visual source.** `SPEC/html/<view>.html` is the prototype. `home.html` is the review
+dashboard, translated into the Dioxus harness; `probe.html` is the controller probe, a pixel-exact
+spec whose ids map to native modules rather than RSX. There is no second HTML copy: the preview
+serves `SPEC/html` raw and the app serves `/static` from `SPEC/assets`.
 
-**Mockups** live in `SPEC/mockups/` (reference only, never served); a new project adds its own.
+**Mockups** live in `SPEC/mockups/` (reference only, never served).
 
-**Template vs demo.** The template home is `SPEC/` (`DESIGN.md`, `WORKFLOW.md`, `NUMBERING.md`, `issues.md`, `html/`, `assets/`, `plans/ tickets/ archive/`, `templates/`). `README.md` is the human entry point (setup, config, checks); the setup phase's artefacts (`INIT.md`, `SPEC/setup/rust-htmx-pocketbase-blueprint.md`, the historical `SPEC/setup/FEATURE-2026-11-16.md` and `SPEC/setup/HANDOVER.md`) are stored unedited in `SPEC/setup/` for provenance. The validation run's own history stays in `SPEC/demo/` (design, `demo-` prefixed plans/tickets/archive).
+**Template vs application.** The template's review machinery is `SPEC/` (`DESIGN.md`,
+`WORKFLOW.md`, `NUMBERING.md`, `issues.md`, `html/`, `assets/`, `plans/ tickets/ archive/`,
+`templates/`), `crates/web` and `crates/shared`. The native application owns the new
+`crates/machinista-*` crates, `FEATURE.md`, the probe prototypes and the hardware documentation.
+`README.md` is the human entry point. The previous Soultek run's history stays in git and
+`SPEC/archive/`; `SPEC/setup/FEATURE-template-review.md` keeps the template-review brief that
+`FEATURE.md` replaced on 2026-12-06.
 
-**Stack.** Rust with Dioxus 0.7 fullstack (server-rendered RSX plus a wasm client), components copied from the rust-ui registry, Tailwind v4 compiled by the CLI, PocketBase for persistence and auth, Podman/Docker Compose. No htmx. Configuration lives in `Cargo.toml`, `compose.yaml`, `Containerfile` - those files are the first source of truth for technical detail.
+**Stack.** Native product: Rust 2024, `clap`, `serde`/`serde_json`/`toml`, hidraw through `std::fs` + `libc`,
+libusb through a small FFI binding for the MK3 display, `midir`, `cpal`/`alsa` from Milestone 1,
+`tiny-skia`/`fontdue` for MK3/MK2 drawing, `crossbeam-channel` and `rtrb` for the real-time
+boundary, `thiserror`/`anyhow`, `tracing`. Review harness: Dioxus 0.7
+fullstack, Tailwind v4, PocketBase, Podman/Docker Compose. The two layers never import each other.
 
-**Content editing.** A *content field* is one editable value on a page: it has a stable key, a kind
-(text, multiline, url, email, image), the element it edits, and a *static fallback* in code. The
-*field registry* names them. An *editor* is the dedicated PocketBase account that signs in at
-`/manage`; Inspect is the development-time equivalent. Saving is live; reset returns a field to its
-fallback.
+**Content editing.** A *content field* is one editable value on a page: a stable key, a kind (text,
+multiline, url, email, image), the element it edits and a *static fallback* in code. The review
+harness keeps this machinery for its dashboard and later browser page; this run registers no
+Machinista content fields. An *editor* is the PocketBase account that signs in at `/manage`.
 
 **Where things live.**
-- `crates/web` - the Dioxus app: `src/app.rs` (routes + document head), `src/layout.rs` (header/footer), `src/pages/` (one module per view), `src/subscribe.rs` (server function + form), `src/ui/` (rust-ui components, vendored with their source commit), `src/serve.rs` (Axum extras: `/static` from `SPEC/assets`, `/sw.js`, `/__health`), `src/preview/` (review shell, raw prototype, comments; `preview` feature only), `tailwind.css` (the token source).
-- `crates/shared` - the template vocabulary and the application-owned content/identity registry
-  (pages, sections, fields, static defaults and PWA copy).
-- `SPEC/` - template scaffolding: `DESIGN.md`, `WORKFLOW.md`, `NUMBERING.md`, `issues.md`, `templates/`, and the versioned history of your project in `plans/`, `tickets/`, `archive/`, `html/`.
-- `SPEC/html/` + `SPEC/assets/` - prototypes and the images they (and the app) load.
-- `SPEC/demo/` - the validation run's history only (design, demo-prefixed plans/tickets/archive).
-- `.agents/skills/<name>/SKILL.md` - the agent-neutral skill folder (ADR 0005): the template's lifecycle skills (start with `resume-run`), the vendored `mattpocock/` engineering skills and `design-taste-frontend`. Load any of them with `cat .agents/skills/<name>/SKILL.md`; `.claude/skills` and `.gg/skills` are symlinks to it; `AGENTS.md` indexes them and `scripts/check-skills.sh` keeps folder, links and index in step.
-- `pocketbase/` - the review comments, newsletter, editor and page-content migrations.
-- `scripts/dev-stack.sh` - starts/refreshes the review stack (`--build` after Rust changes, `--status` to inspect).
-- `scripts/check-toolchain.sh` - verifies (or with `--setup` installs) cargo/clippy/rustfmt, podman, Node, Playwright + Chromium; writes `.toolchain-status`.
-- `e2e/` - Playwright: `npm run check` (shots at 375/768/1280, app-vs-prototype tokens, component order, prototype iframe).
+- `crates/machinista-core` - config (XDG/TOML), errors, exit codes, logging, later the project
+  model, validation and presets.
+- `crates/machinista-controller` - `Controller` trait, MK2 and MK3 drivers, transports (HID,
+  replay/sim), display encoders, LED state, protocol constants with cited golden tests.
+- `crates/machinista-testkit` - fixtures, replay helpers, golden-frame and report comparison.
+- `crates/machinista-app` - the `machinista` binary: CLI (`run`, `devices`, `doctor`,
+  `probe mk2|mk3|midi`), wiring, hotplug supervision, lifecycle.
+- `crates/machinista-audio` - Milestone 1 onward; not created empty in this run.
+- `crates/web` - the Dioxus review harness: review dashboard, `/manage`, the preview shell,
+  Inspect, comments, `/static` and the browser checks. Template-owned modules stay template-owned.
+- `crates/shared` - the review vocabulary and the application-owned registry/identity for the
+  dashboard (pages, fields, static defaults, PWA copy).
+- `SPEC/html/` + `SPEC/assets/` - prototypes and served assets; `SPEC/plans`, `tickets`, `archive`
+  - the versioned history; `SPEC/adr/` - decision records.
+- `pocketbase/` - review comments, editor and page-content migrations.
+- `scripts/dev-stack.sh` - starts/refreshes the review stack; `scripts/check-toolchain.sh` gates
+  the tools; `e2e/` - Playwright checks.
+- `docs/hardware-test-log.md` - the MK2 acceptance log (created in this run).
 
 **The loop (never skipped).**
 1. Analyse the request in `SPEC/` (plan in `SPEC/plans`, tickets in `SPEC/tickets`).
 2. Prototype the HTML in `SPEC/html/` (phase 1 tickets).
 3. Human review in preview mode (comment on elements).
-4. Implement in Dioxus, keeping `data-proto` ids (phase 2 tickets).
-5. Compare app against prototype in preview mode, review, validate.
-
-Backend changes go through the same loop: the prototype is updated first.
+4. Implement: the Dioxus dashboard keeps `data-proto` ids; the probe ports its ids to native
+   modules (DESIGN.md section 3).
+5. Compare in preview mode where a Dioxus twin exists; the probe is reviewed against `probe.html`
+   and pinned by golden protocol tests.
 
 **Conventions.**
-- Every rendered component carries `data-proto="<view>.<component>"`; the same id exists on the prototype element.
-- Prototype element ids (`id="..."`) are the join key between comments, prototype HTML and Rust source.
+- Every Dioxus-rendered component carries `data-proto="<view>.<component>"`; the same id exists on
+  the prototype element.
+- Prototype element ids (`id="..."`) are the join key between comments, prototype HTML and the
+  native/Dioxus source.
 - Preview mode is a cargo feature (`preview`); prod builds do not ship review code.
+- Protocol constants cite the original file and line; golden fixtures are the contract.
+- The native binary opens no network listener and has no desktop GUI.
 
-Visual identity is **Tarot editorial** (`SPEC/DESIGN.md` sections 2 and 7): `brut-*` token classes, black canvas `#0A0A0A`, tan `#DD614C` as the interaction signal and the card's frame, deep red `#DC2626` for rare emphasis, Cinzel Decorative for display, Libre Baskerville for body, JetBrains Mono for labels.
+Visual identity (`SPEC/DESIGN.md` sections 2 and 7): the controller is the visual system. MK2 is
+1-bit mono (256x64, no anti-aliasing); MK3 uses the `current` RGB565 palette (`#11161e` canvas,
+`#ff8000` accent, role colours for position/envelope/filter/level/error). The review dashboard and
+the later browser page use the original web UI's dark studio theme (`#171513` canvas, `#ff9b45`
+accent, system-ui). No off-palette colours on the controller.
 
-Numbering: next plan/ticket id = highest 4-digit id + 1 across `SPEC/*` and `SPEC/demo/*` (`SPEC/NUMBERING.md`).
+Numbering: next plan/ticket id = highest 4-digit id + 1 across `SPEC/*` and `SPEC/demo/*`
+(`SPEC/NUMBERING.md`).
 
 See `SPEC/DESIGN.md` for design rules and `SPEC/WORKFLOW.md` for the enforceable workflow.
 
@@ -53,6 +86,42 @@ See `SPEC/DESIGN.md` for design rules and `SPEC/WORKFLOW.md` for the enforceable
 `SPEC/adr/README.md`); plans in `SPEC/plans/` hold the reasoning for one change only.
 
 ## Changelog
+
+- **2026-12-08** - Milestone 0 shipped and the run closed (plan 0121, tickets 0122-0137, archived).
+  All tickets are done; the MK2 acceptance procedure passed on the device on 2026-12-08. The oracle build and the golden `fixtures/` capture (MK2 input/pads/LEDs/
+  display test card, MK3 input/pads/LEDs/full frame, replay transcript; `docs/oracle.md`,
+  `fixtures/README.md`). `machinista-core` gains config/exit codes/logging, and the binary gains
+  `devices`/`doctor`, `probe mk2 --info|--displays|--controls|--leds|--soak|--replay|--capture`,
+  `probe mk3 --info|--frames` (libusb full frames, no unit) and `probe midi --list`. The MK2 protocol
+  decoders/encoders, MK3 protocol and frame encoder are golden-tested against the oracle bytes;
+  hidraw discovery, permission errors and hotplug supervision are fake-tested. `packaging/udev/`
+  ships `uaccess` rules, `docs/architecture.md` records the thread model, and
+  `docs/hardware-test-log.md` holds the acceptance rows and the owner's sign-off block. Evidence:
+  `cargo test --workspace` exit 0 across every crate and suite, web 42/42 and 59/59, fmt and clippy
+  `-D warnings` clean, `npm run check` and `npm run prototype` 35/35, `css:check`, `check-skills`
+  and `udevadm verify` clean; `cargo deny` is still not installed locally (CI runs it). The owner
+  ran the MK2 procedure on 2026-12-08: enumerate, displays, controls, LEDs, MIDI and soak/hotplug
+  passed; audio/project remain deferred to M1/M2.
+
+- **2026-12-07** - Ticket 0124: the native workspace and the harness reset. Added
+  `machinista-core`, `machinista-controller`, `machinista-testkit` and `machinista-app` (the
+  `machinista` binary), the boundary test, `rust-toolchain.toml`, GPL-3.0-or-later `LICENSE`,
+  `THIRD_PARTY_NOTICES.md`, `deny.toml`, CI and the musl-gcc check. Replaced the Soultek home with
+  the Machinista review dashboard in Dioxus, moved the six dashboard fields into the registry,
+  reset the layout/PWA/manifest/service worker, removed the Soultek assets, subscribe module and
+  `index` prototype, fixed the wasm frame after hydration, and rewrote the browser checks for the
+  dashboard. `npm run check` passes 12/12 shots and 35/35 shell checks; the Rust gates pass.
+  `cargo deny` is wired in CI but not installed locally.
+- **2026-12-06** - Init the Machinista Rust rewrite (plan 0121, run `machinista-rust`): the
+  repository becomes the native `machinista` workspace plus the template's Dioxus review harness
+  (ADR 0010) under GPL-3.0-or-later (ADR 0011). `FEATURE.md` is the original Machinista brief; the
+  template-review brief it replaced is kept at `SPEC/setup/FEATURE-template-review.md`. This run is
+  Phase 0 + Milestone 0 only: workspace/CI, MK2 probe (info/displays/controls/LEDs), MK3 protocol
+  and golden tests (no hardware claim), MIDI notes, hotplug/soak, udev/docs. Tickets 0122-0137;
+  prototypes 0122 (`probe.html`) and 0123 (`home.html`). The controller display pipeline is ported
+  as latest-wins display/output threads with byte-exact encoders, not the Python render process.
+  GPUI was considered and rejected; Dioxus stays for the harness. Recorded drift: WORKFLOW rule 4
+  maps probe ids to native modules, and `npm run check` compares the dashboard only.
 
 - **2026-11-29** - Hero shader, element backgrounds and the card's fade-out opening (plan 0112 and
   0030, tickets 0110-0120, run closed): the hero's ground is the self-hosted *Desert Sand* WebGL2

@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en" data-type="software" data-radius="soft" data-buttons="solid" data-motion>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#171513">
+  <meta name="description" content="Milestone 0 status, roadmap and MK2 acceptance checklist for the Machinista Rust rewrite.">
+  <meta property="og:title" content="Machinista Rust review dashboard">
+  <meta property="og:description" content="Milestone 0 status, roadmap and MK2 acceptance checklist for the Machinista Rust rewrite.">
+  <meta property="og:image" content="/static/probe/mk3-left.png">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="page-type" content="software">
+  <meta name="site-kind" content="software">
+  <title>Machinista Rust review dashboard</title>
+  <link rel="icon" href="/static/icons/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/tailwind.css">
+  <link rel="stylesheet" href="/static/motion.css">
+  <!-- The hero entrance: motion.md's head line, CSS only. Without script the words stand. -->
+  <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+</head>
+<body class="mk-page bg-mk-ground text-mk-text antialiased">
+
+
+  <header id="app-header" data-proto="layout.header" class="nav fixed inset-x-0 top-0 z-50 border-b border-mk-line bg-mk-ground">
+    <div class="mk-wrap wrap flex h-[72px] items-center justify-between gap-6">
+      <a href="#main-content" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded focus:bg-mk-text focus:px-4 focus:py-2 focus:text-sm focus:text-mk-ground">Skip to content</a>
+      <a href="#home-overview" class="flex items-center gap-3 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mk-accent" aria-label="Machinista Rust, back to top">
+        <span class="grid size-6 grid-cols-2 gap-0.5" aria-hidden="true">
+          <span class="bg-mk-accent"></span><span class="bg-mk-text"></span>
+          <span class="bg-mk-text"></span><span class="bg-mk-accent"></span>
+        </span>
+        <span class="text-lg font-medium tracking-tight">Machinista <span class="text-mk-muted">Rust</span></span>
+      </a>
+      <nav aria-label="Main" class="hidden items-center gap-7 md:flex">
+        <a href="#home-roadmap" class="link mk-link text-sm">Roadmap</a>
+        <a href="#home-checklist" class="link mk-link text-sm">Checklist</a>
+        <a href="#home-prototypes" class="link mk-link text-sm">Prototypes</a>
+      </nav>
+      <a href="/__preview/prototype/probe" class="btn mk-btn mk-btn-primary text-sm">Open the probe</a>
+    </div>
+  </header>
+
+  <main id="main-content" data-proto="layout.main">
+
+    <section id="home-overview" data-proto="home.overview" data-enter class="section hero mk-section flex min-h-[100svh] items-center pt-[72px] border-b border-mk-line">
+      <div class="mk-wrap wrap py-5 md:py-14 lg:py-20">
+        <div class="hero-text grid items-start gap-3 md:gap-12 lg:grid-cols-12 lg:gap-6">
+          <div class="lg:col-span-5">
+          <p class="mk-enter font-code text-[11px] uppercase tracking-[0.18em] text-mk-accent">Milestone 0 · hardware spike</p>
+          <h1 id="home-title" class="mk-enter mk-enter-2 mt-4 max-w-[18ch] text-4xl font-semibold leading-[1.05] tracking-[-0.03em] sm:text-5xl lg:text-6xl">Machinista Rust review dashboard</h1>
+          <p class="mk-enter mk-enter-3 mt-6 max-w-[54ch] text-base leading-7 text-mk-muted">The native Rust rewrite of Machinista. Milestone 0 proves the MK2 displays, controls and LEDs on real hardware before the audio engine starts.</p>
+          <div class="mk-enter mk-enter-4 mt-8 flex flex-wrap gap-3">
+            <a href="/__preview/prototype/probe" class="btn mk-btn mk-btn-primary">Open the probe</a>
+            <a href="#home-roadmap" class="btn mk-btn">Read the roadmap</a>
+          </div>
+          <p class="mk-enter mk-enter-4 mt-8 hidden font-code text-[11px] text-mk-muted sm:block">device 17cc:1140 · displays 2 × 256×64 · 16 tickets</p>
+        </div>
+
+        <div class="lg:col-span-7">
+          <div class="card mk-card overflow-hidden">
+            <div class="flex items-center justify-between gap-4 border-b border-mk-line px-5 py-3">
+              <span class="font-code text-[11px] uppercase tracking-[0.14em] text-mk-muted">MK2 · dual display</span>
+              <span class="flex items-center gap-2 font-code text-[11px] text-mk-success"><span class="size-1.5 rounded-full bg-mk-success" aria-hidden="true"></span>connected</span>
+            </div>
+            <div class="flex flex-col gap-3 bg-mk-ground p-2 sm:flex-row sm:p-4">
+              <img id="home-mk2-left" src="/static/probe/mk2-left.png" alt="MK2 left display test card: MACHINISTA RUST, MK2 OK, a checkerboard and LEFT" width="256" height="64" class="mk-display w-full min-w-0 rounded-sm border border-mk-line">
+              <img id="home-mk2-right" src="/static/probe/mk2-right.png" alt="MK2 right display test card: MACHINISTA RUST, MK2 OK, a checkerboard and RIGHT" width="256" height="64" class="mk-display w-full min-w-0 rounded-sm border border-mk-line">
+            </div>
+            <div class="flex items-center gap-2 border-t border-mk-line px-5 py-3 font-code text-[11px] text-mk-muted">
+              <span class="text-mk-accent">$</span>
+              <span>machinista probe mk2 --displays</span>
+              <span class="ml-0.5 inline-block h-3 w-1.5 animate-pulse bg-mk-accent align-middle" aria-hidden="true"></span>
+            </div>
+          </div>
+        </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="home-roadmap" data-proto="home.roadmap" class="section mk-section flex min-h-[100svh] items-center border-b border-mk-line">
+      <div class="mk-wrap wrap grid gap-6 py-14 lg:grid-cols-12 lg:py-16">
+        <div class="lg:col-span-5">
+          <h2 class="text-3xl font-semibold leading-tight tracking-[-0.02em] sm:text-4xl">Roadmap to the Machinista MVP</h2>
+          <p class="mt-5 max-w-[38ch] text-base leading-7 text-mk-muted">Six phases, in the order the hardware allows. Milestone 0 is the only gate this run opens.</p>
+            <svg class="mt-8 w-full max-w-sm" viewBox="0 0 360 120" role="img" aria-label="MK2 report layout: 0x01 buttons, 0x20 pads and 0xe0 display reports">
+              <g font-family="ui-monospace, monospace" font-size="10" fill="#b7aaa0">
+                <rect x="1" y="8" width="104" height="24" rx="4" fill="#24201d" stroke="#48403a"></rect>
+                <text x="10" y="24" fill="#ff9b45">0x01</text><text x="48" y="24">25 B</text>
+                <rect x="127" y="8" width="104" height="24" rx="4" fill="#24201d" stroke="#48403a"></rect>
+                <text x="136" y="24" fill="#ff9b45">0x20</text><text x="174" y="24">65 B</text>
+                <rect x="253" y="8" width="104" height="24" rx="4" fill="#24201d" stroke="#48403a"></rect>
+                <text x="262" y="24" fill="#ff9b45">0xe0</text><text x="300" y="24">265 B</text>
+                <path d="M105 20h22M231 20h22M117 32l-8 18M241 32l-8 18" stroke="#48403a" stroke-width="1"></path>
+                <rect x="1" y="72" width="104" height="24" rx="4" fill="#24201d" stroke="#48403a"></rect>
+                <text x="10" y="88" fill="#ff9b45">0x81</text><text x="48" y="88">57 B</text>
+                <rect x="127" y="72" width="104" height="24" rx="4" fill="#24201d" stroke="#48403a"></rect>
+                <text x="136" y="88" fill="#ff9b45">0x82</text><text x="174" y="88">32 B</text>
+                <rect x="253" y="72" width="104" height="24" rx="4" fill="#24201d" stroke="#48403a"></rect>
+                <text x="262" y="88" fill="#ff9b45">0x80</text><text x="300" y="88">49 B</text>
+              </g>
+            </svg>
+        </div>
+        <div class="lg:col-span-7">
+          <ol class="divide-y divide-mk-line">
+  <li class="relative py-4 pr-24">
+    <h3 class="font-medium"><span class="mb-1 block font-code text-xs font-normal text-mk-muted">00</span>Plan the MK2 oracle</h3>
+    <p class="mt-1 text-sm leading-6 text-mk-muted">Protocol fixtures, the original build and the workspace gate.</p>
+    <span class="mk-chip text-mk-success absolute right-0 top-4">Done</span>
+  </li>
+  <li class="relative py-4 pr-24">
+    <h3 class="font-medium"><span class="mb-1 block font-code text-xs font-normal text-mk-accent">M0</span>Prove the MK2</h3>
+    <p class="mt-1 text-sm leading-6 text-mk-muted">Open the device, draw both screens and read every control.</p>
+    <span class="mk-chip border-mk-accent text-mk-accent absolute right-0 top-4">Current</span>
+  </li>
+  <li class="relative py-4 pr-24">
+    <h3 class="font-medium"><span class="mb-1 block font-code text-xs font-normal text-mk-muted">M1</span>Ship the Machinista MVP</h3>
+    <p class="mt-1 text-sm leading-6 text-mk-muted">cpal output, one WAV pad, project round-trip and packaging.</p>
+    <span class="mk-chip absolute right-0 top-4">Next</span>
+  </li>
+  <li class="relative py-4 pr-24">
+    <h3 class="font-medium"><span class="mb-1 block font-code text-xs font-normal text-mk-muted">M2</span>Build the song model</h3>
+    <p class="mt-1 text-sm leading-6 text-mk-muted">Patterns, scenes, clips, automation and the 96-PPQ clock.</p>
+    <span class="mk-chip absolute right-0 top-4">Later</span>
+  </li>
+  <li class="relative py-4 pr-24">
+    <h3 class="font-medium"><span class="mb-1 block font-code text-xs font-normal text-mk-muted">M3</span>Mix the groups</h3>
+    <p class="mt-1 text-sm leading-6 text-mk-muted">Routing, the built-in synth, live effects and offline export.</p>
+    <span class="mk-chip absolute right-0 top-4">Later</span>
+  </li>
+  <li class="relative py-4 pr-24">
+    <h3 class="font-medium"><span class="mb-1 block font-code text-xs font-normal text-mk-muted">M4</span>Record audio and edit</h3>
+    <p class="mt-1 text-sm leading-6 text-mk-muted">Recording, MP3 export, the browser editor and audio loops.</p>
+    <span class="mk-chip absolute right-0 top-4">Later</span>
+  </li>
+  <li class="relative py-4 pr-24">
+    <h3 class="font-medium"><span class="mb-1 block font-code text-xs font-normal text-mk-muted">M5</span>Host LV2 plug-ins</h3>
+    <p class="mt-1 text-sm leading-6 text-mk-muted">The pure-Rust host, MK3 hardware and the remaining surfaces.</p>
+    <span class="mk-chip absolute right-0 top-4">Later</span>
+  </li>
+</ol>
+        </div>
+      </div>
+    </section>
+
+    <section id="home-checklist" data-proto="home.checklist" class="section mk-section flex min-h-[100svh] items-center border-b border-mk-line">
+      <div class="mk-wrap wrap py-12 lg:py-20">
+        <div class="grid gap-6 lg:grid-cols-12">
+          <div class="lg:col-span-5">
+            <h2 class="text-3xl font-semibold leading-tight tracking-[-0.02em] sm:text-4xl">MK2 acceptance checklist</h2>
+            <p class="mt-5 max-w-[38ch] text-base leading-7 text-mk-muted">Ten steps from the feature brief. Audio and project rows wait for Milestone 1; the hardware rows are the Milestone 0 gate.</p>
+            <a href="/__preview/prototype/probe" class="link mk-link mt-4 inline-flex min-h-11 items-center text-sm">Open the probe</a>
+          </div>
+          <div class="lg:col-span-7">
+            <ol class="grid gap-2 sm:grid-cols-2 lg:gap-3">
+              <li class="card mk-card flex flex-col gap-2 p-3 lg:p-4"><span class="font-code text-[10px] text-mk-accent">01</span><h3 class="font-medium">Enumerate the MK2</h3><p class="text-sm leading-6 text-mk-muted">Open the hidraw node read-write.</p><span class="mt-auto flex items-center gap-1.5 font-code text-[10px] uppercase tracking-[0.12em] text-mk-success"><svg viewBox="0 0 16 16" class="size-3" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor"></circle><path d="M5 8l2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.5"></path></svg>Ready</span></li>
+              <li class="card mk-card flex flex-col gap-2 p-3 lg:p-4"><span class="font-code text-[10px] text-mk-accent">02</span><h3 class="font-medium">Draw both displays</h3><p class="text-sm leading-6 text-mk-muted">Draw both test cards and settings.</p><span class="mt-auto flex items-center gap-1.5 font-code text-[10px] uppercase tracking-[0.12em] text-mk-success"><svg viewBox="0 0 16 16" class="size-3" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor"></circle><path d="M5 8l2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.5"></path></svg>Ready</span></li>
+              <li class="card mk-card flex flex-col gap-2 p-3 lg:p-4"><span class="font-code text-[10px] text-mk-accent">03</span><h3 class="font-medium">Read the controls</h3><p class="text-sm leading-6 text-mk-muted">Log 48 buttons, 9 encoders and 16 pads.</p><span class="mt-auto flex items-center gap-1.5 font-code text-[10px] uppercase tracking-[0.12em] text-mk-success"><svg viewBox="0 0 16 16" class="size-3" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor"></circle><path d="M5 8l2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.5"></path></svg>Ready</span></li>
+              <li class="card mk-card flex flex-col gap-2 p-3 lg:p-4"><span class="font-code text-[10px] text-mk-accent">04</span><h3 class="font-medium">Walk the LEDs</h3><p class="text-sm leading-6 text-mk-muted">Walk every named light once.</p><span class="mt-auto flex items-center gap-1.5 font-code text-[10px] uppercase tracking-[0.12em] text-mk-success"><svg viewBox="0 0 16 16" class="size-3" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor"></circle><path d="M5 8l2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.5"></path></svg>Ready</span></li>
+              <li class="card mk-card flex flex-col gap-2 p-3 lg:p-4"><span class="font-code text-[10px] text-mk-accent">05</span><h3 class="font-medium">Send MIDI notes</h3><p class="text-sm leading-6 text-mk-muted">Send and receive notes.</p><span class="mt-auto flex items-center gap-1.5 font-code text-[10px] uppercase tracking-[0.12em] text-mk-success"><svg viewBox="0 0 16 16" class="size-3" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor"></circle><path d="M5 8l2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.5"></path></svg>Ready</span></li>
+              <li class="card mk-card flex flex-col gap-2 p-3 lg:p-4"><span class="font-code text-[10px] text-mk-muted">06</span><h3 class="font-medium">Play the test tone</h3><p class="text-sm leading-6 text-mk-muted">Hear the test tone and pad 1.</p><span class="mt-auto flex items-center gap-1.5 font-code text-[10px] uppercase tracking-[0.12em] text-mk-muted"><svg viewBox="0 0 16 16" class="size-3" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor"></circle><path d="M5 8h6" fill="none" stroke="currentColor" stroke-width="1.5"></path></svg>Deferred · M1</span></li>
+              <li class="card mk-card flex flex-col gap-2 p-3 lg:p-4"><span class="font-code text-[10px] text-mk-muted">07</span><h3 class="font-medium">Round-trip a project</h3><p class="text-sm leading-6 text-mk-muted">Read and save schema_version 1.</p><span class="mt-auto flex items-center gap-1.5 font-code text-[10px] uppercase tracking-[0.12em] text-mk-muted"><svg viewBox="0 0 16 16" class="size-3" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor"></circle><path d="M5 8h6" fill="none" stroke="currentColor" stroke-width="1.5"></path></svg>Deferred · M1</span></li>
+              <li class="card mk-card flex flex-col gap-2 p-3 lg:p-4"><span class="font-code text-[10px] text-mk-accent">08</span><h3 class="font-medium">Run the soak</h3><p class="text-sm leading-6 text-mk-muted">Reconnect within two seconds.</p><span class="mt-auto flex items-center gap-1.5 font-code text-[10px] uppercase tracking-[0.12em] text-mk-accent"><svg viewBox="0 0 16 16" class="size-3" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor"></circle><path d="M8 4v4l2.5 1.5" fill="none" stroke="currentColor" stroke-width="1.5"></path></svg>Planned</span></li>
+              <li class="card mk-card flex flex-col gap-2 p-3 lg:p-4"><span class="font-code text-[10px] text-mk-accent">09</span><h3 class="font-medium">Capture a session</h3><p class="text-sm leading-6 text-mk-muted">Capture a replay session.</p><span class="mt-auto flex items-center gap-1.5 font-code text-[10px] uppercase tracking-[0.12em] text-mk-accent"><svg viewBox="0 0 16 16" class="size-3" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor"></circle><path d="M8 4v4l2.5 1.5" fill="none" stroke="currentColor" stroke-width="1.5"></path></svg>Planned</span></li>
+              <li class="card mk-card flex flex-col gap-2 p-3 lg:p-4"><span class="font-code text-[10px] text-mk-accent">10</span><h3 class="font-medium">Compare with the oracle</h3><p class="text-sm leading-6 text-mk-muted">Match the original bytes.</p><span class="mt-auto flex items-center gap-1.5 font-code text-[10px] uppercase tracking-[0.12em] text-mk-accent"><svg viewBox="0 0 16 16" class="size-3" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor"></circle><path d="M8 4v4l2.5 1.5" fill="none" stroke="currentColor" stroke-width="1.5"></path></svg>Planned</span></li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="home-prototypes" data-proto="home.prototypes" class="section mk-section flex min-h-[100svh] items-center border-b border-mk-line">
+      <div class="mk-wrap wrap py-20 lg:py-24">
+        <div class="max-w-[58ch]">
+          <h2 class="text-3xl font-semibold leading-tight tracking-[-0.02em] sm:text-4xl">Review surfaces</h2>
+          <p class="mt-5 text-base leading-7 text-mk-muted">The probe console is the visual spec. The plan and the hardware log hold the rest of the run.</p>
+        </div>
+        <div class="mt-10 grid gap-4 sm:grid-cols-2 md:grid-cols-3">
+          <a href="/__preview/prototype/probe" class="card mk-card mk-lift mk-zoom group flex flex-col overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mk-accent">
+            <img src="/static/probe/mk3-left.png" alt="MK3 left display test card: MACHINISTA RUST, MK3 OK, role colour swatches and a checkerboard" width="480" height="272" class="mk-display w-full border-b border-mk-line">
+            <div class="flex flex-1 flex-col gap-2 p-5">
+              <h3 class="font-medium">Open the probe console</h3>
+              <p class="text-sm leading-6 text-mk-muted">Both controller screens, the event log and the permission state.</p>
+              <span class="mt-auto pt-3 font-code text-[11px] text-mk-accent">Open the prototype →</span>
+            </div>
+          </a>
+          <div class="card mk-card flex flex-col gap-2 p-5">
+            <h3 class="font-medium">Read plan 0121</h3>
+            <p class="text-sm leading-6 text-mk-muted">The approved breakdown, decisions and drift from the template.</p>
+            <ul class="flex flex-1 flex-col justify-between gap-3 py-4 font-code text-[11px] text-mk-muted">
+              <li class="flex justify-between gap-3 border-b border-mk-line/60 pb-2"><span>Decisions</span><span>approved</span></li>
+              <li class="flex justify-between gap-3 border-b border-mk-line/60 pb-2"><span>Drift</span><span>recorded</span></li>
+              <li class="flex justify-between gap-3 border-b border-mk-line/60 pb-2"><span>Tickets</span><span>0122–0137</span></li>
+              <li class="flex justify-between gap-3"><span>Plan</span><span>0121</span></li>
+            </ul>
+            <code class="pt-1 font-code text-[11px] text-mk-muted">SPEC/plans/0121-init-machinista-rust.md</code>
+          </div>
+          <div class="card mk-card flex flex-col gap-2 p-5">
+            <h3 class="font-medium">Fill the hardware log</h3>
+            <p class="text-sm leading-6 text-mk-muted">Every acceptance step, filled on the MK2 or marked deferred.</p>
+            <ul class="flex flex-1 flex-col justify-between gap-3 py-4 font-code text-[11px] text-mk-muted">
+              <li class="flex justify-between gap-3 border-b border-mk-line/60 pb-2"><span>Enumerate</span><span>ready</span></li>
+              <li class="flex justify-between gap-3 border-b border-mk-line/60 pb-2"><span>Displays</span><span>ready</span></li>
+              <li class="flex justify-between gap-3 border-b border-mk-line/60 pb-2"><span>Controls</span><span>ready</span></li>
+              <li class="flex justify-between gap-3"><span>Soak</span><span>planned</span></li>
+            </ul>
+            <code class="pt-1 font-code text-[11px] text-mk-muted">docs/hardware-test-log.md</code>
+          </div>
+        </div>
+        <ol id="home-review-loop" data-proto="home.review-loop" class="mt-10 grid gap-4 sm:grid-cols-3">
+          <li><span class="font-code text-[10px] text-mk-accent">01</span><h3 class="mt-1 font-medium">Prototype</h3><p class="mt-1 text-sm leading-6 text-mk-muted">The HTML spec in SPEC/html.</p></li>
+          <li><span class="font-code text-[10px] text-mk-accent">02</span><h3 class="mt-1 font-medium">Review in preview</h3><p class="mt-1 text-sm leading-6 text-mk-muted">Comments land on the element id.</p></li>
+          <li><span class="font-code text-[10px] text-mk-accent">03</span><h3 class="mt-1 font-medium">Ticket and implement</h3><p class="mt-1 text-sm leading-6 text-mk-muted">The native crates carry the id.</p></li>
+        </ol>
+      </div>
+    </section>
+
+  </main>
+
+  <footer id="home-footer" data-proto="layout.footer" class="closing flex min-h-[100svh] flex-col border-t border-mk-line">
+    <div class="mk-wrap wrap flex h-full flex-1 flex-col justify-between gap-16 py-24">
+      <div>
+        <h2 class="max-w-[16ch] text-4xl font-semibold leading-[1.05] tracking-[-0.03em] sm:text-5xl">Review the build</h2>
+        <p class="mt-5 max-w-[52ch] text-base leading-7 text-mk-muted">Open the probe prototype, then comment on any element in the preview sidebar. The tickets and the protocol fixtures are the contract.</p>
+        <a href="/__preview/prototype/probe" class="btn mk-btn mk-btn-primary mt-8">Open the probe</a>
+        <pre class="mt-10 overflow-x-auto rounded border border-mk-line bg-mk-surface py-4 font-code text-[12px] text-mk-text">$ machinista probe mk2 --displays</pre>
+      </div>
+      <div class="flex flex-col justify-between gap-6 border-t border-mk-line pt-6 sm:flex-row sm:items-center">
+        <p class="font-code text-[11px] uppercase tracking-[0.14em] text-mk-muted">© 2026 Machinista Rust contributors. GPL-3.0-or-later.</p>
+        <nav aria-label="Footer" class="flex gap-5 font-code text-[11px] uppercase tracking-[0.14em]">
+          <a href="#home-overview" class="link mk-link">Top</a>
+          <a href="#home-roadmap" class="link mk-link">Roadmap</a>
+          <a href="#home-checklist" class="link mk-link">Checklist</a>
+        </nav>
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>

@@ -1,0 +1,7 @@
+# Machinista: Maschine MK3 (17cc:1600) and Maschine+ (17cc:1820), display included.
+# Install: sudo cp packaging/udev/71-machinista-mk3.rules /etc/udev/rules.d/
+#          sudo udevadm control --reload-rules && sudo udevadm trigger
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="17cc", ATTRS{idProduct}=="1600", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="17cc", ATTRS{idProduct}=="1820", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="17cc", ATTRS{idProduct}=="1600", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="17cc", ATTRS{idProduct}=="1820", TAG+="uaccess"

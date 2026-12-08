@@ -1,0 +1,22 @@
+[package]
+name = "machinista-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "machinista"
+path = "src/main.rs"
+
+[dependencies]
+libc = "0.2"
+midir = "0.10"
+clap = { version = "4", features = ["derive"] }
+machinista-controller = { path = "../machinista-controller" }
+machinista-core = { path = "../machinista-core" }
+serde_json = "1"
+tracing = "0.1"
+
+[dev-dependencies]
+tempfile = "3"
+machinista-testkit = { path = "../machinista-testkit" }

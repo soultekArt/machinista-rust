@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<html lang="en" class="bg-brut-canvas text-brut-text" data-type="place">
+<html lang="en" class="bg-brut-canvas text-brut-text" data-type="software">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#0A0A0A">
-  <meta name="description" content="Manage the Soultek home page: its words, artwork and links. Editor account only.">
-  <meta property="og:title" content="Manage | Soultek">
-  <meta property="og:description" content="Manage the Soultek home page: its words, artwork and links. Editor account only.">
-  <meta property="og:image" content="/static/soultek/card-the-dancer.png">
+  <meta name="theme-color" content="#171513">
+  <meta name="description" content="Edit the Machinista Rust dashboard headings and lead. Editor account only.">
+  <meta property="og:title" content="Manage | Machinista Rust">
+  <meta property="og:description" content="Edit the Machinista Rust dashboard headings and lead. Editor account only.">
+  <meta property="og:image" content="/static/probe/mk3-left.png">
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="page-type" content="place">
@@ -16,23 +16,25 @@
   <link rel="manifest" href="/static/manifest.webmanifest">
   <link rel="icon" href="/static/icons/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
-  <title>Manage | Soultek</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="/static/tailwind.css">
+  <title>Manage | Machinista Rust</title>
+      <link rel="stylesheet" href="/static/tailwind.css">
 </head>
-<body class="font-sans bg-brut-canvas text-brut-text antialiased flex flex-col min-h-screen"
+<body class="mk-page bg-mk-ground text-mk-text antialiased flex flex-col min-h-screen"
       data-preview-states='[{"key":"login","label":"Sign in"},{"key":"login-error","label":"Sign in &middot; error"},{"key":"setup","label":"Setup"},{"key":"setup-error","label":"Setup &middot; error"},{"key":"editor","label":"Editor"},{"key":"editor-saved","label":"Editor &middot; saved"},{"key":"editor-error","label":"Editor &middot; error"}]'>
 
   <a href="#main-content" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:bg-brut-text focus:px-4 focus:py-2 focus:font-mono focus:text-xs focus:uppercase focus:tracking-widest focus:text-brut-canvas">Skip to content</a>
 
   <header id="app-header" data-proto="layout.header" class="border-b border-brut-border">
     <div class="max-w-6xl mx-auto px-4 md:px-8 py-4 flex items-center justify-between gap-6">
-      <a href="/" class="inline-flex items-center hover:opacity-80 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-brut-primary transition-opacity duration-150">
-        <img src="/static/soultek/soultek-logo.webp" alt="Soultek" width="256" height="45" class="h-6 md:h-7 w-auto">
+      <a href="/" class="inline-flex items-center gap-3 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mk-accent" aria-label="Machinista Rust, back to top">
+        <span class="grid size-6 grid-cols-2 gap-0.5" aria-hidden="true">
+          <span class="bg-mk-accent"></span><span class="bg-mk-text"></span>
+          <span class="bg-mk-text"></span><span class="bg-mk-accent"></span>
+        </span>
+        <span class="text-lg font-medium tracking-tight">Machinista <span class="text-mk-muted">Rust</span></span>
       </a>
       <nav id="site-nav" data-proto="layout.nav" aria-label="Main" class="flex gap-6">
-        <a id="header-contact" href="mailto:booking@soultek.art" class="inline-flex min-h-11 items-center font-mono text-xs uppercase tracking-widest text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">Get in touch</a>
+        <a id="header-contact" href="/" class="inline-flex min-h-11 items-center font-mono text-xs uppercase tracking-widest text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">Dashboard</a>
         <form id="header-signout" action="/manage/sign-out" method="post" hidden>
           <button id="manage-signout" type="submit"
                   class="inline-flex min-h-11 items-center font-mono text-xs uppercase tracking-widest text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">Sign out</button>
@@ -134,179 +136,118 @@
               <ul id="manage-pages-list" class="flex flex-row flex-wrap items-center gap-x-6 gap-y-2 md:flex-col md:items-start">
                 <li>
                   <a id="manage-page-home" href="/manage?page=home" aria-current="page"
-                     class="inline-flex min-h-11 items-center border-b-2 border-brut-primary font-mono text-xs uppercase tracking-widest text-brut-primary hover:opacity-80 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-opacity duration-150">Home</a>
+                     class="inline-flex min-h-11 items-center border-b-2 border-brut-primary font-mono text-xs uppercase tracking-widest text-brut-primary hover:opacity-80 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-opacity duration-150">Dashboard</a>
                 </li>
                 <!-- Sub-pages nest here when a page has them; Home has none today. -->
               </ul>
             </nav>
           </div>
           <form id="manage-form" class="flex min-w-0 flex-1 flex-col gap-6 md:border-r md:border-brut-border">
-            <details id="manage-section-hero" class="group border-t border-brut-border pt-4" open>
+            <details id="manage-section-overview" class="group border-t border-brut-border pt-4" open>
               <summary class="flex cursor-pointer list-none items-start justify-between gap-4 py-2 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary md:pl-10 md:pr-10 [&amp;::-webkit-details-marker]:hidden">
-                <span class="font-mono text-xs uppercase tracking-widest text-brut-text transition-colors duration-150 group-hover:text-brut-primary">Hero</span>
+                <span class="font-mono text-xs uppercase tracking-widest text-brut-text transition-colors duration-150 group-hover:text-brut-primary">Overview</span>
                 <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" class="mt-1 h-4 w-4 shrink-0 text-brut-muted transition-transform duration-150 group-hover:text-brut-primary group-open:rotate-180"><path d="M4 6l4 4 4-4"/></svg>
               </summary>
               <div class="grid grid-cols-1 gap-6 pt-4 pb-2 md:grid-cols-2 md:pl-10 md:pr-10">
-
           <div class="flex flex-col gap-2 md:col-span-2">
             <div class="flex items-center justify-between gap-4">
-              <label for="manage-field-hero-title" class="font-mono text-xs uppercase tracking-widest text-brut-muted">Hero title</label>
+              <label for="manage-field-overview-eyebrow" class="font-mono text-xs uppercase tracking-widest text-brut-muted">Eyebrow</label>
               <div class="flex items-center gap-3">
-                <span data-manage-tag="hero-title" class="font-mono text-[0.65rem] uppercase tracking-widest text-brut-muted border border-brut-border px-1.5 py-0.5">Default</span>
-                <button id="manage-reset-hero-title" type="button"
+                <span data-manage-tag="overview-eyebrow" class="font-mono text-[0.65rem] uppercase tracking-widest text-brut-muted border border-brut-border px-1.5 py-0.5">Default</span>
+                <button id="manage-reset-overview-eyebrow" type="button"
                         class="inline-flex min-h-11 items-center font-mono text-xs uppercase tracking-widest text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">Reset</button>
               </div>
             </div>
-            <input id="manage-field-hero-title" name="hero.title" type="text" value="ImMoRtAL MemORIES"
+            <input id="manage-field-overview-eyebrow" name="overview.eyebrow" type="text" value="Milestone 0 · hardware spike"
                    class="w-full bg-brut-surface border-2 border-brut-border px-3 py-2 text-base text-brut-text focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">
           </div>
-
-              </div>
-            </details>
-
-            <details id="manage-section-card" class="group border-t border-brut-border pt-4">
-              <summary class="flex cursor-pointer list-none items-start justify-between gap-4 py-2 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary md:pl-10 md:pr-10 [&amp;::-webkit-details-marker]:hidden">
-                <span class="font-mono text-xs uppercase tracking-widest text-brut-text transition-colors duration-150 group-hover:text-brut-primary">Tarot card</span>
-                <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" class="mt-1 h-4 w-4 shrink-0 text-brut-muted transition-transform duration-150 group-hover:text-brut-primary group-open:rotate-180"><path d="M4 6l4 4 4-4"/></svg>
-              </summary>
-              <div class="grid grid-cols-1 gap-6 pt-4 pb-2 md:grid-cols-2 md:pl-10 md:pr-10">
-
-          <div class="flex flex-col gap-3 md:col-span-2">
+          <div class="flex flex-col gap-2 md:col-span-2">
             <div class="flex items-center justify-between gap-4">
-              <label for="manage-field-card-image" class="font-mono text-xs uppercase tracking-widest text-brut-muted">Card artwork</label>
+              <label for="manage-field-overview-title" class="font-mono text-xs uppercase tracking-widest text-brut-muted">Title</label>
               <div class="flex items-center gap-3">
-                <span class="font-mono text-[0.65rem] uppercase tracking-widest text-brut-muted border border-brut-border px-1.5 py-0.5">Default</span>
-                <button id="manage-reset-card-image" type="button"
+                <span data-manage-tag="overview-title" class="font-mono text-[0.65rem] uppercase tracking-widest text-brut-muted border border-brut-border px-1.5 py-0.5">Default</span>
+                <button id="manage-reset-overview-title" type="button"
                         class="inline-flex min-h-11 items-center font-mono text-xs uppercase tracking-widest text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">Reset</button>
               </div>
             </div>
-            <div class="flex flex-col gap-4 md:flex-row md:items-start">
-              <img src="/static/soultek/card-the-dancer.png" alt="The current card artwork"
-                   width="827" height="1470"
-                   class="h-[171px] w-auto rounded-lg border-2 border-brut-border bg-brut-canvas">
-              <div class="flex flex-col gap-2">
-                <input id="manage-field-card-image" name="card.image" type="file" accept="image/png,image/jpeg,image/webp"
-                       class="block w-full text-sm text-brut-muted file:mr-4 file:min-h-11 file:cursor-pointer file:border-2 file:border-brut-border file:bg-brut-surface file:px-4 file:font-mono file:text-xs file:uppercase file:tracking-widest file:text-brut-text hover:file:border-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">
-                <p class="text-sm text-brut-muted">PNG, JPEG or WebP, up to 5 MB. Currently the static card artwork.</p>
-              </div>
-            </div>
+            <input id="manage-field-overview-title" name="overview.title" type="text" value="Machinista Rust review dashboard"
+                   class="w-full bg-brut-surface border-2 border-brut-border px-3 py-2 text-base text-brut-text focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">
           </div>
-
           <div class="flex flex-col gap-2 md:col-span-2">
             <div class="flex items-center justify-between gap-4">
-              <label for="manage-field-card-alt" class="font-mono text-xs uppercase tracking-widest text-brut-muted">Card alt text</label>
+              <label for="manage-field-overview-lead" class="font-mono text-xs uppercase tracking-widest text-brut-muted">Lead</label>
               <div class="flex items-center gap-3">
-                <span class="font-mono text-[0.65rem] uppercase tracking-widest text-brut-muted border border-brut-border px-1.5 py-0.5">Default</span>
-                <button id="manage-reset-card-alt" type="button"
+                <span data-manage-tag="overview-lead" class="font-mono text-[0.65rem] uppercase tracking-widest text-brut-muted border border-brut-border px-1.5 py-0.5">Default</span>
+                <button id="manage-reset-overview-lead" type="button"
                         class="inline-flex min-h-11 items-center font-mono text-xs uppercase tracking-widest text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">Reset</button>
               </div>
             </div>
-            <textarea id="manage-field-card-alt" name="card.alt" rows="2"
-                      class="w-full bg-brut-surface border-2 border-brut-border px-3 py-2 text-base text-brut-text min-h-24 resize-y focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">The Dancer, card XVI: a black silhouette with gold filigree on a sepia ground</textarea>
-            <p class="text-sm text-brut-muted">Read by screen readers; describe the artwork, not the video.</p>
+            <textarea id="manage-field-overview-lead" name="overview.lead" rows="3"
+                      class="w-full bg-brut-surface border-2 border-brut-border px-3 py-2 text-base text-brut-text min-h-24 resize-y focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">The native Rust rewrite of Machinista. Milestone 0 proves the MK2 displays, controls and LEDs on real hardware before the audio engine starts.</textarea>
           </div>
-
-          <div class="flex flex-col gap-2">
-            <div class="flex items-center justify-between gap-4">
-              <label for="manage-field-card-label" class="font-mono text-xs uppercase tracking-widest text-brut-muted">Card accessible name</label>
-              <button id="manage-reset-card-label" type="button"
-                      class="inline-flex min-h-11 items-center font-mono text-xs uppercase tracking-widest text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">Reset</button>
-            </div>
-            <input id="manage-field-card-label" name="card.label" type="text" value="Play the video for The Dancer"
-                   class="w-full bg-brut-surface border-2 border-brut-border px-3 py-2 text-base text-brut-text focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">
-          </div>
-
-          <div class="flex flex-col gap-2">
-            <div class="flex items-center justify-between gap-4">
-              <label for="manage-field-card-video-id" class="font-mono text-xs uppercase tracking-widest text-brut-muted">Video ID</label>
-              <button id="manage-reset-card-video-id" type="button"
-                      class="inline-flex min-h-11 items-center font-mono text-xs uppercase tracking-widest text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">Reset</button>
-            </div>
-            <input id="manage-field-card-video-id" name="card.video_id" type="text" value="L0pX3p9YzhU"
-                   class="w-full bg-brut-surface border-2 border-brut-border px-3 py-2 text-base text-brut-text focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">
-          </div>
-
               </div>
             </details>
 
-            <details id="manage-section-listen" class="group border-t border-brut-border pt-4">
+            <details id="manage-section-roadmap" class="group border-t border-brut-border pt-4">
               <summary class="flex cursor-pointer list-none items-start justify-between gap-4 py-2 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary md:pl-10 md:pr-10 [&amp;::-webkit-details-marker]:hidden">
-                <span class="font-mono text-xs uppercase tracking-widest text-brut-text transition-colors duration-150 group-hover:text-brut-primary">Listening</span>
+                <span class="font-mono text-xs uppercase tracking-widest text-brut-text transition-colors duration-150 group-hover:text-brut-primary">Roadmap</span>
                 <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" class="mt-1 h-4 w-4 shrink-0 text-brut-muted transition-transform duration-150 group-hover:text-brut-primary group-open:rotate-180"><path d="M4 6l4 4 4-4"/></svg>
               </summary>
               <div class="grid grid-cols-1 gap-6 pt-4 pb-2 md:grid-cols-2 md:pl-10 md:pr-10">
-
-          <div class="flex flex-col gap-2">
+          <div class="flex flex-col gap-2 md:col-span-2">
             <div class="flex items-center justify-between gap-4">
-              <label for="manage-field-listen-spotify" class="font-mono text-xs uppercase tracking-widest text-brut-muted">Spotify</label>
-              <button id="manage-reset-listen-spotify" type="button"
-                      class="inline-flex min-h-11 items-center font-mono text-xs uppercase tracking-widest text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">Reset</button>
+              <label for="manage-field-roadmap-title" class="font-mono text-xs uppercase tracking-widest text-brut-muted">Roadmap heading</label>
+              <div class="flex items-center gap-3">
+                <span data-manage-tag="roadmap-title" class="font-mono text-[0.65rem] uppercase tracking-widest text-brut-muted border border-brut-border px-1.5 py-0.5">Default</span>
+                <button id="manage-reset-roadmap-title" type="button"
+                        class="inline-flex min-h-11 items-center font-mono text-xs uppercase tracking-widest text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">Reset</button>
+              </div>
             </div>
-            <input id="manage-field-listen-spotify" name="listen.spotify" type="url" value="https://open.spotify.com/album/3BJ4t4KMdyO02ddTeLma8D"
+            <input id="manage-field-roadmap-title" name="roadmap.title" type="text" value="Roadmap to the Machinista MVP"
                    class="w-full bg-brut-surface border-2 border-brut-border px-3 py-2 text-base text-brut-text focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">
           </div>
-
-          <div class="flex flex-col gap-2">
-            <div class="flex items-center justify-between gap-4">
-              <label for="manage-field-listen-youtube-music" class="font-mono text-xs uppercase tracking-widest text-brut-muted">YouTube Music</label>
-              <button id="manage-reset-listen-youtube-music" type="button"
-                      class="inline-flex min-h-11 items-center font-mono text-xs uppercase tracking-widest text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">Reset</button>
-            </div>
-            <input id="manage-field-listen-youtube-music" name="listen.youtube_music" type="url" value="https://music.youtube.com/playlist?list=OLAK5uy_m5vxU-YpyLbuTazGk4KpoDxz_lH4BTD7s"
-                   class="w-full bg-brut-surface border-2 border-brut-border px-3 py-2 text-base text-brut-text focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">
-          </div>
-
-          <div class="flex flex-col gap-2">
-            <div class="flex items-center justify-between gap-4">
-              <label for="manage-field-listen-apple-music" class="font-mono text-xs uppercase tracking-widest text-brut-muted">Apple Music</label>
-              <button id="manage-reset-listen-apple-music" type="button"
-                      class="inline-flex min-h-11 items-center font-mono text-xs uppercase tracking-widest text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">Reset</button>
-            </div>
-            <input id="manage-field-listen-apple-music" name="listen.apple_music" type="url" value="https://music.apple.com/nl/album/1800081440"
-                   class="w-full bg-brut-surface border-2 border-brut-border px-3 py-2 text-base text-brut-text focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">
-          </div>
-
-          <div class="flex flex-col gap-2">
-            <div class="flex items-center justify-between gap-4">
-              <label for="manage-field-listen-instagram" class="font-mono text-xs uppercase tracking-widest text-brut-muted">Instagram</label>
-              <button id="manage-reset-listen-instagram" type="button"
-                      class="inline-flex min-h-11 items-center font-mono text-xs uppercase tracking-widest text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">Reset</button>
-            </div>
-            <input id="manage-field-listen-instagram" name="listen.instagram" type="url" value="https://www.instagram.com/soul.tek"
-                   class="w-full bg-brut-surface border-2 border-brut-border px-3 py-2 text-base text-brut-text focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">
-          </div>
-
               </div>
             </details>
 
-            <details id="manage-section-site" class="group border-t border-brut-border pt-4">
+            <details id="manage-section-checklist" class="group border-t border-brut-border pt-4">
               <summary class="flex cursor-pointer list-none items-start justify-between gap-4 py-2 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary md:pl-10 md:pr-10 [&amp;::-webkit-details-marker]:hidden">
-                <span class="font-mono text-xs uppercase tracking-widest text-brut-text transition-colors duration-150 group-hover:text-brut-primary">Contact and newsletter</span>
+                <span class="font-mono text-xs uppercase tracking-widest text-brut-text transition-colors duration-150 group-hover:text-brut-primary">Checklist</span>
                 <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" class="mt-1 h-4 w-4 shrink-0 text-brut-muted transition-transform duration-150 group-hover:text-brut-primary group-open:rotate-180"><path d="M4 6l4 4 4-4"/></svg>
               </summary>
               <div class="grid grid-cols-1 gap-6 pt-4 pb-2 md:grid-cols-2 md:pl-10 md:pr-10">
-
           <div class="flex flex-col gap-2 md:col-span-2">
             <div class="flex items-center justify-between gap-4">
-              <label for="manage-field-contact-email" class="font-mono text-xs uppercase tracking-widest text-brut-muted">Contact email</label>
-              <button id="manage-reset-contact-email" type="button"
-                      class="inline-flex min-h-11 items-center font-mono text-xs uppercase tracking-widest text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">Reset</button>
+              <label for="manage-field-checklist-title" class="font-mono text-xs uppercase tracking-widest text-brut-muted">Checklist heading</label>
+              <div class="flex items-center gap-3">
+                <span data-manage-tag="checklist-title" class="font-mono text-[0.65rem] uppercase tracking-widest text-brut-muted border border-brut-border px-1.5 py-0.5">Default</span>
+                <button id="manage-reset-checklist-title" type="button"
+                        class="inline-flex min-h-11 items-center font-mono text-xs uppercase tracking-widest text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">Reset</button>
+              </div>
             </div>
-            <input id="manage-field-contact-email" name="header.contact_email" type="email" value="booking@soultek.art"
+            <input id="manage-field-checklist-title" name="checklist.title" type="text" value="MK2 acceptance checklist"
                    class="w-full bg-brut-surface border-2 border-brut-border px-3 py-2 text-base text-brut-text focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">
-            <p class="text-sm text-brut-muted">The header's "Get in touch" link.</p>
           </div>
+              </div>
+            </details>
 
+            <details id="manage-section-surfaces" class="group border-t border-brut-border pt-4">
+              <summary class="flex cursor-pointer list-none items-start justify-between gap-4 py-2 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary md:pl-10 md:pr-10 [&amp;::-webkit-details-marker]:hidden">
+                <span class="font-mono text-xs uppercase tracking-widest text-brut-text transition-colors duration-150 group-hover:text-brut-primary">Review surfaces</span>
+                <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" class="mt-1 h-4 w-4 shrink-0 text-brut-muted transition-transform duration-150 group-hover:text-brut-primary group-open:rotate-180"><path d="M4 6l4 4 4-4"/></svg>
+              </summary>
+              <div class="grid grid-cols-1 gap-6 pt-4 pb-2 md:grid-cols-2 md:pl-10 md:pr-10">
           <div class="flex flex-col gap-2 md:col-span-2">
             <div class="flex items-center justify-between gap-4">
-              <label for="manage-field-newsletter-body" class="font-mono text-xs uppercase tracking-widest text-brut-muted">Newsletter text</label>
-              <button id="manage-reset-newsletter-body" type="button"
-                      class="inline-flex min-h-11 items-center font-mono text-xs uppercase tracking-widest text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">Reset</button>
+              <label for="manage-field-surfaces-title" class="font-mono text-xs uppercase tracking-widest text-brut-muted">Surfaces heading</label>
+              <div class="flex items-center gap-3">
+                <span data-manage-tag="surfaces-title" class="font-mono text-[0.65rem] uppercase tracking-widest text-brut-muted border border-brut-border px-1.5 py-0.5">Default</span>
+                <button id="manage-reset-surfaces-title" type="button"
+                        class="inline-flex min-h-11 items-center font-mono text-xs uppercase tracking-widest text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">Reset</button>
+              </div>
             </div>
-            <textarea id="manage-field-newsletter-body" name="footer.newsletter_body" rows="3"
-                      class="w-full bg-brut-surface border-2 border-brut-border px-3 py-2 text-base text-brut-text min-h-24 resize-y focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">Occasional notes from the studio: new music, screenings, the next card.</textarea>
+            <input id="manage-field-surfaces-title" name="surfaces.title" type="text" value="Review surfaces"
+                   class="w-full bg-brut-surface border-2 border-brut-border px-3 py-2 text-base text-brut-text focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">
           </div>
-
               </div>
             </details>
 
@@ -342,7 +283,7 @@
       const error = document.getElementById("manage-error");
       const setupError = document.getElementById("manage-setup-error");
       const status = document.getElementById("manage-status");
-      const tag = document.querySelector('[data-manage-tag="hero-title"]');
+      const tag = document.querySelector('[data-manage-tag="overview-title"]');
       const breadcrumb = document.getElementById("manage-breadcrumb");
       const breadcrumbTitle = breadcrumb?.querySelector("h1");
       const contact = document.getElementById("header-contact");
