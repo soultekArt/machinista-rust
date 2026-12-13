@@ -11,12 +11,15 @@ pub const REGISTER_JS: &str =
 #[cfg(test)]
 pub const PRECACHE: &[&str] = &[
     "/static/tailwind.css",
+    "/static/motion.css",
     "/static/manifest.webmanifest",
     "/static/icons/favicon.svg",
     "/static/icons/icon-192.png",
     "/static/icons/icon-512.png",
     "/static/icons/icon-maskable-512.png",
-    "/static/soultek/soultek-logo.webp",
+    "/static/probe/mk2-left.png",
+    "/static/probe/mk2-right.png",
+    "/static/probe/mk3-left.png",
 ];
 
 #[cfg(test)]

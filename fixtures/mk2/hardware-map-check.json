@@ -1,0 +1,16 @@
+{
+  "checked": [
+    "display count, geometry, report ids and length",
+    "48-button order",
+    "39-button LED order",
+    "16 pad entries"
+  ],
+  "disagreements": [],
+  "oracle": {
+    "branch": "beta",
+    "captured": "2026-12-07",
+    "checkout": "/home/riban/Apps/machinista",
+    "commit": "13f6259"
+  },
+  "source": "captures/maschine-mk2-hardware-map.json vs app/mk2_protocol.py"
+}

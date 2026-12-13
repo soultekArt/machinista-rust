@@ -2,15 +2,18 @@
 // network, because a cached document could resurrect the review shell when the app runs in review
 // mode. `PRECACHE` in `crates/web/src/pwa.rs` mirrors this list, and a test keeps the two
 // identical; keep review-only route names out of this file - it is compiled into every build.
-const CACHE = "web-app-v3";
+const CACHE = "machinista-rust-v1";
 const PRECACHE = [
   "/static/tailwind.css",
+  "/static/motion.css",
   "/static/manifest.webmanifest",
   "/static/icons/favicon.svg",
   "/static/icons/icon-192.png",
   "/static/icons/icon-512.png",
   "/static/icons/icon-maskable-512.png",
-  "/static/soultek/soultek-logo.webp",
+  "/static/probe/mk2-left.png",
+  "/static/probe/mk2-right.png",
+  "/static/probe/mk3-left.png",
 ];
 
 self.addEventListener("install", (event) => {
@@ -26,7 +29,7 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-const STATIC_ORIGINS = ["https://fonts.googleapis.com", "https://fonts.gstatic.com"];
+const STATIC_ORIGINS = [];
 
 self.addEventListener("fetch", (event) => {
   const request = event.request;

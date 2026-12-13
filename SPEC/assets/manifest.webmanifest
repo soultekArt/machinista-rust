@@ -1,12 +1,12 @@
 {
-  "name": "Soultek — ImMoRtAL MEMORIES",
-  "short_name": "Soultek",
-  "description": "Soultek: the music, the tarot world of Le voyage de Soulcito, and where to listen.",
+  "name": "Machinista Rust",
+  "short_name": "Machinista",
+  "description": "Milestone 0 review dashboard for the Machinista Rust controller-first rewrite.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#0A0A0A",
-  "theme_color": "#0A0A0A",
+  "background_color": "#171513",
+  "theme_color": "#171513",
   "icons": [
     { "src": "/static/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "/static/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },

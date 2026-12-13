@@ -62,7 +62,24 @@ impl Request {
         }
     }
 
-    #[cfg(not(feature = "server"))]
+    /// The wasm client hydrates the same document; it must keep the frame a frame, or the shell
+    /// renders inside itself after hydration.
+    #[cfg(target_arch = "wasm32")]
+    pub fn current() -> Self {
+        let Some(window) = web_sys::window() else {
+            return Self::default();
+        };
+        let search = window.location().search().unwrap_or_default();
+        let path = window.location().pathname().unwrap_or_default();
+        Self {
+            is_frame: search
+                .split('&')
+                .any(|pair| pair == format!("{FRAME_PARAM}=1")),
+            path,
+        }
+    }
+
+    #[cfg(not(any(feature = "server", target_arch = "wasm32")))]
     pub fn current() -> Self {
         Self::default()
     }

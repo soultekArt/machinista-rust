@@ -1,380 +1,400 @@
 use dioxus::prelude::*;
+use shared::content::Content;
+use shared::site;
 
-/// The card's four states (ticket 0048). The prototype writes the same values to
-/// `#home-hero[data-state]`; the shared stylesheet owns the motion, so app and prototype move
-/// identically.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum CardState {
-    Rest,
-    Flipped,
-    Faded,
-    Open,
+struct RoadmapItem {
+    number: &'static str,
+    title: &'static str,
+    body: &'static str,
+    status: &'static str,
+    current: bool,
 }
 
-/// Which way the sequence is running. The stylesheet keys the close on `data-dir` (0053).
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Direction {
-    Open,
-    Close,
-}
-
-impl Direction {
-    /// The value the stylesheet keys on.
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Direction::Open => "open",
-            Direction::Close => "close",
-        }
-    }
-}
-
-impl CardState {
-    /// The value the stylesheet keys on.
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            CardState::Rest => "rest",
-            CardState::Flipped => "flipped",
-            CardState::Faded => "faded",
-            CardState::Open => "open",
-        }
-    }
-
-    /// In `open` the card is gone; while closing it is already gone from the `faded` step, when the
-    /// back collapses in its place (0053).
-    pub const fn card_hidden(self, direction: Direction) -> bool {
-        matches!(self, CardState::Open)
-            || (matches!(self, CardState::Faded) && matches!(direction, Direction::Close))
-    }
-
-    /// The frame is mounted from the first turn of an opening, so the expansion can run under the
-    /// card (0079), and through the close's `faded` step so the back can collapse out of it (0053).
-    pub const fn frame_mounted(self, direction: Direction) -> bool {
-        match direction {
-            Direction::Open => matches!(
-                self,
-                CardState::Flipped | CardState::Faded | CardState::Open
-            ),
-            Direction::Close => matches!(self, CardState::Faded),
-        }
-    }
-
-    /// The embed exists only in `open`, so nothing third-party loads before the click and playback
-    /// stops as soon as closing starts.
-    pub const fn video_mounted(self) -> bool {
-        matches!(self, CardState::Open)
-    }
-}
-
-/// Opening (0119/0120): the turn starts at 0, the card is dark and fading at 300ms, and the frame
-/// opens at 500ms; the expansion (280ms) starts there and the content fades in after it. Each delay
-/// is milliseconds after the previous step; the prototype's script carries the same numbers.
-pub const OPEN_SEQUENCE: [(u32, CardState); 3] = [
-    (0, CardState::Flipped),
-    (300, CardState::Faded),
-    (200, CardState::Open),
+const ROADMAP: [RoadmapItem; 7] = [
+    RoadmapItem {
+        number: "00",
+        title: "Plan the MK2 oracle",
+        body: "Protocol fixtures, the original build and the workspace gate.",
+        status: "Done",
+        current: false,
+    },
+    RoadmapItem {
+        number: "M0",
+        title: "Prove the MK2",
+        body: "Open the device, draw both screens and read every control.",
+        status: "Current",
+        current: true,
+    },
+    RoadmapItem {
+        number: "M1",
+        title: "Ship the Machinista MVP",
+        body: "cpal output, one WAV pad, project round-trip and packaging.",
+        status: "Next",
+        current: false,
+    },
+    RoadmapItem {
+        number: "M2",
+        title: "Build the song model",
+        body: "Patterns, scenes, clips, automation and the 96-PPQ clock.",
+        status: "Later",
+        current: false,
+    },
+    RoadmapItem {
+        number: "M3",
+        title: "Mix the groups",
+        body: "Routing, the built-in synth, live effects and offline export.",
+        status: "Later",
+        current: false,
+    },
+    RoadmapItem {
+        number: "M4",
+        title: "Record audio and edit",
+        body: "Recording, MP3 export, the browser editor and audio loops.",
+        status: "Later",
+        current: false,
+    },
+    RoadmapItem {
+        number: "M5",
+        title: "Host LV2 plug-ins",
+        body: "The pure-Rust host, MK3 hardware and the remaining surfaces.",
+        status: "Later",
+        current: false,
+    },
 ];
 
-/// Closing: the frame's content goes, the back collapses into the card, and the card appears face
-/// up in one step. No `flipped` stop and no turn back (0053); focus returns to the card.
-pub const CLOSE_SEQUENCE: [(u32, CardState); 2] = [(0, CardState::Faded), (200, CardState::Rest)];
+struct ChecklistItem {
+    number: &'static str,
+    title: &'static str,
+    body: &'static str,
+    status: &'static str,
+    kind: &'static str,
+    tone: &'static str,
+}
 
-/// The back's expansion (0049) starts at `open` and lasts 280ms (0119); the content fades in after
-/// it and the embed is created then — never inside the motion (0054).
-#[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
-pub const EXPAND_MS: u32 = 280;
+const CHECKLIST: [ChecklistItem; 10] = [
+    ChecklistItem {
+        number: "01",
+        title: "Enumerate the MK2",
+        body: "Open the hidraw node read-write.",
+        status: "Ready",
+        kind: "ready",
+        tone: "text-mk-success",
+    },
+    ChecklistItem {
+        number: "02",
+        title: "Draw both displays",
+        body: "Draw both test cards and settings.",
+        status: "Ready",
+        kind: "ready",
+        tone: "text-mk-success",
+    },
+    ChecklistItem {
+        number: "03",
+        title: "Read the controls",
+        body: "Log 48 buttons, 9 encoders and 16 pads.",
+        status: "Ready",
+        kind: "ready",
+        tone: "text-mk-success",
+    },
+    ChecklistItem {
+        number: "04",
+        title: "Walk the LEDs",
+        body: "Walk every named light once.",
+        status: "Ready",
+        kind: "ready",
+        tone: "text-mk-success",
+    },
+    ChecklistItem {
+        number: "05",
+        title: "Send MIDI notes",
+        body: "Send and receive notes.",
+        status: "Ready",
+        kind: "ready",
+        tone: "text-mk-success",
+    },
+    ChecklistItem {
+        number: "06",
+        title: "Play the test tone",
+        body: "Hear the test tone and pad 1.",
+        status: "Deferred · M1",
+        kind: "deferred",
+        tone: "text-mk-muted",
+    },
+    ChecklistItem {
+        number: "07",
+        title: "Round-trip a project",
+        body: "Read and save schema_version 1.",
+        status: "Deferred · M1",
+        kind: "deferred",
+        tone: "text-mk-muted",
+    },
+    ChecklistItem {
+        number: "08",
+        title: "Run the soak",
+        body: "Reconnect within two seconds.",
+        status: "Planned",
+        kind: "planned",
+        tone: "text-mk-accent",
+    },
+    ChecklistItem {
+        number: "09",
+        title: "Capture a session",
+        body: "Capture a replay session.",
+        status: "Planned",
+        kind: "planned",
+        tone: "text-mk-accent",
+    },
+    ChecklistItem {
+        number: "10",
+        title: "Compare with the oracle",
+        body: "Match the original bytes.",
+        status: "Planned",
+        kind: "planned",
+        tone: "text-mk-accent",
+    },
+];
 
-/// Move focus to an element by id, once it is in the document.
-#[cfg(target_arch = "wasm32")]
-fn focus(id: &str) {
-    use wasm_bindgen::JsCast;
-    if let Some(el) = web_sys::window()
-        .and_then(|w| w.document())
-        .and_then(|d| d.get_element_by_id(id))
-        .and_then(|el| el.dyn_into::<web_sys::HtmlElement>().ok())
-    {
-        let _ = el.focus();
+fn chip_class(status: &str) -> &'static str {
+    match status {
+        "Done" => "mk-chip text-mk-success",
+        "Current" => "mk-chip border-mk-accent text-mk-accent",
+        _ => "mk-chip",
     }
 }
 
-#[cfg(not(target_arch = "wasm32"))]
-fn focus(_id: &str) {}
-
-/// The prototype reaches every state instantly when motion is reduced; so does the app.
-#[cfg(target_arch = "wasm32")]
-fn prefers_reduced_motion() -> bool {
-    web_sys::window()
-        .and_then(|window| {
-            window
-                .match_media("(prefers-reduced-motion: reduce)")
-                .ok()
-                .flatten()
-        })
-        .is_some_and(|list| list.matches())
-}
-
-#[cfg(not(target_arch = "wasm32"))]
-fn prefers_reduced_motion() -> bool {
-    false
-}
-
-/// The embed URL for the open state.
-pub fn embed_url(video_id: &str) -> String {
-    format!("https://www.youtube-nocookie.com/embed/{video_id}?autoplay=1&rel=0")
-}
-
-/// Where focus belongs once a state has rendered: the frame's close control is focused by the
-/// content effect once the expansion has landed (0119), and the card when it returns.
-const fn focus_target(state: CardState) -> Option<&'static str> {
-    match state {
-        CardState::Rest => Some("tarot-card"),
-        CardState::Flipped | CardState::Faded | CardState::Open => None,
-    }
-}
-
-/// Walks a sequence. `generation` invalidates an older walk when the visitor clicks again mid-way,
-/// so open and close never interleave.
-fn advance(
-    steps: &'static [(u32, CardState)],
-    direction: Direction,
-    mut dir: Signal<Direction>,
-    mut state: Signal<CardState>,
-    mut generation: Signal<u32>,
-    mut focus_on: Signal<Option<&'static str>>,
-) {
-    let mine = *generation.peek() + 1;
-    generation.set(mine);
-    dir.set(direction);
-
-    if prefers_reduced_motion() {
-        let last = steps[steps.len() - 1].1;
-        state.set(last);
-        focus_on.set(focus_target(last));
-        return;
-    }
-
-    state.set(steps[0].1);
-
-    #[cfg(target_arch = "wasm32")]
-    spawn(async move {
-        for (delay, next) in steps.iter().copied().skip(1) {
-            if delay > 0 {
-                gloo_timers::future::TimeoutFuture::new(delay).await;
-            }
-            if *generation.peek() != mine {
-                return;
-            }
-            state.set(next);
-            if let Some(id) = focus_target(next) {
-                focus_on.set(Some(id));
-            }
-        }
-    });
-
-    // The server never runs the interaction; the sequence exists for the hydrated client.
-    #[cfg(not(target_arch = "wasm32"))]
-    {
-        let _ = (&mut state, &mut focus_on, &steps);
-    }
-}
-
-/// The hero's ground (tickets 0110/0113): a shader canvas, a palette colour, an uploaded image, or
-/// nothing. The CSS in `tailwind.css` gives it the band, the blur and the dim.
 #[component]
-fn HeroGround(mode: String, value: String) -> Element {
-    rsx! {
-        if mode == "shader" {
-            canvas { "data-shader": "{value}", "aria-hidden": "true" }
-        } else if mode == "color" {
-            div {
-                class: "hero-colour",
-                style: "background-color: var(--color-brut-{value});",
+fn StatusIcon(kind: &'static str) -> Element {
+    match kind {
+        "ready" => rsx! {
+            svg { view_box: "0 0 16 16", class: "size-3", "aria-hidden": "true",
+                circle { cx: "8", cy: "8", r: "6", fill: "none", stroke: "currentColor" }
+                path { d: "M5 8l2 2 4-4", fill: "none", stroke: "currentColor", stroke_width: "1.5" }
             }
-        } else if mode == "image" {
-            img { src: "{value}", alt: "", class: "hero-image" }
-        }
+        },
+        "deferred" => rsx! {
+            svg { view_box: "0 0 16 16", class: "size-3", "aria-hidden": "true",
+                circle { cx: "8", cy: "8", r: "6", fill: "none", stroke: "currentColor" }
+                path { d: "M5 8h6", fill: "none", stroke: "currentColor", stroke_width: "1.5" }
+            }
+        },
+        _ => rsx! {
+            svg { view_box: "0 0 16 16", class: "size-3", "aria-hidden": "true",
+                circle { cx: "8", cy: "8", r: "6", fill: "none", stroke: "currentColor" }
+                path { d: "M8 4v4l2.5 1.5", fill: "none", stroke: "currentColor", stroke_width: "1.5" }
+            }
+        },
     }
 }
 
-/// Mirrors `#home-hero` in `SPEC/html/index.html`: the title, and the card that opens the video.
+/// The review dashboard. The header and footer are the layout's; this component owns the four
+/// sections and mirrors `SPEC/html/home.html` class for class (DESIGN.md section 3).
 #[component]
 pub fn Home() -> Element {
-    let state = use_signal(|| CardState::Rest);
-    let dir = use_signal(|| Direction::Open);
-    let generation = use_signal(|| 0u32);
-    let mut focus_on = use_signal(|| None::<&'static str>);
-    let mut video_ready = use_signal(|| false);
-
-    // 0054: the embed is mounted only once the back has landed (and at once with reduced motion),
-    // so no third-party frame is painted or requested inside the opening motion.
-    use_effect(move || {
-        let open = state() == CardState::Open && dir() == Direction::Open;
-        if !open {
-            video_ready.set(false);
-        } else if prefers_reduced_motion() {
-            video_ready.set(true);
-            focus_on.set(Some("card-video-close"));
-        } else {
-            #[cfg(target_arch = "wasm32")]
-            {
-                let mine = generation();
-                spawn(async move {
-                    gloo_timers::future::TimeoutFuture::new(EXPAND_MS).await;
-                    if *generation.peek() == mine && *state.peek() == CardState::Open {
-                        video_ready.set(true);
-                        // The embed is a document of its own and takes focus when it loads; the
-                        // dialog's control is focused again once it is in place (0080).
-                        gloo_timers::future::TimeoutFuture::new(150).await;
-                        if *generation.peek() == mine && *state.peek() == CardState::Open {
-                            focus_on.set(Some("card-video-close"));
-                        }
-                    }
-                });
-            }
-        }
-    });
-
-    // Focus moves only after the state that mounts the target has committed. Reading `state` makes
-    // the effect re-run on every state change, not just when the target changes.
-    use_effect(move || {
-        let _ = state();
-        if let Some(id) = focus_on() {
-            focus_on.set(None);
-            focus(id);
-        }
-    });
-
-    let current = state();
-    let direction = dir();
-    let content = try_consume_context::<Signal<shared::content::Content>>()
+    let content = try_consume_context::<Signal<Content>>()
         .map(|signal| signal())
-        .unwrap_or_else(shared::site::content);
-    // 0113: the hero's ground is a content field; its value is `none`, `color:<token>`,
-    // `shader:<key>` or `image:<media url>`.
-    let background = content.text("hero.background").to_string();
-    let (background_mode, background_value) = match background.split_once(':') {
-        Some((mode, value)) => (mode.to_string(), value.to_string()),
-        None => (background.clone(), String::new()),
-    };
+        .unwrap_or_else(site::content);
+    let eyebrow = content.text("overview.eyebrow").to_string();
+    let title = content.text("overview.title").to_string();
+    let lead = content.text("overview.lead").to_string();
+    let roadmap_title = content.text("roadmap.title").to_string();
+    let checklist_title = content.text("checklist.title").to_string();
+    let surfaces_title = content.text("surfaces.title").to_string();
 
     rsx! {
         section {
-            id: "home-hero",
-            "data-proto": "home.hero",
-            "data-state": current.as_str(),
-            "data-dir": direction.as_str(),
-            "aria-labelledby": "hero-title",
-            class: "relative isolate flex-1 flex flex-col px-4 pt-6 pb-6 gap-6",
-            onkeydown: move |event: KeyboardEvent| {
-                if event.key() == Key::Escape && state() != CardState::Rest {
-                    advance(&CLOSE_SEQUENCE, Direction::Close, dir, state, generation, focus_on);
-                }
-            },
-            div { class: "hero-ground", "aria-hidden": "true",
-                HeroGround { mode: background_mode.clone(), value: background_value.clone() }
-            }
-            h1 {
-                id: "hero-title",
-                class: "text-outline font-display text-[clamp(1.5rem,7.2vw,4rem)] leading-tight tracking-wide [word-spacing:0.3em] text-brut-text text-center max-w-full",
-                {content.text("hero.title")}
-            }
-            div { class: "relative flex-1 min-h-0 flex items-center justify-center w-full [container-type:inline-size]",
-                if !current.card_hidden(direction) {
-                    button {
-                        id: "tarot-card",
-                        "data-proto": "home.card",
-                        r#type: "button",
-                        "aria-haspopup": "dialog",
-                        "aria-controls": "card-video",
-                        "aria-label": content.text("card.label"),
-                        class: "group relative block h-[calc(100vh-15rem)] w-auto max-w-full aspect-[827/1470] rounded-card p-1 bg-[linear-gradient(to_bottom_right,#000_0%,#000_70%,var(--color-brut-gold-light)_100%)] bg-brut-canvas focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-brut-primary",
-                        onclick: move |_| advance(&OPEN_SEQUENCE, Direction::Open, dir, state, generation, focus_on),
-                        // 0052: the hover is a static, blurred glow (opacity only); nothing animates
-                        // a shadow or a filter on the card itself.
-                        span {
-                            class: "card-glow pointer-events-none absolute -inset-3 rounded-card bg-brut-gold-light blur-2xl",
-                            "aria-hidden": "true",
-                        }
-                        span { class: "card-inner relative block h-full w-full rounded-card border-2 border-brut-gold bg-brut-canvas motion-safe:transition-transform motion-safe:duration-[300ms] motion-safe:ease-out",
-                            img {
-                                src: content.image("card.image"),
-                                alt: content.text("card.alt"),
-                                width: "827",
-                                height: "1470",
-                                class: "card-face absolute inset-0 h-full w-full object-cover rounded-card [backface-visibility:hidden]",
-                            }
-                            // The black back the card turns to before it opens.
-                            span {
-                                class: "absolute inset-0 rounded-card border-2 border-brut-gold bg-brut-canvas [transform:rotateY(180deg)] [backface-visibility:hidden]",
-                                "aria-hidden": "true",
-                            }
-                        }
+            id: "home-overview",
+            "data-proto": "home.overview",
+            "data-enter": "true",
+            class: "section hero mk-section flex min-h-[100svh] items-center pt-[72px] border-b border-mk-line",
+            div { class: "mk-wrap wrap grid items-start gap-3 py-5 md:gap-12 md:py-14 lg:grid-cols-12 lg:gap-6 lg:py-20",
+                div { class: "hero-text lg:col-span-5",
+                    p { class: "mk-enter font-code text-[11px] uppercase tracking-[0.18em] text-mk-accent", {eyebrow} }
+                    h1 { id: "home-title", class: "mk-enter mk-enter-2 mt-4 max-w-[18ch] text-4xl font-semibold leading-[1.05] tracking-[-0.03em] sm:text-5xl lg:text-6xl", {title} }
+                    p { class: "mk-enter mk-enter-3 mt-6 max-w-[54ch] text-base leading-7 text-mk-muted", {lead} }
+                    div { class: "mk-enter mk-enter-4 mt-5 flex flex-wrap gap-3",
+                        a { href: "/__preview/prototype/probe", class: "btn mk-btn mk-btn-primary", "Open the probe" }
+                        a { href: "#home-roadmap", class: "btn mk-btn", "Read the roadmap" }
+                    }
+                    p { class: "mk-enter mk-enter-4 mt-8 hidden font-code text-[11px] text-mk-muted sm:block",
+                        "device 17cc:1140 · displays 2 × 256×64 · 16 tickets"
                     }
                 }
-                if current.frame_mounted(direction) {
-                    CardVideo {
-                        show_video: current.video_mounted() && video_ready(),
-                        onclose: move |_| advance(&CLOSE_SEQUENCE, Direction::Close, dir, state, generation, focus_on),
+                div { class: "lg:col-span-7",
+                    div { class: "card mk-card overflow-hidden",
+                        div { class: "flex items-center justify-between gap-4 border-b border-mk-line px-5 py-3",
+                            span { class: "font-code text-[11px] uppercase tracking-[0.14em] text-mk-muted", "MK2 · dual display" }
+                            span { class: "flex items-center gap-2 font-code text-[11px] text-mk-success",
+                                span { class: "size-1.5 rounded-full bg-mk-success", "aria-hidden": "true" }
+                                "connected"
+                            }
+                        }
+                        div { class: "flex flex-col gap-3 bg-mk-ground p-2 sm:flex-row sm:p-4",
+                            img {
+                                id: "home-mk2-left",
+                                src: "/static/probe/mk2-left.png",
+                                alt: "MK2 left display test card: MACHINISTA RUST, MK2 OK, a checkerboard and LEFT",
+                                width: "256",
+                                height: "64",
+                                class: "mk-display w-full min-w-0 rounded-sm border border-mk-line",
+                            }
+                            img {
+                                id: "home-mk2-right",
+                                src: "/static/probe/mk2-right.png",
+                                alt: "MK2 right display test card: MACHINISTA RUST, MK2 OK, a checkerboard and RIGHT",
+                                width: "256",
+                                height: "64",
+                                class: "mk-display w-full min-w-0 rounded-sm border border-mk-line",
+                            }
+                        }
+                        div { class: "flex items-center gap-2 border-t border-mk-line px-5 py-3 font-code text-[11px] text-mk-muted",
+                            span { class: "text-mk-accent", "$" }
+                            span { "machinista probe mk2 --displays" }
+                            span { class: "ml-0.5 inline-block h-3 w-1.5 animate-pulse bg-mk-accent align-middle", "aria-hidden": "true" }
+                        }
                     }
                 }
             }
         }
-    }
-}
 
-/// The 16:9 frame the card opens into (tickets 0051/0053): no visible title, and `#card-expander`
-/// is the frame's field and its one visible edge, with the content 6px inside it. The embed is
-/// created only in `open`, so the closing frame has already stopped playback.
-#[component]
-pub fn CardVideo(show_video: bool, onclose: EventHandler<MouseEvent>) -> Element {
-    let content = try_consume_context::<Signal<shared::content::Content>>()
-        .map(|signal| signal())
-        .unwrap_or_else(shared::site::content);
-    // 0080: the embed's document takes focus for itself when it loads. The first time it does, the
-    // dialog's control takes it back (once, so a reviewer can still Tab into the player).
-    let mut returned = use_signal(|| false);
-    rsx! {
-        div {
-            id: "card-video",
-            "data-proto": "home.card-video",
-            role: "dialog",
-            "aria-modal": "true",
-            "aria-label": "Video",
-            class: "absolute left-1/2 top-1/2 w-[calc(100%+2rem)] -translate-x-1/2 -translate-y-1/2 flex-col rounded-xl p-[6px]",
-            div { class: "relative z-30 flex flex-col",
-                div { class: "flex min-h-[41px] items-center justify-end gap-4 border-b border-brut-border px-4 py-2",
-                    button {
-                        id: "card-video-close",
-                        r#type: "button",
-                        class: "font-mono text-xs uppercase tracking-widest text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary",
-                        onclick: move |event| onclose.call(event),
-                        "Close"
+        section {
+            id: "home-roadmap",
+            "data-proto": "home.roadmap",
+            class: "section mk-section flex min-h-[100svh] items-center border-b border-mk-line",
+            div { class: "mk-wrap wrap grid gap-6 py-14 lg:grid-cols-12 lg:py-16",
+                div { class: "lg:col-span-5",
+                    h2 { class: "text-3xl font-semibold leading-tight tracking-[-0.02em] sm:text-4xl", {roadmap_title} }
+                    p { class: "mt-5 max-w-[38ch] text-base leading-7 text-mk-muted",
+                        "Six phases, in the order the hardware allows. Milestone 0 is the only gate this run opens."
+                    }
+                    svg { class: "mt-8 w-full max-w-sm", view_box: "0 0 360 120", role: "img",
+                        "aria-label": "MK2 report layout: 0x01 buttons, 0x20 pads and 0xe0 display reports",
+                        g { "font-size": "10", fill: "#b7aaa0",
+                            rect { x: "1", y: "8", width: "104", height: "24", rx: "4", fill: "#24201d", stroke: "#48403a" }
+                            text { x: "10", y: "24", fill: "#ff9b45", "0x01" }
+                            text { x: "48", y: "24", "25 B" }
+                            rect { x: "127", y: "8", width: "104", height: "24", rx: "4", fill: "#24201d", stroke: "#48403a" }
+                            text { x: "136", y: "24", fill: "#ff9b45", "0x20" }
+                            text { x: "174", y: "24", "65 B" }
+                            rect { x: "253", y: "8", width: "104", height: "24", rx: "4", fill: "#24201d", stroke: "#48403a" }
+                            text { x: "262", y: "24", fill: "#ff9b45", "0xe0" }
+                            text { x: "300", y: "24", "265 B" }
+                            rect { x: "1", y: "72", width: "104", height: "24", rx: "4", fill: "#24201d", stroke: "#48403a" }
+                            text { x: "10", y: "88", fill: "#ff9b45", "0x81" }
+                            text { x: "48", y: "88", "57 B" }
+                            rect { x: "127", y: "72", width: "104", height: "24", rx: "4", fill: "#24201d", stroke: "#48403a" }
+                            text { x: "136", y: "88", fill: "#ff9b45", "0x82" }
+                            text { x: "174", y: "88", "32 B" }
+                            rect { x: "253", y: "72", width: "104", height: "24", rx: "4", fill: "#24201d", stroke: "#48403a" }
+                            text { x: "262", y: "88", fill: "#ff9b45", "0x80" }
+                            text { x: "300", y: "88", "49 B" }
+                        }
                     }
                 }
-                div { class: "aspect-video w-full bg-brut-surface flex items-center justify-center",
-                    if show_video {
-                        iframe {
-                            src: embed_url(content.text("card.video_id")),
-                            title: "Soultek — The Dancer",
-                            class: "h-full w-full",
-                            allow: "autoplay; encrypted-media; picture-in-picture",
-                            allowfullscreen: true,
-                            onload: move |_| focus("card-video-close"),
-                            onfocus: move |_| {
-                                if !returned() {
-                                    returned.set(true);
-                                    focus("card-video-close");
+                div { class: "lg:col-span-7",
+                    ol { class: "divide-y divide-mk-line",
+                        for item in ROADMAP {
+                            li { class: "relative py-4 pr-24",
+                                h3 { class: "font-medium",
+                                    span { class: if item.current { "mb-1 block font-code text-xs font-normal text-mk-accent" } else { "mb-1 block font-code text-xs font-normal text-mk-muted" }, {item.number} }
+                                    {item.title}
                                 }
-                            },
+                                p { class: "mt-1 text-sm leading-6 text-mk-muted", {item.body} }
+                                span { class: format!("{} absolute right-0 top-4", chip_class(item.status)), {item.status} }
+                            }
                         }
                     }
                 }
             }
-            // The card's black back, grown into the frame: it stays as the frame's field and edge.
-            div {
-                id: "card-expander",
-                "aria-hidden": "true",
-                class: "pointer-events-none absolute z-20 rounded-xl p-1 bg-[linear-gradient(to_bottom_right,#000_0%,#000_70%,var(--color-brut-gold-light)_100%)] bg-brut-canvas",
-                div { class: "h-full w-full rounded-lg border-2 border-brut-gold bg-brut-canvas" }
+        }
+
+        section {
+            id: "home-checklist",
+            "data-proto": "home.checklist",
+            class: "section mk-section flex min-h-[100svh] items-center border-b border-mk-line",
+            div { class: "mk-wrap wrap py-12 lg:py-20",
+                div { class: "grid gap-6 lg:grid-cols-12",
+                    div { class: "lg:col-span-5",
+                        h2 { class: "text-3xl font-semibold leading-tight tracking-[-0.02em] sm:text-4xl", {checklist_title} }
+                        p { class: "mt-5 max-w-[38ch] text-base leading-7 text-mk-muted",
+                            "Ten steps from the feature brief. Audio and project rows wait for Milestone 1; the hardware rows are the Milestone 0 gate."
+                        }
+                        a { href: "/__preview/prototype/probe", class: "link mk-link mt-4 inline-flex min-h-11 items-center text-sm", "Open the probe" }
+                    }
+                    div { class: "lg:col-span-7",
+                        ol { class: "grid gap-2 sm:grid-cols-2 lg:gap-3",
+                            for item in CHECKLIST {
+                                li { class: "card mk-card flex flex-col gap-2 p-3 lg:p-4",
+                                    span { class: "font-code text-[10px] text-mk-accent", {item.number} }
+                                    h3 { class: "font-medium", {item.title} }
+                                    p { class: "text-sm leading-6 text-mk-muted", {item.body} }
+                                    span { class: format!("mt-auto flex items-center gap-1.5 font-code text-[10px] uppercase tracking-[0.12em] {}", item.tone),
+                                        StatusIcon { kind: item.kind }
+                                        {item.status}
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        section {
+            id: "home-prototypes",
+            "data-proto": "home.prototypes",
+            class: "section mk-section flex min-h-[100svh] items-center border-b border-mk-line",
+            div { class: "mk-wrap wrap py-20 lg:py-24",
+                div { class: "max-w-[58ch]",
+                    h2 { class: "text-3xl font-semibold leading-tight tracking-[-0.02em] sm:text-4xl", {surfaces_title} }
+                    p { class: "mt-5 text-base leading-7 text-mk-muted",
+                        "The probe console is the visual spec. The plan and the hardware log hold the rest of the run."
+                    }
+                }
+                div { class: "mt-10 grid gap-4 sm:grid-cols-2 md:grid-cols-3",
+                    a {
+                        href: "/__preview/prototype/probe",
+                        class: "card mk-card mk-lift mk-zoom group flex flex-col overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mk-accent",
+                        img {
+                            src: "/static/probe/mk3-left.png",
+                            alt: "MK3 left display test card: MACHINISTA RUST, MK3 OK, role colour swatches and a checkerboard",
+                            width: "480",
+                            height: "272",
+                            class: "mk-display w-full border-b border-mk-line",
+                        }
+                        div { class: "flex flex-1 flex-col gap-2 p-5",
+                            h3 { class: "font-medium", "Open the probe console" }
+                            p { class: "text-sm leading-6 text-mk-muted", "Both controller screens, the event log and the permission state." }
+                            span { class: "mt-auto pt-3 font-code text-[11px] text-mk-accent", "Open the prototype →" }
+                        }
+                    }
+                    div { class: "card mk-card flex flex-col gap-2 p-5",
+                        h3 { class: "font-medium", "Read plan 0121" }
+                        p { class: "text-sm leading-6 text-mk-muted", "The approved breakdown, decisions and drift from the template." }
+                        ul { class: "flex flex-1 flex-col justify-between gap-3 py-4 font-code text-[11px] text-mk-muted",
+                            li { class: "flex justify-between gap-3 border-b border-mk-line/60 pb-2", span { "Decisions" } span { "approved" } }
+                            li { class: "flex justify-between gap-3 border-b border-mk-line/60 pb-2", span { "Drift" } span { "recorded" } }
+                            li { class: "flex justify-between gap-3 border-b border-mk-line/60 pb-2", span { "Tickets" } span { "0122–0137" } }
+                            li { class: "flex justify-between gap-3", span { "Plan" } span { "0121" } }
+                        }
+                        code { class: "pt-1 font-code text-[11px] text-mk-muted", "SPEC/plans/0121-init-machinista-rust.md" }
+                    }
+                    div { class: "card mk-card flex flex-col gap-2 p-5",
+                        h3 { class: "font-medium", "Fill the hardware log" }
+                        p { class: "text-sm leading-6 text-mk-muted", "Every acceptance step, filled on the MK2 or marked deferred." }
+                        ul { class: "flex flex-1 flex-col justify-between gap-3 py-4 font-code text-[11px] text-mk-muted",
+                            li { class: "flex justify-between gap-3 border-b border-mk-line/60 pb-2", span { "Enumerate" } span { "ready" } }
+                            li { class: "flex justify-between gap-3 border-b border-mk-line/60 pb-2", span { "Displays" } span { "ready" } }
+                            li { class: "flex justify-between gap-3 border-b border-mk-line/60 pb-2", span { "Controls" } span { "ready" } }
+                            li { class: "flex justify-between gap-3", span { "Soak" } span { "planned" } }
+                        }
+                        code { class: "pt-1 font-code text-[11px] text-mk-muted", "docs/hardware-test-log.md" }
+                    }
+                }
+                ol { id: "home-review-loop", "data-proto": "home.review-loop", class: "mt-10 grid gap-4 sm:grid-cols-3",
+                    li { span { class: "font-code text-[10px] text-mk-accent", "01" } h3 { class: "mt-1 font-medium", "Prototype" } p { class: "mt-1 text-sm leading-6 text-mk-muted", "The HTML spec in SPEC/html." } }
+                    li { span { class: "font-code text-[10px] text-mk-accent", "02" } h3 { class: "mt-1 font-medium", "Review in preview" } p { class: "mt-1 text-sm leading-6 text-mk-muted", "Comments land on the element id." } }
+                    li { span { class: "font-code text-[10px] text-mk-accent", "03" } h3 { class: "mt-1 font-medium", "Ticket and implement" } p { class: "mt-1 text-sm leading-6 text-mk-muted", "The native crates carry the id." } }
+                }
             }
         }
     }
@@ -385,297 +405,43 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_embed_is_nocookie_and_autoplays_only_once_opened() {
-        let id = shared::site::default_for("card.video_id").expect("registered");
-        assert_eq!(id, "L0pX3p9YzhU");
-        let url = embed_url(id);
-        assert!(
-            url.starts_with("https://www.youtube-nocookie.com/embed/"),
-            "{url}"
-        );
-        assert!(url.contains(id), "{url}");
-        assert!(url.contains("autoplay=1"), "{url}");
-    }
-
-    /// 0053: opening runs rest -> flipped -> faded -> open; closing collapses the back and returns
-    /// the card face up, so it is faded -> rest and never flips back. The prototype's script
-    /// (SPEC/html/index.html) carries the same timings.
-    #[test]
-    fn the_card_runs_the_prototypes_states_in_order() {
-        assert_eq!(
-            OPEN_SEQUENCE.map(|(_, state)| state),
-            [CardState::Flipped, CardState::Faded, CardState::Open]
-        );
-        assert_eq!(OPEN_SEQUENCE.map(|(delay, _)| delay), [0, 300, 200]);
-        assert_eq!(
-            CLOSE_SEQUENCE.map(|(_, state)| state),
-            [CardState::Faded, CardState::Rest]
-        );
-        assert_eq!(CLOSE_SEQUENCE.map(|(delay, _)| delay), [0, 200]);
-    }
-
-    /// 0053/0079: the frame stays mounted while the back collapses (the close's `faded` step) and
-    /// the card is hidden there; the iframe is gone at that point, so playback stops. Opening
-    /// mounts it from the first turn so the expansion can run under the card.
-    #[test]
-    fn the_closing_faded_step_holds_the_frame_and_hides_the_card() {
-        assert!(CardState::Faded.card_hidden(Direction::Close));
-        assert!(CardState::Faded.frame_mounted(Direction::Close));
-        assert!(!CardState::Faded.video_mounted());
-        assert!(!CardState::Faded.card_hidden(Direction::Open));
-        assert!(CardState::Faded.frame_mounted(Direction::Open));
-        assert!(CardState::Flipped.frame_mounted(Direction::Open));
-        for state in [CardState::Rest, CardState::Flipped] {
-            assert!(!state.card_hidden(Direction::Open), "{state:?}");
-            assert!(!state.card_hidden(Direction::Close), "{state:?}");
-            assert!(!state.frame_mounted(Direction::Close), "{state:?}");
+    fn the_dashboard_renders_the_prototype_ids_and_copy() {
+        let html = dioxus_ssr::render_element(rsx! { Home {} });
+        for id in [
+            "home-overview",
+            "home-title",
+            "home-roadmap",
+            "home-checklist",
+            "home-prototypes",
+            "home-review-loop",
+            "home-mk2-left",
+            "home-mk2-right",
+        ] {
+            assert!(html.contains(&format!(r#"id="{id}""#)), "{id}: {html}");
         }
-        assert!(CardState::Open.card_hidden(Direction::Open));
-        assert!(CardState::Open.frame_mounted(Direction::Open));
-        assert!(CardState::Open.video_mounted());
-    }
-
-    /// 0119/0120: the card is dark and gone before the frame expands. The app's steps, the
-    /// stylesheet's animations and the prototype's script are one timeline, so a drift in any of
-    /// them fails here.
-    #[test]
-    fn the_open_sequence_fades_the_card_before_the_expansion() {
-        let total: u32 = OPEN_SEQUENCE.iter().map(|(delay, _)| delay).sum();
-        assert_eq!(total, 500, "the frame expands from 500ms");
-        assert_eq!(EXPAND_MS, 280, "the expansion lasts 280ms");
-
-        let css = include_str!("../../tailwind.css");
-        assert!(
-            css.contains("card-back-expand 280ms ease-out both"),
-            "{css}"
-        );
-        assert!(
-            css.contains("card-expander-in 180ms ease-out both"),
-            "{css}"
-        );
-        assert!(
-            css.contains("card-content-in 120ms ease-out 280ms both"),
-            "{css}"
-        );
-        assert!(
-            css.contains("[data-dir=\"open\"][data-state=\"faded\"] #tarot-card"),
-            "{css}"
-        );
-
-        let prototype = include_str!("../../../../SPEC/html/index.html");
-        assert!(prototype.contains("}, 300);"), "fade step: {prototype}");
-        assert!(prototype.contains("}, 500);"), "open step: {prototype}");
-        assert!(
-            prototype.contains("motion-safe:duration-[300ms]"),
-            "the turn is 300ms: {prototype}"
-        );
+        assert!(html.contains("Machinista Rust review dashboard"), "{html}");
+        assert!(html.contains("Roadmap to the Machinista MVP"), "{html}");
+        assert!(html.contains("MK2 acceptance checklist"), "{html}");
+        assert!(html.contains("Review surfaces"), "{html}");
+        assert!(html.contains("machinista probe mk2 --displays"), "{html}");
     }
 
     #[test]
-    fn the_states_are_the_prototypes_attribute_values() {
-        let values: Vec<&str> = [
-            CardState::Rest,
-            CardState::Flipped,
-            CardState::Faded,
-            CardState::Open,
-        ]
-        .map(CardState::as_str)
-        .into();
-        assert_eq!(values, ["rest", "flipped", "faded", "open"]);
-    }
-
-    /// 0047: the title is the hero's first child, directly under the header, and the card takes the
-    /// rest of the screen. The rest state is what the browser checks compare with the prototype.
-    /// 0113: the ground renders each stored mode, and `none` renders no layer at all.
-    #[test]
-    fn the_hero_ground_renders_each_background_mode() {
-        let render = |mode: &str, value: &str| {
-            dioxus_ssr::render_element(rsx! {
-                HeroGround { mode: mode.to_string(), value: value.to_string() }
-            })
-        };
-        let shader = render("shader", "sand");
-        assert!(shader.contains(r#"data-shader="sand""#), "{shader}");
-
-        let colour = render("color", "surface");
-        assert!(colour.contains(r#"class="hero-colour""#), "{colour}");
-        assert!(
-            colour.contains("background-color: var(--color-brut-surface)"),
-            "{colour}"
-        );
-
-        let image = render("image", "/content/media/home/hero.background?v=abc");
-        assert!(image.contains(r#"class="hero-image""#), "{image}");
-        assert!(
-            image.contains(r#"src="/content/media/home/hero.background?v=abc""#),
-            "{image}"
-        );
-
-        let none = render("none", "");
-        assert!(!none.contains("<canvas"), "{none}");
-        assert!(!none.contains("hero-colour"), "{none}");
-        assert!(!none.contains("hero-image"), "{none}");
-    }
-
-    #[test]
-    fn the_rest_state_mirrors_the_prototypes_hero() {
+    fn the_dashboard_is_not_the_soultek_card() {
         let html = dioxus_ssr::render_element(rsx! { Home {} });
-
-        assert!(html.contains(r#"id="home-hero""#), "{html}");
-        assert!(html.contains(r#"data-proto="home.hero""#), "{html}");
-        assert!(html.contains(r#"data-state="rest""#), "{html}");
-        assert!(html.contains(r#"data-dir="open""#), "{html}");
-        assert!(
-            html.contains("flex-1 flex flex-col px-4 pt-6 pb-6 gap-6"),
-            "{html}"
-        );
-        assert!(html.contains(r#"class="hero-ground""#), "{html}");
-        assert!(html.contains(r#"data-shader="sand""#), "{html}");
-        assert!(html.contains(r#"id="hero-title""#), "{html}");
-        assert!(html.contains(shared::site::PRODUCT_TAGLINE), "{html}");
-        assert!(!html.contains("hero-subtitle"), "{html}");
-        assert!(html.contains(r#"id="tarot-card""#), "{html}");
-        assert!(html.contains("h-[calc(100vh-15rem)]"), "{html}");
-        assert!(html.contains("card-inner"), "{html}");
-        // The frame is not in the document until the card is activated.
-        assert!(!html.contains(r#"id="card-video""#), "{html}");
+        assert!(!html.contains("tarot-card"), "{html}");
+        assert!(!html.contains("subscribe-form"), "{html}");
+        assert!(!html.contains("ImMoRtAL"), "{html}");
     }
 
-    /// 0050: the title carries the prototype's 0.3em word gap and its clamp; the app reads the same
-    /// values, not an older line.
     #[test]
-    fn the_title_carries_the_prototypes_gap_and_clamp() {
-        let html = dioxus_ssr::render_element(rsx! { Home {} });
-
-        assert!(html.contains("text-[clamp(1.5rem,7.2vw,4rem)]"), "{html}");
-        assert!(html.contains("[word-spacing:0.3em]"), "{html}");
-        assert!(!html.contains("7.5vw"), "{html}");
-    }
-
-    /// 0049: the expansion's start and end are measured in the card row (`100cqw`), so the row is
-    /// the inline-size container in the app too.
-    #[test]
-    fn the_card_row_is_the_expansions_container() {
-        let html = dioxus_ssr::render_element(rsx! { Home {} });
-
-        assert!(html.contains("[container-type:inline-size]"), "{html}");
-    }
-
-    /// 0052: the hover is a static glow (opacity only) and a 1.02 transform. No shadow is
-    /// animated, and the artwork is no longer clipped into a flat plane (`overflow-hidden`).
-    #[test]
-    fn the_card_hover_is_the_prototypes_quiet_glow() {
-        let html = dioxus_ssr::render_element(rsx! { Home {} });
-
-        assert!(html.contains("card-glow"), "{html}");
-        assert!(html.contains("blur-2xl"), "{html}");
-        assert!(html.contains("bg-brut-gold-light"), "{html}");
-        assert!(html.contains("pointer-events-none"), "{html}");
-        assert!(!html.contains("hover:shadow"), "{html}");
-        assert!(!html.contains("hover:scale-[1.03]"), "{html}");
-        assert!(
-            !html.contains("transition-[transform,box-shadow]"),
-            "{html}"
-        );
-        assert!(!html.contains("overflow-hidden"), "{html}");
-    }
-
-    /// The frame takes an `EventHandler`, which is built at `rsx!` time; a probe component supplies
-    /// it inside its render, where Dioxus has a runtime.
-    #[component]
-    fn FrameProbe(show_video: bool) -> Element {
-        rsx! {
-            CardVideo { show_video: show_video, onclose: move |_| {} }
-        }
-    }
-
-    fn render_frame(show_video: bool) -> String {
-        dioxus_ssr::render_element(rsx! { FrameProbe { show_video: show_video } })
-    }
-
-    /// 0051/0053: the frame has no title, keeps its bar height and names itself; the expander is
-    /// its only edge, and the content sits 6px inside it.
-    #[test]
-    fn the_open_frame_has_no_title_and_one_edge() {
-        let html = render_frame(false);
-
-        assert!(html.contains(r#"id="card-video""#), "{html}");
-        assert!(html.contains(r#"role="dialog""#), "{html}");
-        assert!(html.contains(r#"aria-modal="true""#), "{html}");
-        assert!(html.contains(r#"aria-label="Video""#), "{html}");
-        assert!(!html.contains("aria-labelledby"), "{html}");
-        assert!(!html.contains("card-video-title"), "{html}");
-        assert!(!html.contains("The Dancer"), "{html}");
-        assert!(html.contains("justify-end"), "{html}");
-        assert!(html.contains("min-h-[41px]"), "{html}");
-        assert!(
-            html.contains(
-                "absolute left-1/2 top-1/2 w-[calc(100%+2rem)] -translate-x-1/2 -translate-y-1/2 flex-col rounded-xl p-[6px]"
-            ),
-            "{html}"
-        );
-        assert!(html.contains("relative z-30 flex flex-col"), "{html}");
-        assert!(html.contains(r#"id="card-expander""#), "{html}");
-        assert!(html.contains(r#"id="card-video-close""#), "{html}");
-    }
-
-    /// 0034: the embed is created only in the open state, so nothing third-party loads before the
-    /// click and playback stops when the frame is closing.
-    #[test]
-    fn the_embed_exists_only_when_the_frame_is_open() {
-        let closed = render_frame(false);
-        let open = render_frame(true);
-
-        assert!(!closed.contains("<iframe"), "{closed}");
-        assert!(open.contains("<iframe"), "{open}");
-        assert!(
-            open.contains("https://www.youtube-nocookie.com/embed/"),
-            "{open}"
-        );
-    }
-
-    /// 0061: the page renders saved content with every id and marker unchanged.
-    #[component]
-    fn WithContent() -> Element {
-        let mut content = shared::site::content();
+    fn the_heading_comes_from_the_content_registry() {
+        let mut content = site::content();
         content.insert(
-            "hero.title",
-            shared::content::Value::Text("A saved title".into()),
+            "overview.title",
+            shared::content::Value::Text("Edited dashboard".into()),
         );
-        content.insert(
-            "card.image",
-            shared::content::Value::Media("/content/media/home/card.image?v=1".into()),
-        );
-        content.insert(
-            "card.video_id",
-            shared::content::Value::Text("abcDEF12345".into()),
-        );
-        provide_context(use_signal(|| content));
-        rsx! { Home {} }
-    }
-
-    #[test]
-    fn the_home_renders_saved_content() {
-        let html = dioxus_ssr::render_element(rsx! { WithContent {} });
-
-        assert!(html.contains("A saved title"), "{html}");
-        assert!(!html.contains(shared::site::PRODUCT_TAGLINE), "{html}");
-        assert!(
-            html.contains("/content/media/home/card.image?v=1"),
-            "{html}"
-        );
-        assert!(html.contains(r#"id="home-hero""#), "{html}");
-        assert!(html.contains(r#"data-proto="home.card""#), "{html}");
-    }
-
-    /// 0054/0119: the embed is created after the expansion has landed; the content fades in then.
-    #[test]
-    fn the_embed_is_created_when_the_expansion_has_landed() {
-        assert_eq!(EXPAND_MS, 280);
-        let css = include_str!("../../tailwind.css");
-        assert!(
-            css.contains("card-content-in 120ms ease-out 280ms both"),
-            "{css}"
-        );
+        let value = content.text("overview.title");
+        assert_eq!(value, "Edited dashboard");
     }
 }

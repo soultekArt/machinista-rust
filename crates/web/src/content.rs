@@ -283,17 +283,17 @@ mod tests {
     fn a_missing_or_empty_row_keeps_the_static_default() {
         let empty = merge(Page::Home, &[]);
         assert_eq!(
-            empty.image("card.image"),
-            "/static/soultek/card-the-dancer.png"
+            empty.text("overview.title"),
+            shared::site::default_for("overview.title").unwrap()
         );
-        assert!(empty.is_default("hero.title"));
+        assert!(empty.is_default("overview.title"));
 
-        let blank = merge(Page::Home, &[row("hero.title", "   ", "", "")]);
+        let blank = merge(Page::Home, &[row("overview.title", "   ", "", "")]);
         assert_eq!(
-            blank.text("hero.title"),
-            shared::site::default_for("hero.title").unwrap()
+            blank.text("overview.title"),
+            shared::site::default_for("overview.title").unwrap()
         );
-        assert!(blank.is_default("hero.title"));
+        assert!(blank.is_default("overview.title"));
     }
 
     #[test]
@@ -301,77 +301,16 @@ mod tests {
         let content = merge(
             Page::Home,
             &[row(
-                "hero.title",
-                "ImMoRtAL MemORIES (live)",
+                "overview.title",
+                "Live dashboard title",
                 "",
-                "2026-11-17 10:00:00.000Z",
+                "2026-12-07 10:00:00.000Z",
             )],
         );
-        assert_eq!(content.text("hero.title"), "ImMoRtAL MemORIES (live)");
-        assert!(!content.is_default("hero.title"));
-        // The trimmed value is what the page renders.
-        let padded = merge(Page::Home, &[row("hero.title", "  Live  ", "", "")]);
-        assert_eq!(padded.text("hero.title"), "Live");
-    }
-
-    #[test]
-    fn an_image_row_becomes_a_versioned_media_url() {
-        let content = merge(
-            Page::Home,
-            &[row(
-                "card.image",
-                "",
-                "card-the-dancer-abc.png",
-                "2026-11-17 10:00:00.000Z",
-            )],
-        );
-        assert_eq!(
-            content.image("card.image"),
-            "/content/media/home/card.image?v=cardthedancerabcpng"
-        );
-    }
-
-    #[test]
-    fn a_background_row_resolves_its_mode_and_image_url() {
-        let shader = merge(
-            Page::Home,
-            &[row("hero.background", " shader:sand ", "", "")],
-        );
-        assert_eq!(shader.text("hero.background"), "shader:sand");
-        assert!(!shader.is_default("hero.background"));
-
-        let colour = merge(
-            Page::Home,
-            &[row("hero.background", "color:surface", "", "")],
-        );
-        assert_eq!(colour.text("hero.background"), "color:surface");
-
-        let image = merge(
-            Page::Home,
-            &[row(
-                "hero.background",
-                "image",
-                "bg-abc.webp",
-                "2026-11-29 10:00:00.000Z",
-            )],
-        );
-        assert_eq!(
-            image.text("hero.background"),
-            "image:/content/media/home/hero.background?v=bgabcwebp"
-        );
-
-        // An image without an upload, and a value that is no longer an option, keep the default.
-        for rows in [
-            vec![row("hero.background", "image", "", "")],
-            vec![row("hero.background", "shader:gone", "", "")],
-        ] {
-            let content = merge(Page::Home, &rows);
-            assert_eq!(
-                content.text("hero.background"),
-                shared::site::default_for("hero.background").unwrap()
-            );
-            assert!(content.is_default("hero.background"));
-        }
+        assert_eq!(content.text("overview.title"), "Live dashboard title");
+        assert!(!content.is_default("overview.title"));
+        let padded = merge(Page::Home, &[row("overview.title", "  Live  ", "", "")]);
+        assert_eq!(padded.text("overview.title"), "Live");
     }
 
     #[test]
@@ -380,15 +319,15 @@ mod tests {
             Page::Home,
             &[
                 row("nope", "x", "", ""),
-                row("hero.title", "ok", "", ""),
-                row("card.alt", "", "", ""),
+                row("overview.title", "ok", "", ""),
+                row("overview.lead", "   ", "", ""),
             ],
         );
-        assert_eq!(content.text("hero.title"), "ok");
+        assert_eq!(content.text("overview.title"), "ok");
         assert_eq!(content.text("nope"), "");
         assert_eq!(
-            content.text("card.alt"),
-            shared::site::default_for("card.alt").unwrap()
+            content.text("overview.lead"),
+            shared::site::default_for("overview.lead").unwrap()
         );
     }
 
@@ -398,12 +337,18 @@ mod tests {
         let t0 = Instant::now();
         assert!(cache.get(t0).is_none());
 
-        cache.put(t0, merge(Page::Home, &[row("hero.title", "Live", "", "")]));
+        cache.put(
+            t0,
+            merge(Page::Home, &[row("overview.title", "Live", "", "")]),
+        );
         let hit = cache.get(t0 + Duration::from_secs(29)).expect("within ttl");
-        assert_eq!(hit.text("hero.title"), "Live");
+        assert_eq!(hit.text("overview.title"), "Live");
         assert!(cache.get(t0 + Duration::from_secs(30)).is_none());
 
-        cache.put(t0, merge(Page::Home, &[row("hero.title", "Live", "", "")]));
+        cache.put(
+            t0,
+            merge(Page::Home, &[row("overview.title", "Live", "", "")]),
+        );
         cache.invalidate();
         assert!(cache.get(t0).is_none());
     }

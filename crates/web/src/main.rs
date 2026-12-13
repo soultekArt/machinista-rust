@@ -2,7 +2,6 @@ mod app;
 mod layout;
 mod pages;
 mod pwa;
-mod subscribe;
 mod ui;
 
 #[cfg(feature = "preview")]

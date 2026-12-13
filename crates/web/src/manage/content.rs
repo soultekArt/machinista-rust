@@ -508,57 +508,12 @@ mod tests {
 
     #[test]
     fn the_registry_rules_are_enforced() {
-        assert!(validate(shared::site::DEFAULT_PAGE.key(), "nope", "x").is_err());
-        assert!(validate("other", "hero.title", "x").is_err());
-        assert!(validate(
-            shared::site::DEFAULT_PAGE.key(),
-            "card.image",
-            "https://example.test/a.png"
-        )
-        .is_err());
-        assert!(validate(
-            shared::site::DEFAULT_PAGE.key(),
-            "listen.spotify",
-            "ftp://example.test"
-        )
-        .is_err());
-        assert!(validate(
-            shared::site::DEFAULT_PAGE.key(),
-            "listen.spotify",
-            "https://example.test/a"
-        )
-        .is_ok());
-        assert!(validate(
-            shared::site::DEFAULT_PAGE.key(),
-            "header.contact_email",
-            "not-an-address"
-        )
-        .is_err());
-        assert!(validate(shared::site::DEFAULT_PAGE.key(), "card.video_id", "short").is_err());
-        assert!(validate(
-            shared::site::DEFAULT_PAGE.key(),
-            "card.video_id",
-            "L0pX3p9YzhU"
-        )
-        .is_ok());
-        assert!(validate(shared::site::DEFAULT_PAGE.key(), "hero.title", "   ").is_err());
-        assert!(validate(
-            shared::site::DEFAULT_PAGE.key(),
-            "hero.title",
-            &"x".repeat(200)
-        )
-        .is_err());
-    }
-
-    #[test]
-    fn a_background_must_be_one_of_its_options() {
         let page = shared::site::DEFAULT_PAGE.key();
-        for value in ["none", "color:surface", "shader:sand", "image"] {
-            assert!(validate(page, "hero.background", value).is_ok(), "{value}");
-        }
-        for value in ["shader:gone", "colour:red", "url:https://example.test"] {
-            assert!(validate(page, "hero.background", value).is_err(), "{value}");
-        }
+        assert!(validate(page, "nope", "x").is_err());
+        assert!(validate("other", "overview.title", "x").is_err());
+        assert!(validate(page, "overview.title", "Dashboard").is_ok());
+        assert!(validate(page, "overview.title", "   ").is_err());
+        assert!(validate(page, "overview.title", &"x".repeat(200)).is_err());
     }
 
     #[test]

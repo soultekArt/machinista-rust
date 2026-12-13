@@ -1,0 +1,59 @@
+{
+  "note": "Brightness is 0-127. Pads are keyed by logical slot 0-15, groups by letter A-H.",
+  "oracle": {
+    "branch": "beta",
+    "captured": "2026-12-07",
+    "checkout": "/home/riban/Apps/machinista",
+    "commit": "13f6259"
+  },
+  "reports": [
+    "827f000000000000000000000000000000400000000000000100000000000000",
+    "817f00007f000000000000000000000000000000000000000000000000000000000000000000000000000000007f00007f000000006414007f",
+    "8000007f0000000000007f7f000000000000000000000000000000000000000000000000007f0000000000000000007f00"
+  ],
+  "source": "app/mk2_protocol.py:28 (led_reports); captures/maschine-mk2-hardware-map.json (button_leds, group_leds, pads)",
+  "state": {
+    "buttons": {
+      "CONTROL": 127,
+      "MUTE": 1,
+      "PLAY": 100,
+      "REC": 20,
+      "SCENE": 64,
+      "SHIFT": 127
+    },
+    "groups": {
+      "A": [
+        127,
+        0,
+        0
+      ],
+      "H": [
+        0,
+        0,
+        127
+      ]
+    },
+    "pads": {
+      "0": [
+        127,
+        0,
+        0
+      ],
+      "12": [
+        0,
+        0,
+        127
+      ],
+      "15": [
+        127,
+        127,
+        0
+      ],
+      "3": [
+        0,
+        127,
+        0
+      ]
+    }
+  }
+}
