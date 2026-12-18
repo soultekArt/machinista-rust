@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Machinista
+Comment=Controller-first Maschine MK2/MK3 application
+Exec=machinista run
+Terminal=true
+Categories=AudioVideo;Audio;
+Keywords=maschine;midi;audio;controller;
+Icon=audio-card

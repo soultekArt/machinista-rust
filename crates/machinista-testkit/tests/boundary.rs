@@ -20,6 +20,7 @@ fn native_crates_do_not_depend_on_the_review_harness() {
     for crate_name in [
         "machinista-core",
         "machinista-controller",
+        "machinista-audio",
         "machinista-testkit",
         "machinista-app",
     ] {
@@ -50,6 +51,7 @@ fn the_workspace_lists_the_product_and_the_harness() {
         "crates/web",
         "crates/machinista-core",
         "crates/machinista-controller",
+        "crates/machinista-audio",
         "crates/machinista-testkit",
         "crates/machinista-app",
     ] {

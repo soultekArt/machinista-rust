@@ -1,0 +1,16 @@
+[package]
+name = "machinista-audio"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+cpal = "0.17"
+hound = "3.5"
+machinista-core = { path = "../machinista-core" }
+rubato = "5.1"
+rtrb = "0.4"
+thiserror = "2"
+
+[dev-dependencies]
+tempfile = "3"

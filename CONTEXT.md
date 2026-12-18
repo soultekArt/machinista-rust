@@ -22,8 +22,19 @@ serves `SPEC/html` raw and the app serves `/static` from `SPEC/assets`.
 `SPEC/archive/`; `SPEC/setup/FEATURE-template-review.md` keeps the template-review brief that
 `FEATURE.md` replaced on 2026-12-06.
 
+**Repositories.** The application is **https://github.com/soultekArt/machinista-rust** (`origin`),
+public and independent (not a GitHub fork of the template). The template is
+**https://github.com/BobProf-Coften/web-app-rust** (remote `template`). Application changes -
+`crates/machinista-*`, `FEATURE.md`, prototypes and assets, `SPEC/plans|tickets|archive`, design,
+packaging and app docs - go to this repository's `run/NNNN-<slug>` branch and PR. Template changes -
+`.agents/skills/`, `AGENTS.md`, `SPEC/WORKFLOW.md`, `SPEC/NUMBERING.md`, `scripts/`, the
+`crates/web`/`crates/shared` harness and the template docs - go to a branch and PR in the template
+repository, never into an app run. The template `init-app` task for the split is PR #6 there;
+Milestone 0 was merged as app PR #1 (`c1ae0fa`).
+
 **Stack.** Native product: Rust 2024, `clap`, `serde`/`serde_json`/`toml`, hidraw through `std::fs` + `libc`,
-libusb through a small FFI binding for the MK3 display, `midir`, `cpal`/`alsa` from Milestone 1,
+libusb through a small FFI binding for the MK3 display, `midir`, `cpal`/`alsa`, `hound`, `rubato`
+and `rtrb` from Milestone 1,
 `tiny-skia`/`fontdue` for MK3/MK2 drawing, `crossbeam-channel` and `rtrb` for the real-time
 boundary, `thiserror`/`anyhow`, `tracing`. Review harness: Dioxus 0.7
 fullstack, Tailwind v4, PocketBase, Podman/Docker Compose. The two layers never import each other.
@@ -34,14 +45,15 @@ harness keeps this machinery for its dashboard and later browser page; this run 
 Machinista content fields. An *editor* is the PocketBase account that signs in at `/manage`.
 
 **Where things live.**
-- `crates/machinista-core` - config (XDG/TOML), errors, exit codes, logging, later the project
-  model, validation and presets.
+- `crates/machinista-core` - config (XDG/TOML), errors, exit codes, logging and the lossless
+  `schema_version: 1` project document; the full typed song model and presets come in Milestone 2.
 - `crates/machinista-controller` - `Controller` trait, MK2 and MK3 drivers, transports (HID,
   replay/sim), display encoders, LED state, protocol constants with cited golden tests.
 - `crates/machinista-testkit` - fixtures, replay helpers, golden-frame and report comparison.
 - `crates/machinista-app` - the `machinista` binary: CLI (`run`, `devices`, `doctor`,
   `probe mk2|mk3|midi`), wiring, hotplug supervision, lifecycle.
-- `crates/machinista-audio` - Milestone 1 onward; not created empty in this run.
+- `crates/machinista-audio` - cpal output host, offline renderer, WAV decode/resample and the
+  preloaded pad-1 voice; the full sampler arrives in Milestone 2.
 - `crates/web` - the Dioxus review harness: review dashboard, `/manage`, the preview shell,
   Inspect, comments, `/static` and the browser checks. Template-owned modules stay template-owned.
 - `crates/shared` - the review vocabulary and the application-owned registry/identity for the
@@ -86,6 +98,8 @@ See `SPEC/DESIGN.md` for design rules and `SPEC/WORKFLOW.md` for the enforceable
 `SPEC/adr/README.md`); plans in `SPEC/plans/` hold the reasoning for one change only.
 
 ## Changelog
+
+- **2026-12-18** - Milestone 1 MVP shipped and the run closed (plan 0138, tickets 0139-0147, archived). `crates/machinista-audio` adds the cpal/ALSA output host (48 kHz/256 frames/stereo, 44.1 kHz offline-tested), the 440 Hz test tone, the preloaded synthetic pad-1 WAV, Shift+MUTE/Ctrl-C panic, peak/xrun telemetry, `probe audio --soak` with a fatal stream latch and a test-only allocation guard. `machinista-core::project` reads and atomically saves the lossless `schema_version: 1` format (unknown fields preserved) through `import-project`/`save-project`; `install.sh` + udev/desktop entry/optional user unit; CI adds the Ubuntu 22.04/Fedora/Arch matrix and release artifact. Evidence: `cargo test --workspace`, both web test sets (42/42, 59/59), clippy `-D warnings`, fmt, `./scripts/commit-gate.sh --full` exit 0 (browser 35/35), `./scripts/check-install.sh` and `./scripts/check-project-oracle.sh` pass; MK2 acceptance signed 2026-12-17 (PAD 1, Shift+MUTE, 10-minute real-time PipeWire soak 600.1 s / 112,511 callbacks / 0 xruns; display-update sub-check deferred to Milestone 2). `cargo audit`/`cargo deny` not installed locally; CI runs them.
 
 - **2026-12-08** - Milestone 0 shipped and the run closed (plan 0121, tickets 0122-0137, archived).
   All tickets are done; the MK2 acceptance procedure passed on the device on 2026-12-08. The oracle build and the golden `fixtures/` capture (MK2 input/pads/LEDs/

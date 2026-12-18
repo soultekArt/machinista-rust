@@ -4,6 +4,7 @@ members = [
   "crates/web",
   "crates/machinista-core",
   "crates/machinista-controller",
+  "crates/machinista-audio",
   "crates/machinista-testkit",
   "crates/machinista-app",
 ]

@@ -2,14 +2,21 @@
 //! probe (tickets 0132-0134) and the audio engine (Milestone 1) land in their own tickets.
 
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use clap::{Parser, Subcommand};
 use machinista_app::probe::{
-    EventRow, OutputTransport, replay, send_led_walk, send_mk3_test_frames, send_test_card,
+    EventRow, OutputTransport, midi, replay, send_led_walk, send_mk3_test_frames, send_test_card,
     session::{Action, Soak, Supervisor, parse_duration},
 };
+use machinista_audio::{
+    AudioCommand, AudioSettings, BufferReport, RunningStream, SampleBuffer, StreamHost, StreamInfo,
+    bundled_pad1, load_wav,
+};
+use machinista_controller::ControlEvent;
+use machinista_controller::mk2::input::button_name;
 use machinista_controller::mk2::open::{
     DEV_ROOT, Discovery, Mk2Hid, SYSFS_CLASS_HIDRAW, UDEV_RELOAD, discover, hidraw_nodes, udev_rule,
 };
@@ -17,7 +24,7 @@ use machinista_controller::mk2::settings::{DisplaySettings, configure_displays};
 use machinista_controller::mk3::open::{
     Mk3Discovery, Mk3Display, discover as discover_mk3, display_interface,
 };
-use machinista_core::{Config, ExitCode, LogLevel, VERSION, Xdg, init_logging};
+use machinista_core::{Config, ExitCode, LogLevel, Xdg, init_logging};
 use midir::{MidiInput, MidiOutput};
 
 static INTERRUPTED: AtomicBool = AtomicBool::new(false);
@@ -66,6 +73,18 @@ enum Command {
     Devices,
     /// Check the configuration paths and the log location.
     Doctor,
+    /// Validate a schema_version 1 project and print a summary.
+    ImportProject {
+        /// The project JSON file.
+        path: PathBuf,
+    },
+    /// Load, validate and atomically save a project.
+    SaveProject {
+        /// The project JSON file to read.
+        input: PathBuf,
+        /// The project JSON file to write.
+        output: PathBuf,
+    },
     /// Probe one surface without starting the app.
     Probe {
         /// The surface to probe: mk2, mk3, midi or audio.
@@ -97,6 +116,18 @@ enum Command {
         /// Write the raw input stream to a JSONL file.
         #[arg(long, value_name = "FILE")]
         capture: Option<PathBuf>,
+        /// Play the 440 Hz test tone and exit (audio probe).
+        #[arg(long)]
+        tone: bool,
+        /// Audio output device name (audio probe; empty = default).
+        #[arg(long, value_name = "NAME")]
+        device: Option<String>,
+        /// Master gain in dB, -60..0 (audio probe).
+        #[arg(long, value_name = "DB", allow_hyphen_values = true)]
+        gain: Option<f32>,
+        /// WAV file to load on pad 1 instead of the bundled sample (audio probe).
+        #[arg(long, value_name = "FILE")]
+        sample: Option<PathBuf>,
     },
 }
 
@@ -134,14 +165,11 @@ fn execute(cli: Cli) -> i32 {
         "machinista"
     );
     match action {
-        Command::Run => {
-            println!(
-                "machinista {VERSION}: the controller app starts in Milestone 1 (see docs/oracle.md)"
-            );
-            ExitCode::Success.into()
-        }
+        Command::Run => run_app(&config),
         Command::Devices => devices(),
         Command::Doctor => doctor(&config_path, &config, level, &xdg),
+        Command::ImportProject { path } => import_project(&path),
+        Command::SaveProject { input, output } => save_project(&input, &output),
         Command::Probe {
             surface,
             info,
@@ -153,9 +181,34 @@ fn execute(cli: Cli) -> i32 {
             soak,
             replay,
             capture,
+            tone,
+            device,
+            gain,
+            sample,
         } => {
             if surface == "midi" {
                 return probe_midi(&config, list);
+            }
+            if surface == "audio" {
+                return probe_audio(
+                    &config,
+                    &ProbeOptions {
+                        config: &config,
+                        info,
+                        displays,
+                        controls,
+                        leds,
+                        frames,
+                        list,
+                        soak,
+                        replay,
+                        capture,
+                        tone,
+                        device,
+                        gain,
+                        sample,
+                    },
+                );
             }
             if surface == "mk3" {
                 return probe_mk3(ProbeOptions {
@@ -169,6 +222,10 @@ fn execute(cli: Cli) -> i32 {
                     soak,
                     replay,
                     capture,
+                    tone,
+                    device,
+                    gain,
+                    sample,
                 });
             }
             if surface != "mk2" {
@@ -185,6 +242,10 @@ fn execute(cli: Cli) -> i32 {
                 soak,
                 replay,
                 capture,
+                tone,
+                device,
+                gain,
+                sample,
             })
         }
     }
@@ -202,6 +263,10 @@ struct ProbeOptions<'a> {
     soak: Option<String>,
     replay: Option<PathBuf>,
     capture: Option<PathBuf>,
+    tone: bool,
+    device: Option<String>,
+    gain: Option<f32>,
+    sample: Option<PathBuf>,
 }
 
 fn sysfs_root() -> PathBuf {
@@ -246,12 +311,50 @@ fn udev_block() -> String {
     )
 }
 
+fn import_project(path: &Path) -> i32 {
+    match machinista_core::ProjectDocument::load(path) {
+        Ok(project) => {
+            println!("project: {}", project.name);
+            println!("tempo: {:.2}", project.tempo.as_f64().unwrap_or(0.0));
+            println!("groups: {}", project.groups().map_or(0, Vec::len));
+            println!("scenes: {}", project.scenes().map_or(0, Vec::len));
+            println!("song: {}", project.song().map_or(0, Vec::len));
+            println!("preserved fields: {}", project.preserved_fields());
+            ExitCode::Success.into()
+        }
+        Err(error) => {
+            eprintln!("error: {error}");
+            ExitCode::from(&error).into()
+        }
+    }
+}
+
+fn save_project(input: &Path, output: &Path) -> i32 {
+    let project = match machinista_core::ProjectDocument::load(input) {
+        Ok(project) => project,
+        Err(error) => {
+            eprintln!("error: {error}");
+            return ExitCode::from(&error).into();
+        }
+    };
+    match project.save(output) {
+        Ok(()) => {
+            println!("saved: {}", output.display());
+            ExitCode::Success.into()
+        }
+        Err(error) => {
+            eprintln!("error: {error}");
+            ExitCode::from(&error).into()
+        }
+    }
+}
+
 fn devices() -> i32 {
-    match discover(&sysfs_root(), &dev_root()) {
+    let controller = match discover(&sysfs_root(), &dev_root()) {
         Discovery::Ready(device) => {
             println!("controller: MK2 at {} (17cc:1140)", device.path.display());
             println!("input report: 0x01 (25 bytes), pads: 0x20 (65 bytes)");
-            ExitCode::Success.into()
+            ExitCode::Success
         }
         Discovery::PermissionDenied(device) => {
             println!(
@@ -259,25 +362,71 @@ fn devices() -> i32 {
                 device.path.display()
             );
             println!("install this udev rule:\n{}", udev_block());
-            ExitCode::Device.into()
+            ExitCode::Device
         }
         Discovery::NotFound => {
             println!("controller: no controller found (17cc:1140)");
             print_hidraw_nodes();
             println!("hint: check the cable and port; a charge-only cable or a hub can hide it");
-            ExitCode::Success.into()
+            ExitCode::Success
         }
         Discovery::Malformed { path, detail } => {
             println!(
                 "controller: unusable hidraw node {} ({detail})",
                 path.display()
             );
-            ExitCode::Device.into()
+            ExitCode::Device
         }
         Discovery::Io { path, detail } => {
             println!("controller: {} ({detail})", path.display());
-            ExitCode::Device.into()
+            ExitCode::Device
         }
+    };
+    print_audio_devices();
+    print_midi_devices();
+    controller.into()
+}
+
+fn print_audio_devices() {
+    let list = machinista_audio::list();
+    if list.playback.is_empty() {
+        println!("audio playback: none");
+    } else {
+        for device in &list.playback {
+            let marker = if device.is_default { " (default)" } else { "" };
+            println!("audio playback: {}{marker}", device.capability_line());
+        }
+    }
+    if list.capture.is_empty() {
+        println!("audio capture: none");
+    } else {
+        for device in &list.capture {
+            let marker = if device.is_default { " (default)" } else { "" };
+            println!("audio capture: {}{marker}", device.capability_line());
+        }
+    }
+}
+
+fn print_midi_devices() {
+    match MidiInput::new("machinista devices") {
+        Ok(input) => {
+            let names: Vec<String> = port_names(&input)
+                .into_iter()
+                .map(|(name, _)| name)
+                .collect();
+            println!("{}", midi::ports_line("inputs", &names));
+        }
+        Err(error) => println!("midi inputs: unavailable ({error})"),
+    }
+    match MidiOutput::new("machinista devices") {
+        Ok(output) => {
+            let names: Vec<String> = output_ports(&output)
+                .into_iter()
+                .map(|(name, _)| name)
+                .collect();
+            println!("{}", midi::ports_line("outputs", &names));
+        }
+        Err(error) => println!("midi outputs: unavailable ({error})"),
     }
 }
 
@@ -324,6 +473,8 @@ impl Command {
             Command::Run => "run",
             Command::Devices => "devices",
             Command::Doctor => "doctor",
+            Command::ImportProject { .. } => "import-project",
+            Command::SaveProject { .. } => "save-project",
             Command::Probe { .. } => "probe",
         }
     }
@@ -366,6 +517,36 @@ fn doctor(config_path: &std::path::Path, config: &Config, level: LogLevel, xdg: 
         }
     }
     println!("audio: {}", audio_status());
+    println!(
+        "audio config: rate {} buffer {} gain {:.1} dB device {}",
+        config.audio.sample_rate,
+        config.audio.buffer_frames,
+        config.audio.gain,
+        if config.audio.device.is_empty() {
+            "default"
+        } else {
+            &config.audio.device
+        }
+    );
+    match machinista_audio::output_support(&config.audio.device) {
+        Some(support) => {
+            let ok = support.supports_stereo_f32(config.audio.sample_rate);
+            println!(
+                "audio output: {} ({} ch, {}-{} Hz, {})",
+                support.name,
+                support.channels,
+                support.min_rate,
+                support.max_rate,
+                support.sample_formats.join("/")
+            );
+            println!(
+                "audio rate: {} Hz f32 stereo {}",
+                config.audio.sample_rate,
+                if ok { "ok" } else { "unsupported" }
+            );
+        }
+        None => println!("audio output: none (no playback device reported)"),
+    }
     println!("udev: {}", udev_status());
     ExitCode::Success.into()
 }
@@ -476,6 +657,475 @@ fn probe_replay(path: &Path, options: &ProbeOptions<'_>) -> i32 {
     }
     println!("probe mk2: choose --info, --displays, --controls or --leds");
     ExitCode::User.into()
+}
+
+fn run_app(config: &Config) -> i32 {
+    let settings = AudioSettings::from(&config.audio);
+    let (sample, label) = match load_pad_sample(None, settings.sample_rate) {
+        Ok(value) => value,
+        Err((code, message)) => {
+            eprintln!("error: {message}");
+            return code.into();
+        }
+    };
+    let mut stream = match StreamHost::start_with_sample(&settings, Some(Arc::new(sample))) {
+        Ok(stream) => stream,
+        Err(error) => {
+            eprintln!("error: {error}");
+            return ExitCode::Audio.into();
+        }
+    };
+    print_audio_stream(stream.info());
+    println!("audio sample: {label}");
+    install_interrupt_handler();
+    audio_controller_loop(&mut stream, config, true, false)
+}
+
+fn probe_audio(config: &Config, options: &ProbeOptions<'_>) -> i32 {
+    let settings = AudioSettings {
+        device: options
+            .device
+            .clone()
+            .unwrap_or_else(|| config.audio.device.clone()),
+        sample_rate: config.audio.sample_rate,
+        buffer_frames: config.audio.buffer_frames,
+        gain: options.gain.unwrap_or(config.audio.gain),
+    };
+    if !settings.gain.is_finite() || !(-60.0..=0.0).contains(&settings.gain) {
+        eprintln!("error: --gain must be between -60 and 0 dB");
+        return ExitCode::User.into();
+    }
+    if options.info {
+        return match machinista_audio::output_support(&settings.device) {
+            Some(support) => {
+                println!(
+                    "audio output: {} ({} ch, {}-{} Hz, {})",
+                    support.name,
+                    support.channels,
+                    support.min_rate,
+                    support.max_rate,
+                    support.sample_formats.join("/")
+                );
+                println!(
+                    "audio support: {} Hz stereo f32 {}",
+                    settings.sample_rate,
+                    if support.supports_stereo_f32(settings.sample_rate) {
+                        "ok"
+                    } else {
+                        "unsupported"
+                    }
+                );
+                ExitCode::Success.into()
+            }
+            None => {
+                println!(
+                    "audio: no output device named `{}`; run `machinista devices`",
+                    if settings.device.is_empty() {
+                        "default"
+                    } else {
+                        &settings.device
+                    }
+                );
+                ExitCode::Audio.into()
+            }
+        };
+    }
+    let (sample, label) = if options.tone {
+        (None, None)
+    } else {
+        match load_pad_sample(options.sample.as_deref(), settings.sample_rate) {
+            Ok((sample, label)) => (Some(sample), Some(label)),
+            Err((code, message)) => {
+                eprintln!("error: {message}");
+                return code.into();
+            }
+        }
+    };
+    let mut stream = match StreamHost::start_with_sample(&settings, sample.map(Arc::new)) {
+        Ok(stream) => stream,
+        Err(error) => {
+            eprintln!("error: {error}");
+            return ExitCode::Audio.into();
+        }
+    };
+    print_audio_stream(stream.info());
+    if let Some(label) = label {
+        println!("audio sample: {label}");
+    }
+    install_interrupt_handler();
+    if let Some(text) = &options.soak {
+        return probe_audio_soak(&mut stream, text);
+    }
+    if let Err(error) = play_tone(&mut stream, 2.0) {
+        eprintln!("error: {error}");
+        return ExitCode::Audio.into();
+    }
+    if options.tone {
+        print_audio_stats(&stream);
+        return if stream.stats().fatal() {
+            ExitCode::Audio.into()
+        } else {
+            ExitCode::Success.into()
+        };
+    }
+    if let Some(path) = &options.replay {
+        return probe_audio_replay(path, &mut stream);
+    }
+    audio_controller_loop(&mut stream, config, false, true)
+}
+
+fn probe_audio_soak(stream: &mut RunningStream, text: &str) -> i32 {
+    let duration = match parse_duration(text) {
+        Ok(duration) => duration,
+        Err(error) => {
+            eprintln!("error: {error}");
+            return ExitCode::User.into();
+        }
+    };
+    let start = Instant::now();
+    let mut warm: Option<machinista_audio::StatsSnapshot> = None;
+    let mut last_retrigger = Instant::now();
+    let _ = stream.send(AudioCommand::ToneStart { seconds: 0.9 });
+    let _ = stream.send(AudioCommand::NoteOn {
+        slot: 0,
+        velocity: 4_095,
+    });
+    while start.elapsed() < duration && !interrupted() {
+        if stream.stats().fatal() {
+            break;
+        }
+        if last_retrigger.elapsed() >= Duration::from_secs(1) {
+            last_retrigger = Instant::now();
+            let _ = stream.send(AudioCommand::NoteOff { slot: 0 });
+            let _ = stream.send(AudioCommand::NoteOn {
+                slot: 0,
+                velocity: 4_095,
+            });
+            let _ = stream.send(AudioCommand::ToneStart { seconds: 0.9 });
+        }
+        if warm.is_none() && start.elapsed() >= Duration::from_secs(1) {
+            warm = Some(stream.stats().snapshot());
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let _ = stream.send(AudioCommand::Panic);
+    std::thread::sleep(Duration::from_millis(100));
+    let stats = stream.stats().snapshot();
+    let warm = warm.unwrap_or_default();
+    let xruns = stats.xruns.saturating_sub(warm.xruns);
+    let errors = stats.errors.saturating_sub(warm.errors);
+    println!(
+        "audio soak: {:.1}s callbacks={} frames={} xruns={} errors={} lost={} peak_db={:.1} max_peak_db={:.1}",
+        start.elapsed().as_secs_f64(),
+        stats.callbacks,
+        stats.frames,
+        xruns,
+        errors,
+        stats.fatal,
+        db(stats.peak),
+        db(stats.max_peak),
+    );
+    if xruns == 0 && errors == 0 && !stats.fatal {
+        ExitCode::Success.into()
+    } else {
+        ExitCode::Audio.into()
+    }
+}
+
+fn db(value: f32) -> f32 {
+    if value > 0.0 {
+        20.0 * value.log10()
+    } else {
+        -120.0
+    }
+}
+
+fn load_pad_sample(
+    path: Option<&Path>,
+    rate: u32,
+) -> Result<(SampleBuffer, String), (ExitCode, String)> {
+    let (sample, label, code) = match path {
+        Some(path) => (load_wav(path), path.display().to_string(), ExitCode::User),
+        None => (
+            bundled_pad1(),
+            "assets/audio/pad1-440.wav".to_owned(),
+            ExitCode::Internal,
+        ),
+    };
+    let sample = sample.map_err(|error| (code, error.to_string()))?;
+    let source_rate = sample.sample_rate();
+    let sample = sample
+        .resample_to(rate)
+        .map_err(|error| (code, error.to_string()))?;
+    let frames = sample.frames();
+    Ok((
+        sample,
+        format!("{label} ({source_rate} Hz -> {rate} Hz, {frames} frames)"),
+    ))
+}
+
+fn play_tone(stream: &mut RunningStream, seconds: f32) -> Result<(), String> {
+    stream
+        .send(AudioCommand::ToneStart { seconds })
+        .map_err(|error| error.to_string())?;
+    let start = Instant::now();
+    let duration = Duration::from_secs_f32(seconds + 0.1);
+    while start.elapsed() < duration && !interrupted() {
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let _ = stream.send(AudioCommand::ToneStop);
+    std::thread::sleep(Duration::from_millis(100));
+    Ok(())
+}
+
+fn probe_audio_replay(path: &Path, stream: &mut RunningStream) -> i32 {
+    let rows = match replay::read(path) {
+        Ok(rows) => rows,
+        Err(error) => {
+            eprintln!("error: {error}");
+            return ExitCode::User.into();
+        }
+    };
+    let start = Instant::now();
+    let base = rows.first().map(|row| row.elapsed_ns).unwrap_or(0);
+    let mut shift = false;
+    for row in &rows {
+        let due = Duration::from_nanos((row.elapsed_ns - base).max(0) as u64);
+        while start.elapsed() < due && !interrupted() {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        if interrupted() {
+            break;
+        }
+        handle_audio_row(stream, row, &mut shift, true);
+    }
+    let _ = stream.send(AudioCommand::Panic);
+    std::thread::sleep(Duration::from_millis(100));
+    print_audio_stats(stream);
+    if stream.stats().fatal() {
+        ExitCode::Audio.into()
+    } else {
+        ExitCode::Success.into()
+    }
+}
+
+fn handle_audio_row(stream: &mut RunningStream, row: &EventRow, shift: &mut bool, verbose: bool) {
+    match (row.kind, row.control.as_str()) {
+        ("pad_on", "PAD_1") => {
+            let velocity = row.value.parse::<u16>().unwrap_or(4_095);
+            let _ = stream.send(AudioCommand::NoteOn { slot: 0, velocity });
+            if verbose {
+                println!("audio: pad 1 on ({velocity})");
+            }
+        }
+        ("pad_off", "PAD_1") => {
+            let _ = stream.send(AudioCommand::NoteOff { slot: 0 });
+            if verbose {
+                println!("audio: pad 1 off");
+            }
+        }
+        ("button", "SHIFT") => *shift = row.value != "0",
+        ("button", "MUTE") if row.value != "0" && *shift => {
+            let _ = stream.send(AudioCommand::Panic);
+            println!("audio: panic (Shift+MUTE)");
+        }
+        _ => {}
+    }
+}
+
+fn handle_audio_event(
+    stream: &mut RunningStream,
+    event: ControlEvent,
+    shift: &mut bool,
+    verbose: bool,
+) {
+    match event {
+        ControlEvent::PadOn { slot: 0, pressure } => {
+            let _ = stream.send(AudioCommand::NoteOn {
+                slot: 0,
+                velocity: pressure,
+            });
+            if verbose {
+                println!("audio: pad 1 on ({pressure})");
+            }
+        }
+        ControlEvent::PadOff { slot: 0, .. } => {
+            let _ = stream.send(AudioCommand::NoteOff { slot: 0 });
+            if verbose {
+                println!("audio: pad 1 off");
+            }
+        }
+        ControlEvent::Button { control, pressed } => match button_name(control) {
+            "SHIFT" => *shift = pressed,
+            "MUTE" if pressed && *shift => {
+                let _ = stream.send(AudioCommand::Panic);
+                println!("audio: panic (Shift+MUTE)");
+            }
+            _ => {}
+        },
+        _ => {}
+    }
+}
+
+fn audio_controller_loop(
+    stream: &mut RunningStream,
+    config: &Config,
+    wait: bool,
+    verbose: bool,
+) -> i32 {
+    let mut supervisor = Supervisor::new(config.controller.retry_ms);
+    let mut hid: Option<Mk2Hid> = None;
+    let mut decoders = replay::Decoders::new();
+    let mut buffer = [0u8; 512];
+    let mut shift = false;
+    let mut next_scan = Instant::now();
+    let mut reported = false;
+    let start = Instant::now();
+    let mut audio_lost = false;
+    loop {
+        if interrupted() {
+            break;
+        }
+        if stream.stats().fatal() {
+            audio_lost = true;
+            break;
+        }
+        if hid.is_none() {
+            if Instant::now() < next_scan {
+                std::thread::sleep(Duration::from_millis(50));
+                continue;
+            }
+            let mut found = false;
+            match discover(&sysfs_root(), &dev_root()) {
+                Discovery::Ready(device) => {
+                    found = true;
+                    supervisor.tick(true);
+                    match Mk2Hid::open(&device.path) {
+                        Ok(handle) => {
+                            println!("audio: controller connected at {}", device.path.display());
+                            hid = Some(handle);
+                        }
+                        Err(error) => {
+                            eprintln!("warning: cannot open {}: {error:?}", device.path.display());
+                        }
+                    }
+                }
+                Discovery::PermissionDenied(device) => {
+                    supervisor.tick(false);
+                    if !reported {
+                        println!(
+                            "audio: {} is not readable; install this udev rule:\n{}",
+                            device.path.display(),
+                            udev_block()
+                        );
+                        reported = true;
+                    }
+                }
+                Discovery::NotFound => {
+                    supervisor.tick(false);
+                    if !reported {
+                        println!(
+                            "audio: no controller found (17cc:1140); connect the MK2 or use --tone"
+                        );
+                        reported = true;
+                    }
+                }
+                Discovery::Malformed { path, detail } => {
+                    supervisor.tick(false);
+                    if !reported {
+                        println!("audio: unusable node {} ({detail})", path.display());
+                        reported = true;
+                    }
+                }
+                Discovery::Io { path, detail } => {
+                    supervisor.tick(false);
+                    if !reported {
+                        println!("audio: {} ({detail})", path.display());
+                        reported = true;
+                    }
+                }
+            }
+            next_scan = Instant::now() + supervisor.retry();
+            if !wait && !found {
+                return ExitCode::Success.into();
+            }
+            continue;
+        }
+
+        let mut lost = false;
+        let mut idle = false;
+        if let Some(handle) = hid.as_mut() {
+            for _ in 0..64 {
+                let elapsed_ns = start.elapsed().as_nanos() as i64;
+                match handle.read_report(&mut buffer) {
+                    Ok(0) => break,
+                    Ok(count) => {
+                        let (_, events) = decoders.decode(&buffer[..count], elapsed_ns);
+                        for event in events {
+                            handle_audio_event(stream, event, &mut shift, verbose);
+                        }
+                    }
+                    Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
+                        for event in decoders.idle(elapsed_ns) {
+                            handle_audio_event(stream, event, &mut shift, verbose);
+                        }
+                        idle = true;
+                        break;
+                    }
+                    Err(error) => {
+                        eprintln!("warning: controller read failed: {error}");
+                        lost = true;
+                        break;
+                    }
+                }
+            }
+        }
+        if lost {
+            println!("audio: controller disconnected; waiting for it to return");
+            hid = None;
+            supervisor.tick(false);
+            reported = false;
+            next_scan = Instant::now();
+        }
+        if idle {
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    }
+    let _ = stream.send(AudioCommand::Panic);
+    print_audio_stats(stream);
+    if audio_lost {
+        ExitCode::Audio.into()
+    } else {
+        ExitCode::Success.into()
+    }
+}
+
+fn print_audio_stream(info: &StreamInfo) {
+    println!("audio device: {}", info.device);
+    println!(
+        "audio format: {} Hz, {} ch, {}",
+        info.sample_rate, info.channels, info.sample_format
+    );
+    match info.buffer {
+        BufferReport::Fixed(frames) => println!("audio buffer: {frames} frames"),
+        BufferReport::DeviceDefault => {
+            println!("audio buffer: device default (the requested fixed block was refused)")
+        }
+    }
+}
+
+fn print_audio_stats(stream: &machinista_audio::RunningStream) {
+    let stats = stream.stats().snapshot();
+    println!(
+        "audio stats: callbacks {} frames {} xruns {} errors {} lost {} peak {:.3} max_peak {:.3}",
+        stats.callbacks,
+        stats.frames,
+        stats.xruns,
+        stats.errors,
+        stats.fatal,
+        stats.peak,
+        stats.max_peak
+    );
 }
 
 fn run_soak_live(options: &ProbeOptions<'_>, duration: Duration) -> i32 {

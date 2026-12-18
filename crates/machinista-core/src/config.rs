@@ -125,8 +125,33 @@ pub struct MidiConfig {
     pub output: Option<String>,
 }
 
+/// The `[audio]` table (ticket 0140).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct AudioConfig {
+    /// Output device name; empty selects the system default.
+    pub device: String,
+    /// Output sample rate in Hz. 48000 is the default; 44100 is tested.
+    pub sample_rate: u32,
+    /// Requested output block in frames; the device may choose a different one.
+    pub buffer_frames: u32,
+    /// Master gain in dB, from -60 (silent) to 0 (unity).
+    pub gain: f32,
+}
+
+impl Default for AudioConfig {
+    fn default() -> AudioConfig {
+        AudioConfig {
+            device: String::new(),
+            sample_rate: 48_000,
+            buffer_frames: 256,
+            gain: -6.0,
+        }
+    }
+}
+
 /// The whole `config.toml`. A missing file is the defaults.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Config {
     /// The `[log]` table.
@@ -135,6 +160,8 @@ pub struct Config {
     pub controller: ControllerConfig,
     /// The `[midi]` table.
     pub midi: MidiConfig,
+    /// The `[audio]` table.
+    pub audio: AudioConfig,
 }
 
 /// Why a config file could not be used.
@@ -232,6 +259,21 @@ impl Config {
                 "controller.mk2.contrast",
                 "must be between 0 and 100",
             ));
+        }
+        if !(8_000..=192_000).contains(&self.audio.sample_rate) {
+            return Err(invalid(
+                "audio.sample_rate",
+                "must be between 8000 and 192000 Hz",
+            ));
+        }
+        if !(64..=4_096).contains(&self.audio.buffer_frames) {
+            return Err(invalid(
+                "audio.buffer_frames",
+                "must be between 64 and 4096 frames",
+            ));
+        }
+        if !(-60.0..=0.0).contains(&self.audio.gain) {
+            return Err(invalid("audio.gain", "must be between -60 and 0 dB"));
         }
         Ok(())
     }

@@ -18,6 +18,10 @@ fn a_missing_config_file_is_the_defaults() {
     assert_eq!(config.controller.retry_ms, 1500);
     assert_eq!(config.controller.mk2.brightness, 80);
     assert_eq!(config.controller.mk2.contrast, 60);
+    assert_eq!(config.audio.device, "");
+    assert_eq!(config.audio.sample_rate, 48_000);
+    assert_eq!(config.audio.buffer_frames, 256);
+    assert_eq!(config.audio.gain, -6.0);
 }
 
 #[test]
@@ -32,12 +36,22 @@ retry_ms = 500
 [controller.mk2]
 brightness = 40
 contrast = 90
+
+[audio]
+device = "USB Audio"
+sample_rate = 44100
+buffer_frames = 512
+gain = -12.5
 "#;
     let config = Config::from_toml(text, path()).expect("valid config");
     assert_eq!(config.log.level, LogLevel::Debug);
     assert_eq!(config.controller.retry_ms, 500);
     assert_eq!(config.controller.mk2.brightness, 40);
     assert_eq!(config.controller.mk2.contrast, 90);
+    assert_eq!(config.audio.device, "USB Audio");
+    assert_eq!(config.audio.sample_rate, 44_100);
+    assert_eq!(config.audio.buffer_frames, 512);
+    assert_eq!(config.audio.gain, -12.5);
 }
 
 #[test]
@@ -67,6 +81,27 @@ fn an_out_of_range_value_names_the_file_and_key() {
     assert!(message.contains("config.toml"), "{message}");
     assert!(message.contains("controller.mk2.brightness"), "{message}");
     assert_eq!(ExitCode::from(&error), ExitCode::User);
+}
+
+#[test]
+fn an_out_of_range_audio_value_names_the_key() {
+    for (line, key) in [
+        ("sample_rate = 1000", "audio.sample_rate"),
+        ("buffer_frames = 16", "audio.buffer_frames"),
+        ("gain = 3.0", "audio.gain"),
+    ] {
+        let text = format!("[audio]\n{line}\n");
+        let error = Config::from_toml(&text, path()).expect_err("out of range");
+        let message = error.to_string();
+        assert!(message.contains(key), "{message}");
+        assert!(message.contains("config.toml"), "{message}");
+    }
+}
+
+#[test]
+fn an_unknown_audio_key_is_rejected() {
+    let error = Config::from_toml("[audio]\nchannels = 2\n", path()).expect_err("unknown key");
+    assert!(error.to_string().contains("channels"), "{error}");
 }
 
 #[test]

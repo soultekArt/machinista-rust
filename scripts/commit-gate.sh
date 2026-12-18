@@ -28,6 +28,22 @@ run "cargo clippy" cargo clippy --all-targets --all-features -- -D warnings
 run "cargo test (prod)" cargo test -p web --no-default-features --features server
 run "cargo test (preview)" cargo test -p web --all-features
 run "toolchain + skills" ./scripts/check-toolchain.sh
+if command -v shellcheck >/dev/null 2>&1; then
+  run "shellcheck" shellcheck install.sh scripts/*.sh
+else
+  echo "== shellcheck (skipped: install shellcheck)" >&2
+fi
+if command -v shfmt >/dev/null 2>&1; then
+  shfmt_diff=$(shfmt -i 2 -d install.sh scripts/*.sh || true)
+  if [[ -n $shfmt_diff ]]; then
+    printf '%s\n' "$shfmt_diff"
+    echo "commit gate: shfmt found formatting changes (run: shfmt -i 2 -w install.sh scripts/*.sh)" >&2
+    exit 1
+  fi
+  echo "== shfmt: clean"
+else
+  echo "== shfmt (skipped: install shfmt)" >&2
+fi
 run "npm run lint" npm run lint
 
 # Dependency audit: fails on a vulnerable locked crate; unmaintained warnings are printed but do
@@ -52,6 +68,7 @@ fi
 
 # The browser checks need the running stack; without it they start their own server.
 if [[ $full == --full ]]; then
+  run "install check" ./scripts/check-install.sh
   run "npm run check" npm run check
 else
   echo "== npm run check (skipped: pass --full with the stack up)"

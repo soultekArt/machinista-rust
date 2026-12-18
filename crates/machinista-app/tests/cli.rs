@@ -193,16 +193,6 @@ fn the_log_level_flag_overrides_the_file() {
 }
 
 #[test]
-fn probe_audio_is_not_implemented_yet() {
-    let sandbox = Sandbox::new();
-    let output = sandbox.run(&["probe", "audio"]);
-    assert_eq!(code(&output), u8::from(ExitCode::User));
-    let text = stdout(&output);
-    assert!(text.contains("not implemented"), "{text}");
-    assert!(text.contains("M1"), "{text}");
-}
-
-#[test]
 fn probe_mk3_without_a_unit_exits_two() {
     let sandbox = Sandbox::new();
     let output = sandbox.run(&["probe", "mk3", "--info"]);
@@ -344,4 +334,72 @@ fn doctor_with_a_controller_reports_ok() {
         "{}",
         stdout(&output)
     );
+}
+
+fn project_fixtures() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/project")
+}
+
+#[test]
+fn import_project_prints_the_summary() {
+    let sandbox = Sandbox::new();
+    let path = project_fixtures().join("full.json");
+    let output = sandbox.run(&["import-project", path.to_str().expect("utf-8")]);
+    assert_eq!(
+        code(&output),
+        u8::from(ExitCode::Success),
+        "{}",
+        stderr(&output)
+    );
+    let text = stdout(&output);
+    assert!(text.contains("project: MVP FIXTURE"), "{text}");
+    assert!(text.contains("tempo: 122.00"), "{text}");
+    assert!(text.contains("groups: 8"), "{text}");
+    assert!(text.contains("scenes: 16"), "{text}");
+    assert!(text.contains("song: 3"), "{text}");
+}
+
+#[test]
+fn save_project_round_trips_and_reloads() {
+    let sandbox = Sandbox::new();
+    let input = project_fixtures().join("full.json");
+    let output_path = sandbox.path("saved.json");
+    let output = sandbox.run(&[
+        "save-project",
+        input.to_str().expect("utf-8"),
+        output_path.to_str().expect("utf-8"),
+    ]);
+    assert_eq!(
+        code(&output),
+        u8::from(ExitCode::Success),
+        "{}",
+        stderr(&output)
+    );
+    assert!(output_path.is_file());
+    assert!(!output_path.with_extension("json.tmp").exists());
+    let reloaded = sandbox.run(&["import-project", output_path.to_str().expect("utf-8")]);
+    assert_eq!(code(&reloaded), u8::from(ExitCode::Success));
+    assert!(stdout(&reloaded).contains("project: MVP FIXTURE"));
+}
+
+#[test]
+fn an_invalid_project_exits_one_and_names_the_field() {
+    let sandbox = Sandbox::new();
+    let path = sandbox.path("bad.json");
+    std::fs::write(
+        &path,
+        r#"{"schema_version":1,"name":"BAD","tempo":300,"groups":[],"scenes":[]}"#,
+    )
+    .expect("write");
+    let output = sandbox.run(&["import-project", path.to_str().expect("utf-8")]);
+    assert_eq!(code(&output), u8::from(ExitCode::User));
+    assert!(stderr(&output).contains("tempo"), "{}", stderr(&output));
+}
+
+#[test]
+fn probe_audio_rejects_an_out_of_range_gain_before_opening_a_device() {
+    let sandbox = Sandbox::new();
+    let output = sandbox.run(&["probe", "audio", "--tone", "--gain", "6"]);
+    assert_eq!(code(&output), u8::from(ExitCode::User));
+    assert!(stderr(&output).contains("gain"), "{}", stderr(&output));
 }

@@ -9,19 +9,35 @@ This file is the entry point for a human: setup, configuration and checks. The p
 documented for agents first: `AGENTS.md` holds the rules, `CONTEXT.md` the project context and
 changelog, `SPEC/WORKFLOW.md` the enforceable development workflow, `FEATURE.md` the full contract.
 
+## Repositories
+
+- **Application:** https://github.com/soultekArt/machinista-rust - `origin`, public and
+  independent. Application changes (the `machinista-*` crates, `FEATURE.md`, prototypes, plans,
+  tickets, packaging and this README) go here on a `run/NNNN-<slug>` branch and PR.
+- **Template:** https://github.com/BobProf-Coften/web-app-rust - remote `template`. Template
+  changes (`.agents/skills/`, `AGENTS.md`, `SPEC/WORKFLOW.md`, `scripts/`, the
+  `crates/web`/`crates/shared` review harness) go to a branch and PR in the template repository,
+  never into an app run.
+
 ## Native app
 
 ```bash
 cargo run -p machinista-app -- --version
-cargo run -p machinista-app -- devices    # lists the MK2 or says no controller
+cargo run -p machinista-app -- run        # audio + MK2 pad 1 and panic
+cargo run -p machinista-app -- devices    # controller, audio and MIDI devices
 cargo run -p machinista-app -- doctor     # config, logs, hidraw, audio, udev
+cargo run -p machinista-app -- probe audio --tone
+cargo run -p machinista-app -- import-project fixtures/project/full.json
+cargo run -p machinista-app -- save-project fixtures/project/full.json /tmp/saved.json
 cargo test --workspace
+./scripts/check-project-oracle.sh fixtures/project/full.json   # optional, needs the original checkout
 ```
 
-Milestone 0 is the MK2 hardware spike: probe, displays, controls, LEDs, MIDI notes and a replay
-fixture. Audio, the song model, LV2 and the browser page arrive in later milestones. The binary is
-GPL-3.0-or-later; the review harness keeps the template's MIT notice in
-`THIRD_PARTY_NOTICES.md`.
+Milestone 1 is the MVP: the Milestone 0 hardware spike plus a `cpal`/ALSA output path, a 440 Hz
+test tone, a synthetic WAV on pad 1, Shift+MUTE panic, a lossless `schema_version: 1` project
+round-trip and an `install.sh`. The full song model, mixer/synth, LV2 and the browser page arrive
+in later milestones. The binary is GPL-3.0-or-later; the review harness keeps the template's MIT
+notice in `THIRD_PARTY_NOTICES.md`.
 
 ### Probes
 
@@ -36,6 +52,10 @@ machinista probe mk2 --controls --capture fixtures/mk2/session-$(date +%Y%m%d).j
 machinista probe mk3 --info                       # no unit: "no MK3 found", exit 2
 machinista probe mk3 --frames                     # 480x272 full frames over libusb (needs a unit)
 machinista probe midi --list                      # ports; without --list it listens and sends a C4
+machinista probe audio --tone                     # 2 s 440 Hz tone on the configured output
+machinista probe audio                            # tone, then MK2 pad 1; Shift+MUTE panics
+machinista probe audio --soak 10m                 # tone + pad loop with xrun telemetry
+machinista probe audio --replay fixtures/mk2/audio-session.json
 ```
 
 `--replay` takes either the recorded session shape (`{"events": [...]}`, as in
@@ -65,16 +85,39 @@ rule and reload commands when the node is present but not readable.
 | `no controller found` (exit 0 for `devices`/`doctor`) | no `17cc:1140` on hidraw | connect the MK2; a missing device is normal |
 | `no MK3 found (17cc:1600 or 17cc:1820)` (exit 2) | no MK3/Maschine+ unit | expected in this run; MK3 hardware is deferred |
 | `no MIDI ports found` | no external keyboard | connect one; not an error |
-| `audio: warn neither PipeWire nor ALSA found` | no sound stack on the machine | install PipeWire or ALSA; audio is Milestone 1 |
+| `audio: warn neither PipeWire nor ALSA found` | no sound stack on the machine | install PipeWire or ALSA |
+| `no audio output device` (exit 3) | no playback device or the configured name is wrong | `machinista devices`, then fix `audio.device` or the default sink |
+| `audio ... lost=true` (exit 3) | the output device disappeared or was reset during the run | reconnect the interface, then rerun `probe audio` |
 | `stale hidraw` after a replug | the old node is gone | `probe mk2` retries every 1-2 s and reconnects |
 
 The MK2 acceptance procedure and its current state are in `docs/hardware-test-log.md`; the thread
-model and crate boundary are in `docs/architecture.md`. This run ships no package: no `install.sh`,
-deb, rpm, AppImage or Flatpak (Milestone 1).
+model and crate boundary are in `docs/architecture.md`.
+
+### Install
+
+`install.sh` installs the release binary, the udev rules, a desktop entry and the documentation. It
+never runs sudo itself: a non-writable prefix prints the exact sudo command instead. The user unit
+is installed only with `--user-unit` and is never enabled or started.
+
+```bash
+cargo build --release
+sudo ./install.sh                                   # /usr/local, udev rules
+./install.sh --prefix ~/.local --no-udev --user-unit
+./install.sh --prefix ~/.local --no-udev --user-unit --uninstall
+
+# when installed with --user-unit:
+systemctl --user daemon-reload
+systemctl --user enable --now machinista.service
+```
+
+The binary links the system ALSA (`libasound.so.2`) and libusb (`libusb-1.0.so.0`) shared
+libraries. deb, rpm, AppImage and Flatpak stay in later milestones.
 
 ## Requirements
 
 - Rust with `clippy` and `rustfmt` (`rustup component add clippy rustfmt`)
+- ALSA and libusb development headers: `libasound2-dev libusb-1.0-0-dev` (Debian/Ubuntu),
+  `alsa-lib libusb` (Arch) or `alsa-lib-devel libusb1-devel` (Fedora)
 - `x86_64-linux-musl-gcc` for the local `dx build --web` server bundle (`pacman -S musl` on Arch,
   `apt install musl-tools` on Debian/Ubuntu); the container image already has it
 - Dioxus CLI 0.7.10 (`cargo install dioxus-cli --version 0.7.10 --locked`); the browser checks
@@ -92,7 +135,7 @@ missing; `./scripts/check-toolchain.sh --setup` additionally installs Playwright
 ## Quick start
 
 ```bash
-git clone <this repo> && cd web-app-rust
+git clone https://github.com/soultekArt/machinista-rust.git && cd machinista-rust
 ./scripts/check-toolchain.sh        # tools present? exit 0 means yes (--setup installs Playwright)
 npm ci                              # node modules for the browser checks
 ./scripts/dev-stack.sh              # PocketBase on :8090 + preview app on :3001 (creates .env)
@@ -104,6 +147,8 @@ run creates `.env` from `.env.example` for you. Checks are in [Tests](#tests).
 Rebuild the preview image after Rust changes, or when it is missing, with `./scripts/dev-stack.sh --build`;
 `./scripts/dev-stack.sh --status` shows the state and `podman-compose --profile preview down`
 stops the stack. Run it from the repo root: `/static` and the prototypes are cwd-relative.
+If `dev-stack.sh` cannot find `web-app-rust_app-preview` after the checkout was renamed, add
+`COMPOSE_PROJECT_NAME=web-app-rust` to `.env`; the template task tracks the permanent fix (PR #6).
 
 App without containers (preview feature built locally):
 
@@ -165,6 +210,10 @@ reads another file. Every key and its default:
 | `controller.mk2.contrast` | `60` | MK2 display contrast, 0-100 |
 | `midi.input` | unset | Preferred MIDI input port name; the first port when unset |
 | `midi.output` | unset | Preferred MIDI output port name; the first port when unset |
+| `audio.device` | `""` | Output device name; empty selects the system default |
+| `audio.sample_rate` | `48000` | Output rate in Hz, 8000-192000; 44100 and 48000 are tested |
+| `audio.buffer_frames` | `256` | Requested block in frames, 64-4096; the device may choose another |
+| `audio.gain` | `-6.0` | Master gain in dB, -60 (silent) to 0 (unity) |
 
 ```toml
 [log]
@@ -180,6 +229,12 @@ contrast = 60
 [midi]
 input = "Keystation 49"
 output = "Keystation 49"
+
+[audio]
+device = ""
+sample_rate = 48000
+buffer_frames = 256
+gain = -6.0
 ```
 
 Directories follow the XDG base spec: config in `$XDG_CONFIG_HOME/machinista/`, state in
