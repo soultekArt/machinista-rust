@@ -12,12 +12,12 @@ path = "src/main.rs"
 libc = "0.2"
 midir = "0.10"
 clap = { version = "4", features = ["derive"] }
-machinista-audio = { path = "../machinista-audio" }
-machinista-controller = { path = "../machinista-controller" }
-machinista-core = { path = "../machinista-core" }
+machinista-audio = { path = "../machinista-audio", version = "0.1.0" }
+machinista-controller = { path = "../machinista-controller", version = "0.1.0" }
+machinista-core = { path = "../machinista-core", version = "0.1.0" }
 serde_json = "1"
 tracing = "0.1"
 
 [dev-dependencies]
 tempfile = "3"
-machinista-testkit = { path = "../machinista-testkit" }
+machinista-testkit = { path = "../machinista-testkit", version = "0.1.0" }

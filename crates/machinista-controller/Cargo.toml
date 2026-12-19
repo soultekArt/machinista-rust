@@ -9,5 +9,5 @@ libc = "0.2"
 
 [dev-dependencies]
 tempfile = "3"
-machinista-testkit = { path = "../machinista-testkit" }
+machinista-testkit = { path = "../machinista-testkit", version = "0.1.0" }
 serde_json = "1"

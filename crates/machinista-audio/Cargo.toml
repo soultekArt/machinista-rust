@@ -7,7 +7,7 @@ license.workspace = true
 [dependencies]
 cpal = "0.17"
 hound = "3.5"
-machinista-core = { path = "../machinista-core" }
+machinista-core = { path = "../machinista-core", version = "0.1.0" }
 rubato = "5.1"
 rtrb = "0.4"
 thiserror = "2"
