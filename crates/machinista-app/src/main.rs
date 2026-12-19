@@ -1405,36 +1405,54 @@ fn output_ports(output: &MidiOutput) -> Vec<(String, midir::MidiOutputPort)> {
 }
 
 fn probe_midi(config: &Config, list_only: bool) -> i32 {
-    let input = match MidiInput::new("machinista probe") {
+    let input = MidiInput::new("machinista probe");
+    let output = MidiOutput::new("machinista probe");
+    let inputs = match &input {
+        Ok(input) => port_names(input),
+        Err(_) => Vec::new(),
+    };
+    let outputs = match &output {
+        Ok(output) => output_ports(output),
+        Err(_) => Vec::new(),
+    };
+    match &input {
+        Ok(_) => {
+            let names: Vec<String> = inputs.iter().map(|(name, _)| name.clone()).collect();
+            println!(
+                "{}",
+                machinista_app::probe::midi::ports_line("inputs", &names)
+            );
+        }
+        Err(error) => println!("midi inputs: unavailable ({error})"),
+    }
+    match &output {
+        Ok(_) => {
+            let names: Vec<String> = outputs.iter().map(|(name, _)| name.clone()).collect();
+            println!(
+                "{}",
+                machinista_app::probe::midi::ports_line("outputs", &names)
+            );
+        }
+        Err(error) => println!("midi outputs: unavailable ({error})"),
+    }
+
+    if list_only {
+        return ExitCode::Success.into();
+    }
+    let input = match input {
         Ok(input) => input,
         Err(error) => {
             eprintln!("error: cannot start MIDI input: {error}");
             return ExitCode::Device.into();
         }
     };
-    let output = match MidiOutput::new("machinista probe") {
+    let output = match output {
         Ok(output) => output,
         Err(error) => {
             eprintln!("error: cannot start MIDI output: {error}");
             return ExitCode::Device.into();
         }
     };
-    let inputs = port_names(&input);
-    let outputs = output_ports(&output);
-    let input_names: Vec<String> = inputs.iter().map(|(name, _)| name.clone()).collect();
-    let output_names: Vec<String> = outputs.iter().map(|(name, _)| name.clone()).collect();
-    println!(
-        "{}",
-        machinista_app::probe::midi::ports_line("inputs", &input_names)
-    );
-    println!(
-        "{}",
-        machinista_app::probe::midi::ports_line("outputs", &output_names)
-    );
-
-    if list_only {
-        return ExitCode::Success.into();
-    }
     let Some((input_name, input_port)) =
         choose_port(&inputs, config.midi.input.as_deref(), "input")
     else {

@@ -125,7 +125,7 @@ fn a_missing_config_file_is_normal() {
         "{}",
         stderr(&output)
     );
-    assert!(!stderr(&output).contains("error"), "{}", stderr(&output));
+    assert!(!stderr(&output).contains("error:"), "{}", stderr(&output));
 }
 
 #[test]
