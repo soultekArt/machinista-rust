@@ -1,0 +1,13 @@
+[Unit]
+Description=Machinista (controller audio)
+Documentation=https://github.com/soultekArt/machinista-rust
+After=pipewire.service
+
+[Service]
+Type=simple
+ExecStart=@BINDIR@/machinista run
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=default.target

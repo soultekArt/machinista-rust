@@ -13,11 +13,13 @@ jobs:
         with:
           components: clippy, rustfmt
       - name: System libraries
-        run: sudo apt-get update && sudo apt-get install -y libusb-1.0-0-dev
+        run: sudo apt-get update && sudo apt-get install -y libusb-1.0-0-dev libasound2-dev pkg-config shellcheck
       - name: Format
         run: cargo fmt --check
       - name: Clippy
         run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+      - name: Shell scripts
+        run: shellcheck install.sh scripts/*.sh
       - name: Test
         run: cargo test --workspace
       - name: Licence policy
@@ -41,3 +43,60 @@ jobs:
         run: cargo test -p web --no-default-features --features server
       - name: Test the preview path
         run: cargo test -p web --all-features
+
+  distro:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: ubuntu-22.04
+            container: ubuntu:22.04
+            install: apt-get update && apt-get install -y git curl ca-certificates build-essential pkg-config libasound2-dev libusb-1.0-0-dev
+          - name: fedora
+            container: fedora:latest
+            install: dnf install -y git curl ca-certificates gcc gcc-c++ make pkgconf-pkg-config alsa-lib-devel libusb1-devel
+          - name: arch
+            container: archlinux:latest
+            install: pacman -Syu --noconfirm base-devel git curl ca-certificates pkgconf alsa-lib libusb
+    container: ${{ matrix.container }}
+    steps:
+      - name: Install git and system libraries
+        run: ${{ matrix.install }}
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build release
+        run: cargo build --release -p machinista-app
+      - name: Smoke the binary and the project round-trip
+        run: |
+          ./target/release/machinista --version
+          ./target/release/machinista devices
+          ./target/release/machinista import-project fixtures/project/full.json
+          ./target/release/machinista save-project fixtures/project/full.json /tmp/saved.json
+          ./target/release/machinista import-project /tmp/saved.json
+
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install -y libusb-1.0-0-dev libasound2-dev pkg-config
+      - name: Build release
+        run: cargo build --release -p machinista-app
+      - name: Install check
+        run: ./scripts/check-install.sh
+      - name: Upload the release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: machinista-linux-x86_64
+          if-no-files-found: error
+          path: |
+            target/release/machinista
+            LICENSE
+            THIRD_PARTY_NOTICES.md
+            README.md
+            install.sh
+            packaging/
+            assets/audio/pad1-440.wav

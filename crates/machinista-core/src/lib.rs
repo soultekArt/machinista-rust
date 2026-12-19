@@ -8,13 +8,15 @@ mod config;
 mod exit;
 mod logging;
 mod paths;
+mod project;
 
 pub use config::{
-    Config, ConfigError, ControllerConfig, LogConfig, LogLevel, MidiConfig, Mk2Config,
+    AudioConfig, Config, ConfigError, ControllerConfig, LogConfig, LogLevel, MidiConfig, Mk2Config,
 };
 pub use exit::ExitCode;
 pub use logging::{LogError, LogHandle, init as init_logging};
 pub use paths::{PathError, Xdg};
+pub use project::{ProjectDocument, ProjectError, SCHEMA_VERSION};
 
 /// The product version, shared by the binary and its diagnostics.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

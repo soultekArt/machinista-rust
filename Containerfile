@@ -10,7 +10,8 @@ ARG PREVIEW=false
 # needs openssl-dev + pkgconf to compile and openssl-libs-static to link the musl target's
 # static binary.
 # Node runs the Tailwind v4 build; dx builds the wasm client and the server bundle.
-RUN apk add --no-cache musl-dev nodejs npm pkgconf openssl-dev openssl-libs-static
+RUN apk add --no-cache musl-dev nodejs npm pkgconf openssl-dev openssl-libs-static \
+    alsa-lib-dev libusb-dev
 RUN rustup target add wasm32-unknown-unknown
 RUN cargo install dioxus-cli --version 0.7.10 --locked
 # dx downloads the glibc build of wasm-bindgen, whose ELF interpreter musl lacks; gcompat

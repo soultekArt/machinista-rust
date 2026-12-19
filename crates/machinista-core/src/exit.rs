@@ -2,6 +2,7 @@
 
 use crate::ConfigError;
 use crate::PathError;
+use crate::ProjectError;
 
 /// Every way the binary may end, as documented in the README.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -46,6 +47,12 @@ impl From<&ConfigError> for ExitCode {
 
 impl From<&PathError> for ExitCode {
     fn from(_: &PathError) -> ExitCode {
+        ExitCode::User
+    }
+}
+
+impl From<&ProjectError> for ExitCode {
+    fn from(_: &ProjectError) -> ExitCode {
         ExitCode::User
     }
 }

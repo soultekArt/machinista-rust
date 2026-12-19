@@ -1,0 +1,40 @@
+{
+  "events": [
+    {
+      "elapsed_ns": 10000000,
+      "kind": "pad_on",
+      "name": "PAD_1",
+      "raw_control": 12,
+      "value": 900
+    },
+    {
+      "elapsed_ns": 1010000000,
+      "kind": "pad_off",
+      "name": "PAD_1",
+      "raw_control": 12,
+      "value": 900
+    },
+    {
+      "elapsed_ns": 1020000000,
+      "kind": "button",
+      "name": "SHIFT",
+      "raw_control": 39,
+      "value": 1
+    },
+    {
+      "elapsed_ns": 1030000000,
+      "kind": "button",
+      "name": "MUTE",
+      "raw_control": 47,
+      "value": 1
+    }
+  ],
+  "note": "Synthetic audio replay: one second on pad 1, then Shift+MUTE panic. No personal data.",
+  "oracle": {
+    "branch": "beta",
+    "captured": "2026-12-07",
+    "checkout": "/home/riban/Apps/machinista",
+    "commit": "13f6259"
+  },
+  "source": "tools/mk2_sim.py:34 (recorded event shape); app/surface.py:169 (Shift+MUTE panic)"
+}
