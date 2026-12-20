@@ -1,0 +1,665 @@
+{
+  "page": "pattern_grid",
+  "group": 0,
+  "project": "CORE FIXTURE",
+  "tempo": 120.0,
+  "position": "1:2:1",
+  "transport": "STOP P01 1/2 BAR",
+  "playing": false,
+  "recording": false,
+  "count_in": false,
+  "metronome": false,
+  "settings_page": false,
+  "pad": 0,
+  "pattern": 0,
+  "scene": 0,
+  "keys": [
+    "SELECT",
+    "EDIT",
+    "FOLLOW",
+    "",
+    "UP",
+    "DOWN",
+    "ALL",
+    "NONE"
+  ],
+  "active_left": [],
+  "active_right": [],
+  "title": "KICK 808",
+  "detail": "1:2:1",
+  "choice": null,
+  "headings": [
+    "",
+    ""
+  ],
+  "page_index": 0,
+  "page_total": 1,
+  "fields": [
+    {
+      "label": "EVENT",
+      "value": "1"
+    },
+    {
+      "label": "SOUND",
+      "value": "1"
+    },
+    {
+      "label": "PROBABILITY",
+      "value": "100%"
+    },
+    null,
+    {
+      "label": "POSITION",
+      "value": "0"
+    },
+    {
+      "label": "LENGTH",
+      "value": "24"
+    },
+    {
+      "label": "PITCH",
+      "value": "36"
+    },
+    {
+      "label": "VELOCITY",
+      "value": "100"
+    }
+  ],
+  "message": "",
+  "has_channel_art": false,
+  "channel_modules": null,
+  "channel_module": null,
+  "signal_route": null,
+  "group_cards": null,
+  "group_status": [
+    {
+      "label": "A",
+      "muted": false,
+      "solo": false,
+      "focused": true,
+      "audible": true
+    },
+    {
+      "label": "B",
+      "muted": false,
+      "solo": false,
+      "focused": false,
+      "audible": true
+    },
+    {
+      "label": "C",
+      "muted": false,
+      "solo": false,
+      "focused": false,
+      "audible": true
+    },
+    {
+      "label": "D",
+      "muted": false,
+      "solo": false,
+      "focused": false,
+      "audible": true
+    },
+    {
+      "label": "E",
+      "muted": false,
+      "solo": false,
+      "focused": false,
+      "audible": true
+    },
+    {
+      "label": "F",
+      "muted": false,
+      "solo": false,
+      "focused": false,
+      "audible": true
+    },
+    {
+      "label": "G",
+      "muted": false,
+      "solo": false,
+      "focused": false,
+      "audible": true
+    },
+    {
+      "label": "H",
+      "muted": false,
+      "solo": false,
+      "focused": false,
+      "audible": true
+    }
+  ],
+  "tiles": null,
+  "pad_status": null,
+  "arrangement": null,
+  "steps": null,
+  "step_bank": 0,
+  "step_cell_count": 0,
+  "step_play_cell": null,
+  "fixed_velocity": true,
+  "follow": true,
+  "grid": {
+    "footer": "01 C1 S01 SEL:0",
+    "rows": [
+      {
+        "caption": "D1",
+        "focused": false,
+        "cells": [
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          }
+        ]
+      },
+      {
+        "caption": "C#1",
+        "focused": false,
+        "cells": [
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          }
+        ]
+      },
+      {
+        "caption": "C1",
+        "focused": true,
+        "cells": [
+          {
+            "valid": true,
+            "present": true,
+            "selected": false,
+            "cursor": true
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": true,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          }
+        ]
+      },
+      {
+        "caption": "B0",
+        "focused": false,
+        "cells": [
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          }
+        ]
+      },
+      {
+        "caption": "A#0",
+        "focused": false,
+        "cells": [
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          },
+          {
+            "valid": true,
+            "present": false,
+            "selected": false,
+            "cursor": false
+          }
+        ]
+      }
+    ],
+    "first": 1,
+    "last": 16,
+    "follow": false,
+    "columns": 16,
+    "playhead": 53
+  },
+  "browser": null,
+  "utility": null,
+  "clip_arranger": null,
+  "extra_mode": null
+}

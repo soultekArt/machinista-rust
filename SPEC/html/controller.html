@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en" data-type="product" data-radius="soft" data-buttons="solid" data-motion>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#171513">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Machinista MK2 controller core: the core screens, flow and LED contract for the controller-first groove box.">
+  <meta property="og:title" content="Machinista MK2 controller core">
+  <meta property="og:description" content="Core MK2 screens, button and encoder map, LED states and confirmation rules, captured from the original Fokus V2 renderer.">
+  <meta property="og:image" content="/static/controller/status-transport-right.png">
+  <meta property="og:type" content="article">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="page-type" content="product">
+  <meta name="site-kind" content="tech">
+  <title>Machinista MK2 controller core</title>
+  <link rel="icon" href="/static/icons/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/tailwind.css">
+  <link rel="stylesheet" href="/static/motion.css">
+  <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+</head>
+<body id="controller" data-proto="controller.root" class="mk-page flex min-h-screen flex-col bg-mk-ground text-mk-text antialiased">
+
+  <header class="nav fixed inset-x-0 top-0 z-50 border-b border-mk-line bg-mk-ground">
+    <div class="mk-wrap wrap flex h-[72px] items-center justify-between gap-6">
+      <a href="#main-content" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded focus:bg-mk-text focus:px-4 focus:py-2 focus:text-sm focus:text-mk-ground">Skip to content</a>
+      <a href="#controller" class="flex min-h-11 w-fit items-center gap-3 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mk-accent" aria-label="Machinista controller core, back to top">
+        <span class="grid size-6 grid-cols-2 gap-0.5" aria-hidden="true">
+          <span class="bg-mk-accent"></span><span class="bg-mk-text"></span>
+          <span class="bg-mk-text"></span><span class="bg-mk-accent"></span>
+        </span>
+        <span class="text-lg font-medium tracking-tight">Machinista <span class="text-mk-muted">Controller</span></span>
+      </a>
+      <nav aria-label="Page sections" class="hidden items-center gap-x-5 md:flex">
+        <a href="#controller-screens" class="link mk-link inline-flex min-h-11 items-center text-sm">Screens</a>
+        <a href="#controller-flow" class="link mk-link inline-flex min-h-11 items-center text-sm">Flow</a>
+        <a href="#controller-controls" class="link mk-link inline-flex min-h-11 items-center text-sm">Controls</a>
+        <a href="#controller-leds" class="link mk-link inline-flex min-h-11 items-center text-sm">LEDs</a>
+        <a href="#controller-rules" class="link mk-link inline-flex min-h-11 items-center text-sm">Rules</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="flex-1">
+
+    <section id="controller-overview" data-proto="controller.overview" class="mk-section flex min-h-[100svh] items-center border-b border-mk-line pt-[72px]">
+      <div class="mk-wrap wrap grid gap-8 py-8 md:py-12 lg:grid-cols-12 lg:items-start lg:gap-10">
+        <div class="lg:col-span-5">
+          <div id="controller-status" data-proto="controller.status" class="mk-enter flex flex-wrap items-center gap-2 font-code text-[11px] text-mk-muted">
+            <span class="mk-chip border-mk-success/40 text-mk-success"><span class="size-1.5 rounded-full bg-mk-success" aria-hidden="true"></span>MK2 · 1-bit mono</span>
+            <span class="mk-chip text-mk-muted">Phase 2.5 · ticket 0170</span>
+            <span class="mk-chip text-mk-muted">20 exact states</span>
+          </div>
+          <h1 id="controller-title" class="mk-enter mk-enter-2 mt-5 max-w-[15ch] text-4xl font-semibold leading-[1.03] tracking-[-0.03em] sm:text-5xl">MK2 controller core</h1>
+          <p class="mk-enter mk-enter-3 mt-5 max-w-[55ch] text-base leading-7 text-mk-muted">The controller is the instrument. This spec fixes the core MK2 screens, the button and encoder routes and the LED states before the live session replaces the probe-only run.</p>
+          <div class="mk-enter mk-enter-4 mt-7 flex flex-wrap gap-3">
+            <a href="#controller-screens" class="btn mk-btn mk-btn-primary">Read the screens</a>
+            <a href="#controller-flow" class="btn mk-btn">Check the flow</a>
+          </div>
+          <p class="mk-enter mk-enter-4 mt-7 font-code text-[11px] leading-5 text-mk-muted">48 buttons · 9 encoders · 16 pads<br>2 × 256×64 pixels · 1-bit</p>
+        </div>
+
+        <div class="lg:col-span-7">
+          <article id="controller-screen-status" data-proto="controller.screen.status" class="card mk-card overflow-hidden">
+            <div class="flex flex-wrap items-start justify-between gap-3 border-b border-mk-line px-4 py-3">
+              <div class="min-w-0">
+                <p class="text-base font-medium leading-tight">Live status / transport</p>
+                <p class="mt-1 font-code text-[10px] leading-5 text-mk-muted">PAD · master scope · PLAY 1:1:2 · tempo 120.00</p>
+              </div>
+              <span class="mk-chip border-mk-success/40 text-mk-success">Exact frame</span>
+            </div>
+            <figure class="grid gap-2 bg-mk-ground p-3 sm:grid-cols-2">
+              <img src="/static/controller/status-transport-left.png" alt="MK2 left display: FIRST BEAT status screen with MASTER GROUP SOUND tabs and live transport position" width="768" height="192" class="mk-display h-auto w-full min-w-0 border border-mk-line">
+              <img src="/static/controller/status-transport-right.png" alt="MK2 right display: PAD output route with LEVEL, PAN and destination fields" width="768" height="192" class="mk-display h-auto w-full min-w-0 border border-mk-line">
+            </figure>
+            <p class="border-t border-mk-line px-4 py-2.5 text-sm leading-6 text-mk-muted">The project name, live position and selected scope stay visible while pads and transport play. Encoders edit the columns directly below each screen.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="controller-scope" data-proto="controller.scope" class="mk-section border-b border-mk-line">
+      <div class="mk-wrap wrap py-8 md:py-10">
+        <div class="grid gap-4 md:grid-cols-2">
+          <div class="card mk-card p-5">
+            <h2 class="text-2xl font-semibold leading-tight tracking-[-0.02em]">Exact ports and flow contract</h2>
+            <p class="mt-3 text-sm leading-6 text-mk-muted">Every image on this page is rendered by the original Python Fokus V2 MK2 renderer from a synthetic <code class="font-code text-[12px] text-mk-text">FIRST BEAT</code> project and copied into <code class="font-code text-[12px] text-mk-text">SPEC/assets/controller/</code>. No screen is drawn in HTML. The tables below are the flow contract for tickets 0171–0181.</p>
+          </div>
+          <div class="card mk-card p-5">
+            <h2 class="text-2xl font-semibold leading-tight tracking-[-0.02em]">Outside this prototype</h2>
+            <p class="mt-3 text-sm leading-6 text-mk-muted">Pattern recording is in scope; audio recording is not. MIXER, SYNTH, FX/LIVE FX, SAMPLING, SAMPLE EDIT, CHOP, ZONE, AUTOSAMPLER, STEMS, AUDIO LOOP and BOUNCE TO PAD are later milestone screens. They are not faked here and will be specified with their DSP in Milestones 3–4.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="controller-screens" data-proto="controller.screens" class="mk-section border-b border-mk-line">
+      <div class="mk-wrap wrap py-10 md:py-14">
+        <div class="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p class="font-code text-[10px] uppercase tracking-[0.16em] text-mk-muted">Core screens · exact ports</p>
+            <h2 class="mt-1 text-2xl font-semibold leading-tight tracking-[-0.02em]">Core screens</h2>
+          </div>
+          <p class="font-code text-[11px] text-mk-muted">20 states · Fokus V2 renderer · 256×64 ×2</p>
+        </div>
+        <p class="mt-4 max-w-[65ch] text-base leading-7 text-mk-muted">The left and right screens are shown together. Each card carries its state, the exact screen text and the operator action; the keyboard and encoder routes are in the tables below.</p>
+        <section id="controller-screens-play" data-proto="controller.screens.play" class="mt-10">
+          <div class="flex flex-wrap items-baseline justify-between gap-3 pb-3">
+            <h3 class="text-lg font-semibold leading-tight tracking-[-0.02em]">Playback and selection</h3>
+            <span class="font-code text-[10px] uppercase tracking-[0.14em] text-mk-muted">6 states</span>
+          </div>
+          <p class="mt-3 max-w-[65ch] text-sm leading-6 text-mk-muted">Live state while the pattern runs: the group, pad, scene, pattern, song entry and clip are visible without leaving the controller.</p>
+          <div class="mt-5 grid gap-4 lg:grid-cols-2">
+          <article id="controller-screen-groups" data-proto="controller.screen.groups" class="card mk-card overflow-hidden">
+            <div class="flex flex-wrap items-start justify-between gap-3 border-b border-mk-line px-4 py-3">
+              <div class="min-w-0">
+                <h4 class="text-base font-medium leading-tight">Group selection</h4>
+                <p class="mt-1 font-code text-[10px] leading-5 text-mk-muted">GROUP · group A selected · groups A and B loaded</p>
+              </div>
+              <span class="mk-chip text-mk-muted">Exact frame</span>
+            </div>
+            <figure class="grid gap-2 bg-mk-ground p-3 sm:grid-cols-2">
+              <img src="/static/controller/group-selection-left.png" alt="MK2 left display: GROUP page with GROUP A and softkeys GROUP, MIXER, MIDI" width="768" height="192" class="mk-display h-auto w-full min-w-0 border border-mk-line">
+              <img src="/static/controller/group-selection-right.png" alt="MK2 right display: group cards A–H with loaded groups A and B highlighted" width="768" height="192" class="mk-display h-auto w-full min-w-0 border border-mk-line">
+            </figure>
+            <p class="border-t border-mk-line px-4 py-2.5 text-sm leading-6 text-mk-muted">GROUP A–H selects a group; GROUP opens the cards; MUTE/SOLO + GROUP A–H toggles group state.</p>
+          </article>
+
+          <article id="controller-screen-pads" data-proto="controller.screen.pads" class="card mk-card overflow-hidden">
+            <div class="flex flex-wrap items-start justify-between gap-3 border-b border-mk-line px-4 py-3">
+              <div class="min-w-0">
+                <h4 class="text-base font-medium leading-tight">Pad selection and MUTE</h4>
+                <p class="mt-1 font-code text-[10px] leading-5 text-mk-muted">MUTE · 1 sound muted · 1 solo · pad focus</p>
+              </div>
+              <span class="mk-chip text-mk-muted">Exact frame</span>
+            </div>
+            <figure class="grid gap-2 bg-mk-ground p-3 sm:grid-cols-2">
+              <img src="/static/controller/pad-selection-left.png" alt="MK2 left display: MUTE page with the selected group and sound counts" width="768" height="192" class="mk-display h-auto w-full min-w-0 border border-mk-line">
+              <img src="/static/controller/pad-selection-right.png" alt="MK2 right display: MUTE pad tiles with one muted and one soloed pad" width="768" height="192" class="mk-display h-auto w-full min-w-0 border border-mk-line">
+            </figure>
+            <p class="border-t border-mk-line px-4 py-2.5 text-sm leading-6 text-mk-muted">Pads toggle mute/solo; ALL ON and NONE act on the group; SELECT chooses sounds without playing them.</p>
+          </article>
+
+          <article id="controller-screen-scenes" data-proto="controller.screen.scenes" class="card mk-card overflow-hidden">
+            <div class="flex flex-wrap items-start justify-between gap-3 border-b border-mk-line px-4 py-3">
+              <div class="min-w-0">
+                <h4 class="text-base font-medium leading-tight">Scene selection</h4>
+                <p class="mt-1 font-code text-[10px] leading-5 text-mk-muted">SCENE · S02 selected · scenes 01–03 created</p>
+              </div>
+              <span class="mk-chip text-mk-muted">Exact frame</span>
+            </div>
+            <figure class="grid gap-2 bg-mk-ground p-3 sm:grid-cols-2">
+              <img src="/static/controller/scene-selection-left.png" alt="MK2 left display: SCENE page with ALL, DUPL and DELETE softkeys" width="768" height="192" class="mk-display h-auto w-full min-w-0 border border-mk-line">
+              <img src="/static/controller/scene-selection-right.png" alt="MK2 right display: scene tiles S01–S03 with S02 selected" width="768" height="192" class="mk-display h-auto w-full min-w-0 border border-mk-line">
+            </figure>
+            <p class="border-t border-mk-line px-4 py-2.5 text-sm leading-6 text-mk-muted">Pads select scenes; BANK−/BANK+ page scenes; DUPL and DELETE ask for confirmation.</p>
+          </article>
+
+          <article id="controller-screen-patterns" data-proto="controller.screen.patterns" class="card mk-card overflow-hidden">
+            <div class="flex flex-wrap items-start justify-between gap-3 border-b border-mk-line px-4 py-3">
+              <div class="min-w-0">
+                <h4 class="text-base font-medium leading-tight">Pattern selection</h4>
+                <p class="mt-1 font-code text-[10px] leading-5 text-mk-muted">PATTERN · pattern 02 selected · patterns 01–02 created</p>
+              </div>
+              <span class="mk-chip text-mk-muted">Exact frame</span>
+            </div>
+            <figure class="grid gap-2 bg-mk-ground p-3 sm:grid-cols-2">
+              <img src="/static/controller/pattern-selection-left.png" alt="MK2 left display: PATTERN page with REMOVE, DOUBLE, DUPL and EDITOR softkeys" width="768" height="192" class="mk-display h-auto w-full min-w-0 border border-mk-line">
+              <img src="/static/controller/pattern-selection-right.png" alt="MK2 right display: pattern tiles 01–16 with 01 and 02 present" width="768" height="192" class="mk-display h-auto w-full min-w-0 border border-mk-line">
+            </figure>
+            <p class="border-t border-mk-line px-4 py-2.5 text-sm leading-6 text-mk-muted">Pads select a pattern; DOUBLE and DUPL create copies; ENTER opens PATTERN GRID.</p>
+          </article>
+
+          <article id="controller-screen-song" data-proto="controller.screen.song" class="card mk-card overflow-hidden">
+            <div class="flex flex-wrap items-start justify-between gap-3 border-b border-mk-line px-4 py-3">
+              <div class="min-w-0">
+                <h4 class="text-base font-medium leading-tight">Song order</h4>
+                <p class="mt-1 font-code text-[10px] leading-5 text-mk-muted">SONG · 4 entries · position 2 of 4</p>
+              </div>
+              <span class="mk-chip text-mk-muted">Exact frame</span>
+            </div>
+            <figure class="grid gap-2 bg-mk-ground p-3 sm:grid-cols-2">
+              <img src="/static/controller/song-order-left.png" alt="MK2 left display: SONG page with INSERT, PLAY and DELETE softkeys and entry S02 selected" width="768" height="192" class="mk-display h-auto w-full min-w-0 border border-mk-line">
+              <img src="/static/controller/song-order-right.png" alt="MK2 right display: song entries S01 S02 S03 S01 with F8 CLIPS" width="768" height="192" class="mk-display h-auto w-full min-w-0 border border-mk-line">
+            </figure>
+            <p class="border-t border-mk-line px-4 py-2.5 text-sm leading-6 text-mk-muted">INSERT appends after the selected entry; PLAY toggles song playback; DELETE asks REMOVE SONG ENTRY?</p>
+          </article>
+
+          <article id="controller-screen-clip" data-proto="controller.screen.clip" class="card mk-card overflow-hidden">
+            <div class="flex flex-wrap items-start justify-between gap-3 border-b border-mk-line px-4 py-3">
+              <div class="min-w-0">
+                <h4 class="text-base font-medium leading-tight">Clip arranger</h4>
+                <p class="mt-1 font-code text-[10px] leading-5 text-mk-muted">CLIP ARRANGER · 4 clips · 3 groups · 1/2 bar cursor</p>
+              </div>
+              <span class="mk-chip text-mk-muted">Exact frame</span>
+            </div>
+            <figure class="grid gap-2 bg-mk-ground p-3 sm:grid-cols-2">
+              <img src="/static/controller/clip-arranger-left.png" alt="MK2 left display: CLIP ARRANGER lane timeline with clips on groups A, B and C" width="768" height="192" class="mk-display h-auto w-full min-w-0 border border-mk-line">
+              <img src="/static/controller/clip-arranger-right.png" alt="MK2 right display: clip fields GROUP, CLIP, START, LENGTH, PATTERN, OFFSET, GRID, ZOOM" width="768" height="192" class="mk-display h-auto w-full min-w-0 border border-mk-line">
+            </figure>
+            <p class="border-t border-mk-line px-4 py-2.5 text-sm leading-6 text-mk-muted">Eight encoders edit the labelled clip fields; SHIFT exposes MENU, EDIT and UNIQUE.</p>
+          </article>
+
+          </div>
+        </section>
+        <section id="controller-screens-library" data-proto="controller.screens.library" class="mt-10">
+          <div class="flex flex-wrap items-baseline justify-between gap-3 pb-3">
+            <h3 class="text-lg font-semibold leading-tight tracking-[-0.02em]">Library and sound</h3>
+            <span class="font-code text-[10px] uppercase tracking-[0.14em] text-mk-muted">6 states</span>
+          </div>
+          <p class="mt-3 max-w-[65ch] text-sm leading-6 text-mk-muted">BROWSE is the one browser for samples and presets. It shows the real files and the empty and error states the operator can meet.</p>
+          <div class="mt-5 grid gap-4 lg:grid-cols-2">
+          <article id="controller-screen-browse-samples" data-proto="controller.screen.browse-samples" class="card mk-card overflow-hidden">
+            <div class="flex flex-wrap items-start justify-between gap-3 border-b border-mk-line px-4 py-3">
+              <div class="min-w-0">
+                <h4 class="text-base font-medium leading-tight">Browse samples</h4>
+                <p class="mt-1 font-code text-[10px] leading-5 text-mk-muted">BROWSE · samples/Drums · 3 WAV files · PREHEAR OFF</p>
+              </div>
+              <span class="mk-chip text-mk-muted">Exact frame</span>
+            </div>
+            <figure class="grid gap-2 bg-mk-ground p-3 sm:grid-cols-2">
+              <img src="/static/controller/browse-samples-left.png" alt="MK2 left display: LIBRARY / DRUMS list with Kick, Snare and Hat files and LOAD softkey" width="768" height="192" class="mk-display h-auto w-full min-w-0 border border-mk-line">
+              <img src="/static/controller/browse-samples-right.png" alt="MK2 right display: PREHEAR OFF waveform preview of the selected sample" width="768" height="192" class="mk-display h-auto w-full min-w-0 border border-mk-line">
+            </figure>
+            <p class="border-t border-mk-line px-4 py-2.5 text-sm leading-6 text-mk-muted">Master encoder or E8 scrolls the list; ENTER/F8 loads a sample to the current pad or opens a folder; F4 toggles PREHEAR.</p>
+          </article>
+
+          <article id="controller-screen-browse-empty" data-proto="controller.screen.browse-empty" class="card mk-card overflow-hidden">
+            <div class="flex flex-wrap items-start justify-between gap-3 border-b border-mk-line px-4 py-3">
+              <div class="min-w-0">
+                <h4 class="text-base font-medium leading-tight">Browse empty folder</h4>
+                <p class="mt-1 font-code text-[10px] leading-5 text-mk-muted">BROWSE · samples/Empty · no files</p>
+              </div>
+              <span class="mk-chip text-mk-muted">Exact frame · empty</span>
+            </div>
+            <figure class="grid gap-2 bg-mk-ground p-3 sm:grid-cols-2">
+              <img src="/static/controller/browse-empty-left.png" alt="MK2 left display: LIBRARY / EMPTY with no rows and a BACK softkey" width="768" height="192" class="mk-display h-auto w-full min-w-0 border border-mk-line">
+              <img src="/static/controller/browse-empty-right.png" alt="MK2 right display: PREHEAR OFF with EMPTY FOLDER" width="768" height="192" class="mk-display h-auto w-full min-w-0 border border-mk-line">
+            </figure>
+            <p class="border-t border-mk-line px-4 py-2.5 text-sm leading-6 text-mk-muted">ENTER on an empty folder reports EMPTY FOLDER; F1 goes up; BROWSE again closes the browser.</p>
+          </article>
+
+          <article id="controller-screen-browse-error" data-proto="controller.screen.browse-error" class="card mk-card overflow-hidden">
+            <div class="flex flex-wrap items-start justify-between gap-3 border-b border-mk-line px-4 py-3">
+              <div class="min-w-0">
+                <h4 class="text-base font-medium leading-tight">Browse error message</h4>
+                <p class="mt-1 font-code text-[10px] leading-5 text-mk-muted">BROWSE · directory unavailable</p>
+              </div>
+              <span class="mk-chip text-mk-muted">Exact frame · error</span>
+            </div>
+            <figure class="grid gap-2 bg-mk-ground p-3 sm:grid-cols-2">
+              <img src="/static/controller/browse-error-left.png" alt="MK2 left display: LIBRARY / DRUMS list still visible on the error screen" width="768" height="192" class="mk-display h-auto w-full min-w-0 border border-mk-line">
+              <img src="/static/controller/browse-error-right.png" alt="MK2 right display: FOLDER UNAVAILABLE message banner across the preview" width="768" height="192" class="mk-display h-auto w-full min-w-0 border border-mk-line">
+            </figure>
+            <p class="border-t border-mk-line px-4 py-2.5 text-sm leading-6 text-mk-muted">Filesystem errors stay on the display and never crash the session; BACK returns to the list.</p>
+          </article>
+
+          <article id="controller-screen-browse-presets" data-proto="controller.screen.browse-presets" class="card mk-card overflow-hidden">
+            <div class="flex flex-wrap items-start justify-between gap-3 border-b border-mk-line px-4 py-3">
+              <div class="min-w-0">
+                <h4 class="text-base font-medium leading-tight">Browse presets</h4>
+                <p class="mt-1 font-code text-[10px] leading-5 text-mk-muted">PRESET LOAD · Sound · Warm Pad, Deep Bass</p>
+              </div>
+              <span class="mk-chip text-mk-muted">Exact frame</span>
+            </div>
+            <figure class="grid gap-2 bg-mk-ground p-3 sm:grid-cols-2">
+              <img src="/static/controller/browse-presets-left.png" alt="MK2 left display: LOAD SOUND with BACK, LOAD and BACK softkeys and ENTER LOAD" width="768" height="192" class="mk-display h-auto w-full min-w-0 border border-mk-line">
+              <img src="/static/controller/browse-presets-right.png" alt="MK2 right display: SOUND selector with Warm Pad and Deep Bass" width="768" height="192" class="mk-display h-auto w-full min-w-0 border border-mk-line">
+            </figure>
+            <p class="border-t border-mk-line px-4 py-2.5 text-sm leading-6 text-mk-muted">Master encoder selects; ENTER or F8 asks REPLACE SOUND? before applying; F1/F3 cancel.</p>
+          </article>
+
+          <article id="controller-screen-browse-presets-empty" data-proto="controller.screen.browse-presets-empty" class="card mk-card overflow-hidden">
+            <div class="flex flex-wrap items-start justify-between gap-3 border-b border-mk-line px-4 py-3">
+              <div class="min-w-0">
+                <h4 class="text-base font-medium leading-tight">Presets empty state</h4>
+                <p class="mt-1 font-code text-[10px] leading-5 text-mk-muted">PRESET LOAD · Sound · no presets</p>
+              </div>
+              <span class="mk-chip text-mk-muted">Exact frame · empty</span>
+            </div>
+            <figure class="grid gap-2 bg-mk-ground p-3 sm:grid-cols-2">
+              <img src="/static/controller/browse-presets-empty-left.png" alt="MK2 left display: LOAD SOUND with ENTER LOAD and an empty list" width="768" height="192" class="mk-display h-auto w-full min-w-0 border border-mk-line">
+              <img src="/static/controller/browse-presets-empty-right.png" alt="MK2 right display: SOUND list showing EMPTY" width="768" height="192" class="mk-display h-auto w-full min-w-0 border border-mk-line">
+            </figure>
+            <p class="border-t border-mk-line px-4 py-2.5 text-sm leading-6 text-mk-muted">Enter confirms NO PRESETS instead of failing; BACK returns to the origin.</p>
+          </article>
+
+          <article id="controller-screen-pad-settings" data-proto="controller.screen.pad-settings" class="card mk-card overflow-hidden">
+            <div class="flex flex-wrap items-start justify-between gap-3 border-b border-mk-line px-4 py-3">
+              <div class="min-w-0">
+                <h4 class="text-base font-medium leading-tight">Pad settings</h4>
+                <p class="mt-1 font-code text-[10px] leading-5 text-mk-muted">PAD · SOUND scope · OUTPUT 1/3 · LEVEL -15.00 dB</p>
+              </div>
+              <span class="mk-chip text-mk-muted">Exact frame</span>
+            </div>
+            <figure class="grid gap-2 bg-mk-ground p-3 sm:grid-cols-2">
+              <img src="/static/controller/pad-settings-left.png" alt="MK2 left display: PAD page with MASTER, GROUP and SOUND scope tabs and sound title" width="768" height="192" class="mk-display h-auto w-full min-w-0 border border-mk-line">
+              <img src="/static/controller/pad-settings-right.png" alt="MK2 right display: OUTPUT route with LEVEL, PAN, DEST and encoder columns" width="768" height="192" class="mk-display h-auto w-full min-w-0 border border-mk-line">
+            </figure>
+            <p class="border-t border-mk-line px-4 py-2.5 text-sm leading-6 text-mk-muted">F1/F2/F3 change scope; encoders edit the visible fields at MASTER, GROUP or SOUND level.</p>
+          </article>
+
+          </div>
+        </section>
+        <section id="controller-screens-pattern" data-proto="controller.screens.pattern" class="mt-10">
+          <div class="flex flex-wrap items-baseline justify-between gap-3 pb-3">
+            <h3 class="text-lg font-semibold leading-tight tracking-[-0.02em]">Pattern and event editing</h3>
+            <span class="font-code text-[10px] uppercase tracking-[0.14em] text-mk-muted">4 states</span>
+          </div>
+          <p class="mt-3 max-w-[65ch] text-sm leading-6 text-mk-muted">STEP writes steps; PATTERN GRID edits notes and pitch; EVENT steps through recorded events with the encoder.</p>
+          <div class="mt-5 grid gap-4 lg:grid-cols-2">
+          <article id="controller-screen-step" data-proto="controller.screen.step" class="card mk-card overflow-hidden">
+            <div class="flex flex-wrap items-start justify-between gap-3 border-b border-mk-line px-4 py-3">
+              <div class="min-w-0">
+                <h4 class="text-base font-medium leading-tight">Step editor</h4>
+                <p class="mt-1 font-code text-[10px] leading-5 text-mk-muted">STEP · P01 · 2 bars · bank 1–16 · stopped</p>
+              </div>
+              <span class="mk-chip text-mk-muted">Exact frame</span>
+            </div>
+            <figure class="grid gap-2 bg-mk-ground p-3 sm:grid-cols-2">
+              <img src="/static/controller/step-editor-left.png" alt="MK2 left display: STEP page with KICK 808, LENGTH, GRID, BASE KEY and VELOCITY fields" width="768" height="192" class="mk-display h-auto w-full min-w-0 border border-mk-line">
+              <img src="/static/controller/step-editor-right.png" alt="MK2 right display: 16 step cells with three active steps and FOLLOW active" width="768" height="192" class="mk-display h-auto w-full min-w-0 border border-mk-line">
+            </figure>
+            <p class="border-t border-mk-line px-4 py-2.5 text-sm leading-6 text-mk-muted">Pads toggle steps; encoders edit LENGTH, GRID, BASE KEY and VELOCITY; DOUBLE copies the pattern; EVENT opens the event view.</p>
+          </article>
+
+          <article id="controller-screen-recording" data-proto="controller.screen.recording" class="card mk-card overflow-hidden">
+            <div class="flex flex-wrap items-start justify-between gap-3 border-b border-mk-line px-4 py-3">
+              <div class="min-w-0">
+                <h4 class="text-base font-medium leading-tight">Real-time recording</h4>
+                <p class="mt-1 font-code text-[10px] leading-5 text-mk-muted">REC P01 · playing · 2 bars · 120 BPM</p>
+              </div>
+              <span class="mk-chip text-mk-muted">Exact frame · recording</span>
+            </div>
+            <figure class="grid gap-2 bg-mk-ground p-3 sm:grid-cols-2">
+              <img src="/static/controller/recording-left.png" alt="MK2 left display: STEP page with transport detail REC and the current position" width="768" height="192" class="mk-display h-auto w-full min-w-0 border border-mk-line">
+              <img src="/static/controller/recording-right.png" alt="MK2 right display: step cells with the playhead cell marked and FOLLOW active" width="768" height="192" class="mk-display h-auto w-full min-w-0 border border-mk-line">
+            </figure>
+            <p class="border-t border-mk-line px-4 py-2.5 text-sm leading-6 text-mk-muted">REC arms/disarms; SHIFT+REC starts count-in; pad hits land on the current grid while transport runs.</p>
+          </article>
+
+          <article id="controller-screen-pattern-grid" data-proto="controller.screen.pattern-grid" class="card mk-card overflow-hidden">
+            <div class="flex flex-wrap items-start justify-between gap-3 border-b border-mk-line px-4 py-3">
+              <div class="min-w-0">
+                <h4 class="text-base font-medium leading-tight">Pattern grid / pitch view</h4>
+                <p class="mt-1 font-code text-[10px] leading-5 text-mk-muted">PATTERN GRID · pitch view · 2 bars · note row selected</p>
+              </div>
+              <span class="mk-chip text-mk-muted">Exact frame</span>
+            </div>
+            <figure class="grid gap-2 bg-mk-ground p-3 sm:grid-cols-2">
+              <img src="/static/controller/pattern-grid-left.png" alt="MK2 left display: PATTERN EDITOR with selected event footer, step range and FOLLOW OFF" width="768" height="192" class="mk-display h-auto w-full min-w-0 border border-mk-line">
+              <img src="/static/controller/pattern-grid-right.png" alt="MK2 right display: note rows with event cells, cursor and playhead" width="768" height="192" class="mk-display h-auto w-full min-w-0 border border-mk-line">
+            </figure>
+            <p class="border-t border-mk-line px-4 py-2.5 text-sm leading-6 text-mk-muted">F1 toggles pitch/pad view; F2 selects; F3/ENTER edits; UP/DOWN choose rows; ALL/NONE select events.</p>
+          </article>
+
+          <article id="controller-screen-event" data-proto="controller.screen.event" class="card mk-card overflow-hidden">
+            <div class="flex flex-wrap items-start justify-between gap-3 border-b border-mk-line px-4 py-3">
+              <div class="min-w-0">
+                <h4 class="text-base font-medium leading-tight">Event properties</h4>
+                <p class="mt-1 font-code text-[10px] leading-5 text-mk-muted">EVENT · step 5 · ON · VEL 100 · PROB 100%</p>
+              </div>
+              <span class="mk-chip text-mk-muted">Exact frame</span>
+            </div>
+            <figure class="grid gap-2 bg-mk-ground p-3 sm:grid-cols-2">
+              <img src="/static/controller/event-edit-left.png" alt="MK2 left display: EVENT A01 with PREV, NEXT and DELETE softkeys" width="768" height="192" class="mk-display h-auto w-full min-w-0 border border-mk-line">
+              <img src="/static/controller/event-edit-right.png" alt="MK2 right display: EVENT STEP 5 ON, VEL 100, PROB 100% with the field cursor" width="768" height="192" class="mk-display h-auto w-full min-w-0 border border-mk-line">
+            </figure>
+            <p class="border-t border-mk-line px-4 py-2.5 text-sm leading-6 text-mk-muted">F1/F2 step events; F3 asks DELETE THIS EVENT?; NAV LEFT/RIGHT selects STEP, VEL or PROB; encoder edits.</p>
+          </article>
+
+          </div>
+        </section>
+        <section id="controller-screens-save" data-proto="controller.screens.save" class="mt-10">
+          <div class="flex flex-wrap items-baseline justify-between gap-3 pb-3">
+            <h3 class="text-lg font-semibold leading-tight tracking-[-0.02em]">Save, confirm and errors</h3>
+            <span class="font-code text-[10px] uppercase tracking-[0.14em] text-mk-muted">3 states</span>
+          </div>
+          <p class="mt-3 max-w-[65ch] text-sm leading-6 text-mk-muted">Save is a first-class controller action, never a silent write. Destructive actions pass through CONFIRM first.</p>
+          <div class="mt-5 grid gap-4">
+          <article id="controller-screen-save-saved" data-proto="controller.screen.save-saved" class="card mk-card overflow-hidden">
+            <div class="flex flex-wrap items-start justify-between gap-3 border-b border-mk-line px-4 py-3">
+              <div class="min-w-0">
+                <h4 class="text-base font-medium leading-tight">Project saved</h4>
+                <p class="mt-1 font-code text-[10px] leading-5 text-mk-muted">PROJECT · FIRST BEAT · PROJECT SAVED</p>
+              </div>
+              <span class="mk-chip text-mk-muted">Exact frame</span>
+            </div>
+            <figure class="grid gap-2 bg-mk-ground p-3 sm:grid-cols-2">
+              <img src="/static/controller/save-saved-left.png" alt="MK2 left display: SAVE, LOAD and MANAGE softkeys with the project name" width="768" height="192" class="mk-display h-auto w-full min-w-0 border border-mk-line">
+              <img src="/static/controller/save-saved-right.png" alt="MK2 right display: PROJECT / SAVED with the PROJECT SAVED message banner" width="768" height="192" class="mk-display h-auto w-full min-w-0 border border-mk-line">
+            </figure>
+            <p class="border-t border-mk-line px-4 py-2.5 text-sm leading-6 text-mk-muted">SHIFT+ALL or the PROJECT screen F1 writes atomically and reports PROJECT SAVED.</p>
+          </article>
+
+          <article id="controller-screen-save-error" data-proto="controller.screen.save-error" class="card mk-card overflow-hidden">
+            <div class="flex flex-wrap items-start justify-between gap-3 border-b border-mk-line px-4 py-3">
+              <div class="min-w-0">
+                <h4 class="text-base font-medium leading-tight">Save error state</h4>
+                <p class="mt-1 font-code text-[10px] leading-5 text-mk-muted">PROJECT · dirty project · AUTOSAVE FAILED</p>
+              </div>
+              <span class="mk-chip text-mk-muted">Exact frame · error</span>
+            </div>
+            <figure class="grid gap-2 bg-mk-ground p-3 sm:grid-cols-2">
+              <img src="/static/controller/save-error-left.png" alt="MK2 left display: PROJECT page with SAVE, LOAD and MANAGE softkeys" width="768" height="192" class="mk-display h-auto w-full min-w-0 border border-mk-line">
+              <img src="/static/controller/save-error-right.png" alt="MK2 right display: AUTOSAVE FAILED message banner over the project state" width="768" height="192" class="mk-display h-auto w-full min-w-0 border border-mk-line">
+            </figure>
+            <p class="border-t border-mk-line px-4 py-2.5 text-sm leading-6 text-mk-muted">A failed write keeps the in-memory edits and shows an actionable message; the old file stays intact.</p>
+          </article>
+
+          <article id="controller-screen-save-confirm" data-proto="controller.screen.save-confirm" class="card mk-card overflow-hidden">
+            <div class="flex flex-wrap items-start justify-between gap-3 border-b border-mk-line px-4 py-3">
+              <div class="min-w-0">
+                <h4 class="text-base font-medium leading-tight">Confirm a destructive action</h4>
+                <p class="mt-1 font-code text-[10px] leading-5 text-mk-muted">CONFIRM · DELETE FIRST BEAT?</p>
+              </div>
+              <span class="mk-chip text-mk-muted">Exact frame · confirm</span>
+            </div>
+            <figure class="grid gap-2 bg-mk-ground p-3 sm:grid-cols-2">
+              <img src="/static/controller/save-confirm-left.png" alt="MK2 left display: CONFIRM with CANCEL, YES and NO softkeys and the prompt DELETE FIRST BEAT?" width="768" height="192" class="mk-display h-auto w-full min-w-0 border border-mk-line">
+              <img src="/static/controller/save-confirm-right.png" alt="MK2 right display: CONFIRM page repeating the prompt and the F2 YES / cancel hint" width="768" height="192" class="mk-display h-auto w-full min-w-0 border border-mk-line">
+            </figure>
+            <p class="border-t border-mk-line px-4 py-2.5 text-sm leading-6 text-mk-muted">F2 confirms; F1 or F3 cancels and returns to the screen that asked.</p>
+          </article>
+
+          </div>
+        </section>
+
+      </div>
+    </section>
+
+    <section id="controller-flow" data-proto="controller.flow" class="mk-section border-b border-mk-line">
+      <div class="mk-wrap wrap py-10 md:py-14">
+        <p class="font-code text-[10px] uppercase tracking-[0.16em] text-mk-muted">Flow contract</p>
+        <h2 class="mt-1 text-2xl font-semibold leading-tight tracking-[-0.02em]">Flow and transitions</h2>
+        <p class="mt-4 max-w-[65ch] text-base leading-7 text-mk-muted">How the core screens hand off, what the eight encoders and the transport keys do on each screen, and where a confirmation is required.</p>
+        <div class="card mk-card mt-6 overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full table-fixed border-collapse text-left text-[11px] leading-5 [overflow-wrap:anywhere] md:text-sm md:leading-6">
+              <colgroup><col class="w-[13%]"><col class="w-[23%]"><col class="w-[22%]"><col class="w-[22%]"><col class="w-[20%]"></colgroup>
+              <caption class="sr-only">MK2 controller core screen flow: entry and exit, encoders, buttons and confirmation rules</caption>
+              <thead>
+                <tr class="border-b border-mk-line text-mk-muted">
+                  <th scope="col" class="px-2 py-2 font-code md:px-4 md:py-3 text-[10px] font-normal uppercase tracking-[0.14em]">Screen</th>
+                  <th scope="col" class="px-2 py-2 font-code md:px-4 md:py-3 text-[10px] font-normal uppercase tracking-[0.14em]">Enter / leave</th>
+                  <th scope="col" class="px-2 py-2 font-code md:px-4 md:py-3 text-[10px] font-normal uppercase tracking-[0.14em]">Encoders</th>
+                  <th scope="col" class="px-2 py-2 font-code md:px-4 md:py-3 text-[10px] font-normal uppercase tracking-[0.14em]">Buttons / pads</th>
+                  <th scope="col" class="px-2 py-2 font-code md:px-4 md:py-3 text-[10px] font-normal uppercase tracking-[0.14em]">Confirm / error</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-mk-line/60">
+                <tr>
+                  <th scope="row" class="px-2 py-2 align-top md:px-4 md:py-3 font-medium text-mk-text">Status / PAD</th>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted"><code>PAD</code> is the control home. <code>CONTROL</code> returns to the last control page; <code>F1</code> MASTER, <code>F2</code> GROUP, <code>F3</code> SOUND select the scope. <code>STEP</code>, <code>SCENE</code>, <code>PATTERN</code>, <code>BROWSE</code> and <code>GROUP</code> open their views.</td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted"><code>E1–E8</code> edit the eight visible fields. <code>VOLUME</code>, <code>SWING</code>, <code>TEMPO</code> + master encoder edit the scoped value (gain, swing, tune or tempo). Master encoder seeks on STEP/PATTERN.</td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">Pads trigger the selected group. <code>PLAY</code> toggles transport; <code>RESTART</code> resets; <code>REC</code> arms; <code>GRID</code> opens OPTIONS; <code>SHIFT+ALL</code> saves; <code>SHIFT+MUTE</code> panics.</td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">No dialog. Save shows <code>PROJECT SAVED</code>; failure shows an error banner.</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="px-2 py-2 align-top md:px-4 md:py-3 font-medium text-mk-text">GROUP</th>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">Hold or press <code>GROUP</code>; release returns to the origin. <code>GROUP A–H</code> selects a group; <code>SHIFT+NAV LEFT/RIGHT</code> changes the group bank.</td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">None; the screen is card-based. The master encoder is not used on GROUP.</td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted"><code>GROUP A–H</code> selects a group. With <code>MUTE</code> or <code>SOLO</code> held, <code>GROUP A–H</code> toggles that group's state.</td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">No dialog.</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="px-2 py-2 align-top md:px-4 md:py-3 font-medium text-mk-text">MUTE / SOLO / SELECT</th>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">Hold or press <code>MUTE</code>, <code>SOLO</code> or <code>SELECT</code>; release returns to the origin. Pads select or toggle sounds without changing the transport.</td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">None. Softkeys act on the set: ALL ON and NONE; SELECT adds BANK−/BANK+, EVENTS and MULTI.</td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">Pads toggle mute/solo or select sounds. <code>GROUP A–H</code> toggles group mute/solo while MUTE/SOLO is held. <code>EVENTS</code> opens PATTERN GRID.</td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">No dialog; the screen text describes the result.</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="px-2 py-2 align-top md:px-4 md:py-3 font-medium text-mk-text">SCENE</th>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">Press <code>SCENE</code> (temporary view). Pads select scenes; <code>BANK−/BANK+</code> page scenes; <code>SHIFT+F2</code> opens SONG; <code>SHIFT+F3</code> opens PROJECT.</td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">Master encoder changes the scene length; softkeys select actions.</td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted"><code>ALL</code> sets the scene loop range; <code>DUPL</code> asks <code>DUPLICATE SCENE?</code>; <code>DELETE</code> asks <code>CLEAR SCENE CLIPS?</code>.</td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">F2 confirms a duplicate/clear; F1/F3 cancels.</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="px-2 py-2 align-top md:px-4 md:py-3 font-medium text-mk-text">PATTERN</th>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">Press <code>PATTERN</code> (temporary view). Pads select patterns; <code>SHIFT+NAV LEFT/RIGHT</code> pages pattern banks; <code>ENTER</code> opens PATTERN GRID.</td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">E1 LENGTH · E2 GRID; display buttons run the softkeys; master encoder seeks the transport.</td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted"><code>REMOVE</code> asks <code>DELETE PATTERN?</code>; <code>DOUBLE</code> doubles; <code>DUPL</code> duplicates; <code>EDITOR</code> opens PATTERN GRID.</td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">Removal asks for confirmation; the others act immediately.</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="px-2 py-2 align-top md:px-4 md:py-3 font-medium text-mk-text">SONG</th>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted"><code>SHIFT+F2</code> from SCENE or the SONG route entry opens SONG. Master encoder selects the song entry; <code>F8 CLIPS</code> opens CLIP ARRANGER.</td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">Master encoder selects the entry; softkeys act on the selected entry.</td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted"><code>INSERT</code> inserts the current scene; <code>PLAY</code> plays/stops the song; <code>DELETE</code> asks <code>REMOVE SONG ENTRY?</code>.</td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">F2 confirms; F1/F3 cancels.</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="px-2 py-2 align-top md:px-4 md:py-3 font-medium text-mk-text">CLIP ARRANGER</th>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted"><code>F8 CLIPS</code> from SONG opens it. <code>SCENES</code> returns; <code>BACK</code> returns from the menu; <code>SHIFT</code> exposes MENU, EDIT, UNIQUE.</td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">E1 GROUP · E2 CLIP · E3 START · E4 LENGTH · E5 PATTERN · E6 OFFSET · E7 GRID · E8 ZOOM. Master encoder and NAV move the cursor in grid steps.</td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted"><code>BACK</code> · <code>ADD</code> · <code>COPY</code> · <code>DELETE</code> · <code>PLAY</code> · <code>FOLLOW</code> · <code>SCENES</code> · <code>FROM SONG</code>.</td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">Delete/from-song follow the screen prompt; errors stay on the display.</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="px-2 py-2 align-top md:px-4 md:py-3 font-medium text-mk-text">BROWSE samples</th>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted"><code>BROWSE</code> opens the file browser; <code>BROWSE</code> again closes it. <code>F1</code> goes up; <code>ENTER</code>/<code>F8 LOAD</code> opens a folder or assigns a sample to the current pad.</td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">Master encoder or <code>E8</code> scrolls the list; <code>F4</code> toggles PREHEAR; <code>SHIFT+F2</code> finds a sample.</td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">Pads focus a sound; <code>F1</code> up; <code>F2</code> opens/loads; <code>ENTER</code>/<code>F8</code> loads or opens; <code>SHIFT</code> changes softkeys.</td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">Empty folder shows <code>EMPTY FOLDER</code>; assignment reports <code>SAMPLE ASSIGNED</code>; read errors show <code>FOLDER UNAVAILABLE</code> or <code>MEDIA REMOVED</code>.</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="px-2 py-2 align-top md:px-4 md:py-3 font-medium text-mk-text">BROWSE presets</th>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">Reach PRESET LOAD from PROJECT MANAGE (LOAD SOUND/GROUP) or from a preset entry in BROWSE. <code>F1</code>/<code>F3</code> cancels; <code>F2</code>/<code>ENTER</code> asks <code>REPLACE SOUND?</code> or <code>REPLACE GROUP?</code>.</td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">Master encoder selects the preset in the list.</td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted"><code>F2</code>/<code>ENTER</code> apply; <code>F1</code>/<code>F3</code> back; empty list reports <code>NO PRESETS</code>.</td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">F2 confirms; F1/F3 cancels; invalid presets restore the previous state.</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="px-2 py-2 align-top md:px-4 md:py-3 font-medium text-mk-text">PAD settings</th>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted"><code>F1/F2/F3</code> on PAD select MASTER, GROUP or SOUND scope; the SOUND scope is the pad settings screen. <code>CONTROL</code> returns.</td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">E1–E8 edit the visible fields for the selected scope (for example LEVEL, PAN and DEST on OUTPUT). <code>SHIFT</code> gives fine steps.</td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">Pads select sounds; <code>F1/F2/F3</code> change scope; <code>CONTROL</code> returns to the last control page.</td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">No dialog; changes mark the project dirty and are written on save.</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="px-2 py-2 align-top md:px-4 md:py-3 font-medium text-mk-text">STEP</th>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">Press <code>STEP</code> to open/close. Pads toggle steps. <code>DOUBLE</code> copies the pattern; <code>FIX VEL</code> locks velocity; <code>FOLLOW</code> follows playback; <code>&lt;</code>/<code>&gt;</code> bank; the event route opens EVENT.</td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">E1 LENGTH · E2 GRID · E3 BASE KEY · E4 VELOCITY. Master encoder seeks the transport position.</td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">Pads toggle steps; <code>DOUBLE</code> doubles pattern length; <code>FIX VEL</code> locks velocity; <code>FOLLOW</code> follows playback; <code>&lt;</code>/<code>&gt;</code> bank; the event route opens EVENT.</td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">No dialog; edits update the live plan.</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="px-2 py-2 align-top md:px-4 md:py-3 font-medium text-mk-text">RECORDING (STEP + REC)</th>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted"><code>REC</code> arms/disarms recording on the current page; <code>SHIFT+REC</code> starts count-in; <code>SHIFT+PLAY</code> toggles metronome; <code>SHIFT+GRID</code> opens RECORD SETTINGS (count bars, quantize, level).</td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">Same fields as STEP; pad input is quantised to the current grid and written to the current pattern.</td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted"><code>PLAY</code>/<code>RESTART</code> drive transport; <code>REC</code> toggles; <code>ERASE</code> held before REC enters replace mode.</td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">Count-in and record state are shown in the title/LED; a full or invalid edit reports on the display.</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="px-2 py-2 align-top md:px-4 md:py-3 font-medium text-mk-text">PATTERN GRID / GRID EDIT</th>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted"><code>ENTER</code> on PATTERN or the EVENTS route opens PATTERN GRID. <code>F1</code> toggles pitch/pad view; <code>F2</code> selects; <code>F3</code>/<code>ENTER</code> edits or adds; <code>UP</code>/<code>DOWN</code> choose rows; <code>ALL</code>/<code>NONE</code> select.</td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">E1 EVENT · E2 SOUND · E3 PROBABILITY · E5 POSITION · E6 LENGTH · E7 PITCH · E8 VELOCITY. NAV LEFT/RIGHT moves the cursor; SHIFT gives fine steps.</td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">Pads pick a sound or note row; <code>F1</code> toggles note view; <code>F2</code> selects; <code>F3</code>/<code>ENTER</code> edits; <code>FOLLOW</code> follows playback; <code>SHIFT+SELECT</code> range selects.</td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">GRID EDIT returns to the grid with F1/F3/ENTER; F2 or <code>ERASE</code> asks <code>DELETE SELECTED?</code>.</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="px-2 py-2 align-top md:px-4 md:py-3 font-medium text-mk-text">EVENT</th>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted"><code>F2</code> from STEP opens EVENT. <code>F1</code>/<code>F2</code> step to previous/next event; <code>F3</code> asks <code>DELETE THIS EVENT?</code>; <code>NAV LEFT/RIGHT</code> selects STEP, VEL or PROB.</td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">Master encoder edits the selected field: step with field 0, velocity with field 1, probability with field 2.</td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">Pads select the event step in the current bank; <code>F1</code> PREV; <code>F2</code> NEXT; <code>F3</code> DELETE.</td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">F3 asks for confirmation; delete reports <code>EVENT DELETED</code>.</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="px-2 py-2 align-top md:px-4 md:py-3 font-medium text-mk-text">PROJECT save</th>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted"><code>SHIFT+ALL</code> saves from any view, or open PROJECT from <code>SHIFT+F3</code> on SCENE / <code>F3</code> on SONG into PROJECT MANAGE. <code>F1</code> SAVE · <code>F2</code> LOAD · <code>F3</code> MANAGE.</td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">Master encoder selects a choice on PROJECT MANAGE; encoders edit the name on PROJECT NAME.</td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted"><code>SAVE</code> writes atomically; <code>LOAD</code> opens PROJECT LOAD; <code>MANAGE</code> lists NEW PROJECT, RENAME, SAVE AS, DELETE, COLLECT SAMPLES, SAVE/LOAD SOUND/GROUP, RELINK, EXPORT (later milestones).</td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">Destructive actions ask CONFIRM; errors (read-only path, invalid name) keep edits and show the message.</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="px-2 py-2 align-top md:px-4 md:py-3 font-medium text-mk-text">CONFIRM</th>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">Any destructive action (DELETE PATTERN?, DUPLICATE SCENE?, CLEAR SCENE CLIPS?, REMOVE SONG ENTRY?, REPLACE SOUND/GROUP?, DELETE THIS EVENT?, DELETE SELECTED?, DELETE FIRST BEAT?) opens CONFIRM with the prompt on both screens.</td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">None.</td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted"><code>F2</code> YES runs the action; <code>F1</code>/<code>F3</code> CANCEL returns to the originating screen unchanged.</td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">No action runs until F2 YES; the origin screen is restored on cancel.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="controller-controls" data-proto="controller.controls" class="mk-section border-b border-mk-line">
+      <div class="mk-wrap wrap py-10 md:py-14">
+        <p class="font-code text-[10px] uppercase tracking-[0.16em] text-mk-muted">Input map</p>
+        <h2 class="mt-1 text-2xl font-semibold leading-tight tracking-[-0.02em]">Button and encoder map</h2>
+        <p class="mt-4 max-w-[65ch] text-base leading-7 text-mk-muted">The full control surface used by this prototype. The mapping follows the original MK2 surface so the native session can be replayed and tested without hardware.</p>
+        <div class="card mk-card mt-6 overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full table-fixed border-collapse text-left text-[11px] leading-5 [overflow-wrap:anywhere] md:text-sm md:leading-6">
+              <colgroup><col class="w-[14%]"><col class="w-[22%]"><col class="w-[64%]"></colgroup>
+              <caption class="sr-only">MK2 control map: transport, scope, mode, pads and encoders</caption>
+              <thead>
+                <tr class="border-b border-mk-line text-mk-muted">
+                  <th scope="col" class="px-2 py-2 font-code md:px-4 md:py-3 text-[10px] font-normal uppercase tracking-[0.14em]">Area</th>
+                  <th scope="col" class="px-2 py-2 font-code md:px-4 md:py-3 text-[10px] font-normal uppercase tracking-[0.14em]">Control</th>
+                  <th scope="col" class="px-2 py-2 font-code md:px-4 md:py-3 text-[10px] font-normal uppercase tracking-[0.14em]">Behaviour</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-mk-line/60">
+                <tr>
+                  <th scope="row" class="px-2 py-2 align-top md:px-4 md:py-3 font-code text-[10px] font-normal uppercase tracking-[0.12em] text-mk-muted">Transport</th>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 font-code text-[11px] text-mk-text"><code>PLAY</code></td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">Starts or stops the current scene/song/clip transport; stopping releases gates. LED full while playing, dim when stopped.</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="px-2 py-2 align-top md:px-4 md:py-3 font-code text-[10px] font-normal uppercase tracking-[0.12em] text-mk-muted">Transport</th>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 font-code text-[11px] text-mk-text"><code>RESTART</code></td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">Resets the transport to the start and plays. <code>SHIFT+RESTART</code> toggles the scene loop range (LOOP ALL / LOOP SCENE).</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="px-2 py-2 align-top md:px-4 md:py-3 font-code text-[10px] font-normal uppercase tracking-[0.12em] text-mk-muted">Transport / record</th>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 font-code text-[11px] text-mk-text"><code>REC</code></td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">Arms or disarms pattern recording. <code>SHIFT+REC</code> starts count-in; <code>ERASE</code> held before REC enters replace mode. LED full recording, blinking during count-in.</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="px-2 py-2 align-top md:px-4 md:py-3 font-code text-[10px] font-normal uppercase tracking-[0.12em] text-mk-muted">Transport / timing</th>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 font-code text-[11px] text-mk-text"><code>SHIFT+PLAY</code></td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">Toggles the metronome. <code>SHIFT+GRID</code> opens RECORD SETTINGS.</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="px-2 py-2 align-top md:px-4 md:py-3 font-code text-[10px] font-normal uppercase tracking-[0.12em] text-mk-muted">Transport / edit</th>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 font-code text-[11px] text-mk-text"><code>ERASE</code></td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">Clears the held pad's targets (or the selected grid events); with transport left/right while stopped it erases located steps. LED full while held.</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="px-2 py-2 align-top md:px-4 md:py-3 font-code text-[10px] font-normal uppercase tracking-[0.12em] text-mk-muted">Scope</th>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 font-code text-[11px] text-mk-text"><code>F1</code> / <code>F2</code> / <code>F3</code></td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">Switch MASTER, GROUP and SOUND scope on the control pages; on screens with softkeys they run the labelled action.</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="px-2 py-2 align-top md:px-4 md:py-3 font-code text-[10px] font-normal uppercase tracking-[0.12em] text-mk-muted">Mode</th>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 font-code text-[11px] text-mk-text"><code>CONTROL</code></td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">Returns to the control home; <code>SHIFT+CONTROL</code> opens settings (outside this prototype). LED active on control pages.</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="px-2 py-2 align-top md:px-4 md:py-3 font-code text-[10px] font-normal uppercase tracking-[0.12em] text-mk-muted">Mode</th>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 font-code text-[11px] text-mk-text"><code>STEP</code></td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">Opens or closes the STEP editor. LED active on STEP.</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="px-2 py-2 align-top md:px-4 md:py-3 font-code text-[10px] font-normal uppercase tracking-[0.12em] text-mk-muted">Mode</th>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 font-code text-[11px] text-mk-text"><code>GROUP</code> / <code>GROUP A–H</code></td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted"><code>GROUP</code> opens the group cards; <code>GROUP A–H</code> select a group directly, or toggle mute/solo while MUTE/SOLO is held.</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="px-2 py-2 align-top md:px-4 md:py-3 font-code text-[10px] font-normal uppercase tracking-[0.12em] text-mk-muted">Mode</th>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 font-code text-[11px] text-mk-text"><code>SCENE</code> / <code>PATTERN</code> / <code>BROWSE</code></td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">Temporary views: they show while held or toggled and return on release; <code>PIN</code> keeps the view where offered. LED dim by default, full while active.</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="px-2 py-2 align-top md:px-4 md:py-3 font-code text-[10px] font-normal uppercase tracking-[0.12em] text-mk-muted">Mode</th>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 font-code text-[11px] text-mk-text"><code>MUTE</code> / <code>SOLO</code> / <code>SELECT</code></td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">Pad selection views; pads select or toggle sounds; <code>GROUP A–H</code> toggles group states while MUTE/SOLO is held; <code>SELECT</code> never triggers sound.</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="px-2 py-2 align-top md:px-4 md:py-3 font-code text-[10px] font-normal uppercase tracking-[0.12em] text-mk-muted">Pad</th>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 font-code text-[11px] text-mk-text">16 pads</td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">Play the selected group's pads (group × 16 + pad). Pressure maps to velocity; release stops or enters release according to the pad envelope. In edit views pads select patterns/scenes, toggle steps, or select events as the table above shows.</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="px-2 py-2 align-top md:px-4 md:py-3 font-code text-[10px] font-normal uppercase tracking-[0.12em] text-mk-muted">Encoder</th>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 font-code text-[11px] text-mk-text">Master encoder</td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">Scrolls lists in BROWSE and PRESET LOAD, edits the focused value on utility screens (name cursor, timing), seeks on STEP/PATTERN, and changes scene length on SCENE.</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="px-2 py-2 align-top md:px-4 md:py-3 font-code text-[10px] font-normal uppercase tracking-[0.12em] text-mk-muted">Encoder</th>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 font-code text-[11px] text-mk-text"><code>E1–E8</code></td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">Each encoder edits the field drawn directly above it at the bottom of the two screens. The field labels and values come from the screen layout; SHIFT gives fine steps where the field defines them.</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="px-2 py-2 align-top md:px-4 md:py-3 font-code text-[10px] font-normal uppercase tracking-[0.12em] text-mk-muted">Global</th>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 font-code text-[11px] text-mk-text"><code>SHIFT</code></td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">Modifier for fine steps, alternate softkey labels (MENU/EDIT/UNIQUE), count-in, metronome, panic, and save (<code>SHIFT+ALL</code>).</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="px-2 py-2 align-top md:px-4 md:py-3 font-code text-[10px] font-normal uppercase tracking-[0.12em] text-mk-muted">Global</th>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 font-code text-[11px] text-mk-text"><code>SHIFT+MUTE</code></td>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">Panic: CHOKE ALL NOTES; stops the test tone, all sampler voices and live gates. The display acknowledges <code>CHOKE ALL NOTES</code>.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="controller-leds" data-proto="controller.leds" class="mk-section border-b border-mk-line">
+      <div class="mk-wrap wrap py-10 md:py-14">
+        <p class="font-code text-[10px] uppercase tracking-[0.16em] text-mk-muted">Hardware feedback</p>
+        <h2 class="mt-1 text-2xl font-semibold leading-tight tracking-[-0.02em]">LED legend and active states</h2>
+        <p class="mt-4 max-w-[65ch] text-base leading-7 text-mk-muted">LEDs report state, never decoration. The MK2 sends 0x81 group/transport, 0x80 pads and 0x82 button reports; every light is paired with a label on the renderer.</p>
+        <div class="card mk-card mt-6 overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full table-fixed border-collapse text-left text-[11px] leading-5 [overflow-wrap:anywhere] md:text-sm md:leading-6">
+              <colgroup><col class="w-[18%]"><col class="w-[82%]"></colgroup>
+              <caption class="sr-only">MK2 LED rules for groups, pads, mode buttons, display softkeys and transport</caption>
+              <thead>
+                <tr class="border-b border-mk-line text-mk-muted">
+                  <th scope="col" class="px-2 py-2 font-code md:px-4 md:py-3 text-[10px] font-normal uppercase tracking-[0.14em]">Light</th>
+                  <th scope="col" class="px-2 py-2 font-code md:px-4 md:py-3 text-[10px] font-normal uppercase tracking-[0.14em]">Active state</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-mk-line/60">
+                <tr>
+                  <th scope="row" class="px-2 py-2 align-top md:px-4 md:py-3 font-medium text-mk-text">Groups A–H</th>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">Group LED uses the group palette color. Current group full; other loaded groups dim; empty groups off. Mute turns the group off; group solo dims non-solo groups. LED report <code>0x81</code>.</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="px-2 py-2 align-top md:px-4 md:py-3 font-medium text-mk-text">Pads 1–16</th>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">Uses the current group's palette color. Empty or absent pad off; present sound dim; focused or held pad full; PATTERN/SCENE use full for the selected, dim for created; STEP uses full for active steps and dim on the current beat; MUTE/SOLO dims inaudible present pads. LED report <code>0x80</code> (slots sent in <code>PAD_SLOTS</code> order).</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="px-2 py-2 align-top md:px-4 md:py-3 font-medium text-mk-text">Mode buttons</th>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">Full when the current page belongs to that mode (CONTROL on control pages, STEP on STEP, GROUP on GROUP, BROWSE on BROWSE, PATTERN on PATTERN/GRID, SCENE on SCENE/SONG, MUTE on MUTE, SOLO on SOLO, SELECT on SELECT/EVENT); dim otherwise. Disabled labels are off. LED report <code>0x82</code>.</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="px-2 py-2 align-top md:px-4 md:py-3 font-medium text-mk-text">Display 1–8</th>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted">Matches the eight softkeys: full when the action is active, dim when available, off when the softkey is blank or disabled (<code>-</code>).</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="px-2 py-2 align-top md:px-4 md:py-3 font-medium text-mk-text">Transport</th>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted"><code>PLAY</code> full while playing; <code>REC</code> full recording and blinking during count-in; <code>SHIFT</code> full while held; <code>RESTART</code>, <code>TRANSPORT LEFT/RIGHT</code>, <code>ERASE</code>, <code>NAV LEFT/RIGHT</code>, <code>ENTER</code> full while held or active, dim otherwise.</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="px-2 py-2 align-top md:px-4 md:py-3 font-medium text-mk-text">Auxiliary</th>
+                  <td class="px-2 py-2 align-top md:px-4 md:py-3 text-mk-muted"><code>CONTROL</code> full on control pages; <code>VOLUME</code>/<code>SWING</code>/<code>TEMPO</code> full while that master mode is held; <code>AUTO</code> full while auto-write is armed; <code>ALL</code> full when all targets are selected. Every LED state is paired with a screen label or mode name; color is never the only cue.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="controller-rules" data-proto="controller.rules" class="mk-section border-b border-mk-line">
+      <div class="mk-wrap wrap py-10 md:py-14">
+        <p class="font-code text-[10px] uppercase tracking-[0.16em] text-mk-muted">Navigation contract</p>
+        <h2 class="mt-1 text-2xl font-semibold leading-tight tracking-[-0.02em]">Escape, back and confirm</h2>
+        <div class="card mk-card mt-6 px-5 py-2">
+          <dl class="divide-y divide-mk-line/60">
+                <div class="grid gap-2 border-b border-mk-line/60 py-4 last:border-b-0 md:grid-cols-[11rem_minmax(0,1fr)] md:gap-6">
+                  <dt class="font-code text-[10px] uppercase tracking-[0.14em] text-mk-muted">Temporary views</dt>
+                  <dd class="text-sm leading-6 text-mk-muted"><code>SCENE</code>, <code>PATTERN</code>, <code>BROWSE</code>, <code>MUTE</code>, <code>SOLO</code>, <code>SELECT</code>, <code>GROUP</code> and <code>GRID</code> open while held or toggled and return to the originating screen on release. <code>PIN</code> keeps a view when offered; leaving with <code>CONTROL</code> or another mode discards the temporary state.</dd>
+                </div>
+                <div class="grid gap-2 border-b border-mk-line/60 py-4 last:border-b-0 md:grid-cols-[11rem_minmax(0,1fr)] md:gap-6">
+                  <dt class="font-code text-[10px] uppercase tracking-[0.14em] text-mk-muted">Back / cancel</dt>
+                  <dd class="text-sm leading-6 text-mk-muted"><code>CONTROL</code> returns to the control home; <code>F1</code> in BROWSE goes up one folder; <code>F1</code>/<code>F3</code> cancel PRESET LOAD; <code>F1</code>/<code>F3</code> cancel CONFIRM; <code>F1</code>/<code>F3</code>/<code>ENTER</code> leave GRID EDIT back to PATTERN GRID; <code>F3</code> in SYSTEM/PROJECT NAME returns to the prior screen.</dd>
+                </div>
+                <div class="grid gap-2 border-b border-mk-line/60 py-4 last:border-b-0 md:grid-cols-[11rem_minmax(0,1fr)] md:gap-6">
+                  <dt class="font-code text-[10px] uppercase tracking-[0.14em] text-mk-muted">Confirm</dt>
+                  <dd class="text-sm leading-6 text-mk-muted">Every destructive action opens CONFIRM with the prompt on both screens: <code>DELETE PATTERN?</code>, <code>DUPLICATE SCENE?</code>, <code>CLEAR SCENE CLIPS?</code>, <code>REMOVE SONG ENTRY?</code>, <code>REPLACE SOUND?</code>, <code>REPLACE GROUP?</code>, <code>DELETE THIS EVENT?</code>, <code>DELETE SELECTED?</code>, <code>DELETE FIRST BEAT?</code>. <code>F2</code> executes; <code>F1</code>/<code>F3</code> cancels without mutation.</dd>
+                </div>
+                <div class="grid gap-2 border-b border-mk-line/60 py-4 last:border-b-0 md:grid-cols-[11rem_minmax(0,1fr)] md:gap-6">
+                  <dt class="font-code text-[10px] uppercase tracking-[0.14em] text-mk-muted">Save</dt>
+                  <dd class="text-sm leading-6 text-mk-muted"><code>SHIFT+ALL</code> (or PROJECT F1) saves atomically and shows <code>PROJECT SAVED</code>. <code>PROJECT</code> also exposes <code>F2 LOAD</code> and <code>F3 MANAGE</code>. Dirty state, invalid names (<code>ENTER A NAME</code> / <code>NAME ALREADY EXISTS</code>) and write errors stay on screen; the previous file remains intact.</dd>
+                </div>
+                <div class="grid gap-2 border-b border-mk-line/60 py-4 last:border-b-0 md:grid-cols-[11rem_minmax(0,1fr)] md:gap-6">
+                  <dt class="font-code text-[10px] uppercase tracking-[0.14em] text-mk-muted">Errors</dt>
+                  <dd class="text-sm leading-6 text-mk-muted">The operator always sees a message on the controller: <code>EMPTY FOLDER</code>, <code>FOLDER UNAVAILABLE</code>, <code>MEDIA REMOVED</code>, <code>NO PRESETS</code>, <code>SAMPLE ASSIGNED</code>, <code>AUTOSAVE FAILED</code>, <code>PROJECT SAVED</code>. Errors never close the session or stop the transport.</dd>
+                </div>
+                <div class="grid gap-2 border-b border-mk-line/60 py-4 last:border-b-0 md:grid-cols-[11rem_minmax(0,1fr)] md:gap-6">
+                  <dt class="font-code text-[10px] uppercase tracking-[0.14em] text-mk-muted">Overlays not faked here</dt>
+                  <dd class="text-sm leading-6 text-mk-muted">MIXER, SYNTH, FX/LIVE FX, SAMPLING, SAMPLE EDIT, CHOP, ZONE, AUTOSAMPLER, STEMS, AUDIO LOOP and BOUNCE TO PAD are later milestone screens. They are not flow placeholders in this prototype; they will be specified with their DSP in Milestones 3–4.</dd>
+                </div>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer id="controller-footer" data-proto="controller.footer" class="closing border-t border-mk-line">
+    <div class="mk-wrap wrap flex flex-col justify-between gap-6 py-8 sm:flex-row sm:items-center">
+      <p class="font-code text-[11px] uppercase tracking-[0.14em] text-mk-muted">Machinista · Phase 2.5 · ticket 0170 · GPL-3.0-or-later</p>
+      <nav aria-label="Footer" class="flex flex-wrap gap-x-5 gap-y-1">
+        <a href="#controller-screens" class="link mk-link inline-flex min-h-11 items-center text-sm">Screens</a>
+        <a href="#controller-flow" class="link mk-link inline-flex min-h-11 items-center text-sm">Flow</a>
+        <a href="#controller-controls" class="link mk-link inline-flex min-h-11 items-center text-sm">Controls</a>
+        <a href="#controller-leds" class="link mk-link inline-flex min-h-11 items-center text-sm">LEDs</a>
+      </nav>
+    </div>
+  </footer>
+
+</body>
+</html>

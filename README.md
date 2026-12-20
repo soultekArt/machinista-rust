@@ -14,16 +14,18 @@ changelog, `SPEC/WORKFLOW.md` the enforceable development workflow, `FEATURE.md`
 - **Application:** https://github.com/soultekArt/machinista-rust - `origin`, public and
   independent. Application changes (the `machinista-*` crates, `FEATURE.md`, prototypes, plans,
   tickets, packaging and this README) go here on a `run/NNNN-<slug>` branch and PR.
-- **Template:** https://github.com/BobProf-Coften/web-app-rust - remote `template`. Template
-  changes (`.agents/skills/`, `AGENTS.md`, `SPEC/WORKFLOW.md`, `scripts/`, the
-  `crates/web`/`crates/shared` review harness) go to a branch and PR in the template repository,
-  never into an app run.
+- **Template:** https://github.com/BobProf-Coften/web-app-rust - remote `template`. Generic
+  template changes (reusable `.agents/skills/`, `AGENTS.md`/workflow machinery and harness fixes
+  with no application behavior) go to a branch and PR in the template repository. This repository
+  owns its application review harness and preview surfaces (`crates/web`, `crates/shared`,
+  app-specific scripts and browser checks) per ADR 0014; the crate dependency boundary stays
+  enforced.
 
 ## Native app
 
 ```bash
 cargo run -p machinista-app -- --version
-cargo run -p machinista-app -- run        # audio + MK2 pad 1 and panic
+cargo run -p machinista-app -- run        # live MK2 controller core (displays, LEDs, editing, save)
 cargo run -p machinista-app -- devices    # controller, audio and MIDI devices
 cargo run -p machinista-app -- doctor     # config, logs, hidraw, audio, udev
 cargo run -p machinista-app -- run --project fixtures/play/project.json
@@ -42,9 +44,15 @@ Milestone 1 is the MVP: the Milestone 0 hardware spike plus a `cpal`/ALSA output
 test tone, a synthetic WAV on pad 1, Shift+MUTE panic, a lossless `schema_version: 1` project
 round-trip and an `install.sh`. Milestone 2 adds the typed song model and presets, a 16-pad
 sampler, the 96-PPQ sequencer/transport, MIDI notes and clock, sample import and the playback
-headless commands below; mixer/synth, LV2 and the editable browser page arrive in later
-milestones. The binary is GPL-3.0-or-later; the review harness keeps the template's MIT
-notice in `THIRD_PARTY_NOTICES.md`.
+headless commands below. Phase 2.5 adds the live MK2 controller core: the ported Fokus V2 display
+renderer and LED rules, group/pad/scene selection, transport/tempo/count-in/metronome, sample and
+preset browsing/assignment, STEP/EVENT/pattern-grid editing, real-time recording, scene/song/clip
+editing and atomic project save with autosave recovery. The code and golden/replay evidence are
+complete; the interactive MK2 pass and the six deferred Milestone 2 rows are recorded in
+`docs/hardware-test-log.md` and await the owner. Milestone 3 (mixer, synth, effects, automation,
+export) follows, then the full editable browser page in Milestone 4; MK3 hardware remains
+unclaimed. The binary is GPL-3.0-or-later; the review harness keeps the template's MIT notice in
+`THIRD_PARTY_NOTICES.md`.
 
 ### Probes
 
@@ -69,6 +77,73 @@ machinista probe audio --replay fixtures/mk2/audio-session.json
 `fixtures/mk2/replay-session.json`) or JSONL raw reports (`{"elapsed_ns":N,"hex":"..."}`), so a
 capture made with `--capture` replays through the same decoders. The MK3 has no unit in this run:
 its protocol is golden-tested and `probe mk3 --frames` is marked deferred in the hardware log.
+
+### MK2 controller core
+
+`machinista run [--project FILE]` opens `FILE` (or the library's `projects/current.json`, or a new
+empty project) and drives the live MK2 session: both displays, LED reports, pads, encoders, the
+softkeys, external MIDI notes/clock and audio all share one control loop while the audio callback
+only consumes fixed rings. Startup recovers a matching autosave checkpoint, prints missing-sample
+warnings and reports `MISSING SAMPLES` on the display. The default library root is
+`$XDG_DATA_HOME/machinista` (`projects/`, `samples/`, `presets/`); a project's checkpoints live in
+`<project dir>/.autosave/` (so `projects/.autosave/CURRENT.json` for the default project).
+
+#### Screens and controls
+
+| Screen / mode | Open and use | Keys and encoders |
+| --- | --- | --- |
+| Status / `PAD` | Control home; pads play `group * 16 + pad` with pressure/release | `F1`/`F2`/`F3` select MASTER/GROUP/SOUND; `PAGE LEFT`/`PAGE RIGHT` page the selected scope; `E1-E8` edit the visible fields (level, pan, routing, MIDI, trim); pads select sounds. |
+| `GROUP` / `MUTE` / `SOLO` | Press the mode button (temporary or `PIN`) | `GROUP A-H` selects groups; in `MUTE`/`SOLO` pads toggle sounds and `GROUP A-H` toggles groups; held-note releases keep their original slot. |
+| `SCENE` | Press `SCENE`; pads select scenes, `SHIFT+F2` opens `SONG`, `SHIFT+F3` opens `PROJECT` | `F2` asks `DUPLICATE SCENE?`, `F3` asks `CLEAR SCENE CLIPS?`; `F1` reports `LOOP ALL SCENES`; `F7`/`F8` page scene banks; master encoder changes scene length (16 steps, 1 step with `SHIFT`). |
+| `PATTERN` | Press `PATTERN`; pads choose the current group's pattern slot for the active scene | `E1` pattern length, `E2` grid; `ENTER` opens `PATTERN GRID`; `PATTERN` or release returns. |
+| `STEP` | Press `STEP` or `SHIFT+GROUP`; pads toggle banked 16-step cells for the focused pad row | The event route (second softkey) opens `EVENT`, `F3` `DOUBLE`, `F4` `FIX VEL`, `F5` `FOLLOW`, `F7`/`F8` bank; `E1` length, `E2` grid, `E3` base key, `E4` velocity; master encoder seeks. |
+| `EVENT` | Event route from `STEP`; pads pick a step in the bank | `F1`/`F2` previous/next, `F3` `DELETE THIS EVENT?`; master left/right picks STEP/VEL/PROB; master encoder edits the field. |
+| `PATTERN GRID` / `GRID EDIT` | `ENTER` from `PATTERN` or `EVENTS`; pads pick sounds/pitches | `F1` select, `F2` edit/add, `F3` follow, `F5`/`F6` row up/down, `F7`/`F8` select all/none; encoders edit position/length/pitch/velocity/probability; `ERASE` deletes selected events after confirm; `SHIFT`+pads undo/redo, clear, nudge, transpose, copy/paste. |
+| `BROWSE` / `PRESET LOAD` | Press `BROWSE`; `SHIFT+BROWSE` opens preset load (`PAGE LEFT`/`PAGE RIGHT` switch Sound/Group) | `F1` up/back, `F4` prehear, `F8`/`ENTER` open/load/assign; master encoder or `E8` scrolls; preset load `F2`/`ENTER` confirms `REPLACE SOUND?`/`REPLACE GROUP?`, `F1`/`F3` cancels. |
+| `TEMPO` / `RECORD SETTINGS` | Press `TEMPO`; `SHIFT+GRID` opens record settings | `TEMPO`: master/E1 edit tempo (1 BPM, 0.01 with `SHIFT`), `F4`/exiting returns. `RECORD SETTINGS`: `F1` metro, `F2` count-in, `F3` back; `E1` metronome level, `E4` count bars, `E5` record quantize. |
+| `SONG` | `SHIFT+F2` from `SCENE`; `F8` opens `CLIP ARRANGER` | Master encoder selects; `SHIFT` + master/E8 moves the selected entry; `F1` inserts current scene after selected (`SHIFT+F1` before), `F2` plays/stops Song mode, `F3` confirms `REMOVE SONG ENTRY?`; engine tick advances the song bar/scene. |
+| `CLIP ARRANGER` | `F8` from `SONG` | `E1` group, `E2` clip, `E3` start, `E4` length, `E5` pattern, `E6` offset, `E7` grid, `E8` zoom (`SHIFT` fine 24-tick steps where applicable); master encoder selects clips; master/page left/right move the cursor; `F1` back, `F2` add, `F3` copy, `F4` delete confirm, `F5` play/stop, `F6` follow, `F7` scenes, `F8` from song (`REPLACE ARRANGEMENT?` when clips exist). |
+| Recording | `REC` arms/disarms; `PLAY`/`RESTART` start/stop; `SHIFT+REC` count-in; `ERASE` held before `REC` enters replace mode; `SHIFT+MUTE` panics | Pad pressure (or fixed velocity) becomes velocity, hits quantize to the grid (or record an `extra_events` tick when quantize is off), hold time becomes gate length; `STOP`/panic finalize/cancel without stuck notes; one undo transaction per take. |
+| `PROJECT` | `SHIFT+F3` from `SCENE`; `SHIFT+ALL` saves from any screen | `F1` SAVE writes atomically and reports `PROJECT SAVED`, `F2` LOAD reloads the saved file (asks `RELOAD SAVED PROJECT?` when dirty), `F3` MANAGE reports `MANAGE VIA CLI`. |
+
+Transport and global: `PLAY` toggles play/stop, `STOP` stops, `RESTART` resets and plays,
+`CONTROL` returns to `PAD`, `SHIFT+PLAY` toggles the metronome, `SHIFT+MUTE` panics
+(`CHOKE ALL NOTES`), `SHIFT+ALL` saves. `ERASE` while replace recording is armed cancels back
+to overdub. Errors such as
+`SAMPLE UNAVAILABLE`, `INVALID PRESET`, `NO PRESETS`, `SAVE FAILED`, `PROJECT INVALID` and
+`AUTOSAVE FAILED` stay on the controller display and never stop playback.
+
+#### Save, autosave and recovery
+
+`SHIFT+ALL` or `PROJECT` `F1` validates the in-memory project and writes it atomically to its
+source path (temp file, fsync, rename, directory fsync), preserving unknown fields and the
+`schema_version: 1` shape. A failed validation/IO leaves the old file intact and keeps edits,
+dirty state and undo history; success clears undo/redo and shows `PROJECT SAVED`. While dirty, the
+control loop writes a bounded checkpoint every 60 seconds to
+`<project dir>/.autosave/<CURRENT|PROJECT-NNNN>.json` (the `file_id` or `CURRENT`). The envelope
+stores the project and the source file's mtime baseline; `load_session`/`run` restore it only when
+the baseline still matches, reporting `AUTOSAVE RECOVERED` and keeping the source file unchanged
+until an explicit save. Malformed or stale checkpoints are ignored. `AUTOSAVE FAILED` leaves the
+edits dirty and playback running. Missing samples are reported as `MISSING SAMPLES` plus console
+warnings and playback continues silently for the missing pad.
+
+#### Golden frames and replay fixtures
+
+`fixtures/generate_controller.py` runs the read-only original Fokus V2 renderer and writes 35
+controller states under `fixtures/controller/` (state JSON plus both 256×64 raw frame binaries).
+Regenerate with:
+
+```bash
+MACHINISTA_ORACLE=/home/riban/Apps/machinista \
+  /home/riban/Apps/machinista/.venv/bin/python fixtures/generate_controller.py
+```
+
+`cargo test -p machinista-controller --test screens_golden` compares every frame byte-for-byte
+and checks malformed states; `cargo test -p machinista-app --test controller_session` replays all
+controller workflows through the fake audio/output seams; `cargo test -p machinista-audio --test
+realtime` guards both 48 kHz and 44.1 kHz render/plan-swap/sampler-swap paths against allocation.
+`./scripts/commit-gate.sh` runs `cargo test --workspace`, which includes these golden/replay
+suites.
 
 ### udev rule
 
@@ -98,6 +173,14 @@ rule and reload commands when the node is present but not readable.
 | `stale hidraw` after a replug | the old node is gone | `probe mk2` retries every 1-2 s and reconnects |
 | `serve is loopback-only in Milestone 2` | `--bind` is not `127.0.0.1`/`::1` | use the default loopback bind; LAN auth arrives with the editable browser page in Milestone 4 |
 | `cannot bind ...: Address already in use` | another process owns the port | choose `--port <PORT>` or stop the other listener |
+| `PROJECT SAVED` never appears / `SAVE FAILED` or `SAVE FAILED: READ-ONLY` | the source path or its `.tmp` sibling is not writable | fix the project path permissions/read-only mount; the in-memory edits and undo history are kept, then retry `SHIFT+ALL` |
+| `PROJECT INVALID` | the in-memory project fails validation before writing | fix the offending value (for example the project name); the source file is untouched |
+| `AUTOSAVE FAILED` | the `<project dir>/.autosave/` directory cannot be written | edits remain dirty and playback continues; fix the directory and save with `SHIFT+ALL` |
+| `AUTOSAVE RECOVERED` at startup | a matching checkpoint from a previous session was restored | listen/review, then `SHIFT+ALL` to write it; the previous source file stays until then |
+| `MISSING SAMPLES` | a pad's sample path does not exist | assign a sample via `BROWSE` or fix the path; playback continues without that pad |
+| `NO SAVED PROJECT` / `LOAD FAILED` | `PROJECT` `F2` found no readable source file | save once with `SHIFT+ALL`, or check the `--project` path |
+| `PLAN UNAVAILABLE` | a live edit left no compilable arrangement (for example empty Clips) | choose a scene/preset or add a clip; the session stays alive |
+| `controller: disconnected; waiting for it to return` | HID read/write failed or the MK2 was unplugged | audio keeps playing; replug the MK2; held notes are released and frames/LEDs resend on reconnect |
 
 The MK2 acceptance procedure and its current state are in `docs/hardware-test-log.md`; the thread
 model and crate boundary are in `docs/architecture.md`.
@@ -120,7 +203,8 @@ systemctl --user enable --now machinista.service
 ```
 
 The binary links the system ALSA (`libasound.so.2`) and libusb (`libusb-1.0.so.0`) shared
-libraries. deb, rpm, AppImage and Flatpak stay in later milestones.
+libraries. deb, rpm and AppImage recipes are built in CI on x86_64 (`scripts/package.sh`);
+Flatpak and aarch64 releases stay in Milestone 5.
 
 ## Requirements
 
@@ -293,8 +377,10 @@ Exit codes, the same for every command:
 yet. New playback commands:
 
 - `machinista run [--project FILE]` opens the project (default: the library's
-  `projects/current.json`, or a new empty project) and wires the MK2: 16 pads, PLAY/STOP/RESTART,
-  Shift+MUTE panic, external MIDI notes on `midi.channel`, MIDI note out and `midi.clock`.
+  `projects/current.json`, or a new empty project), recovers a matching autosave checkpoint, prints
+  missing-sample warnings and starts the live MK2 controller core: 16 pads, displays and LEDs, core
+  editing/recording/scene/song/clip screens, SHIFT+ALL atomic save, external MIDI notes on
+  `midi.channel`, MIDI note out and `midi.clock`.
 - `machinista play FILE [--seconds N] [--offline OUT.wav] [--mode scenes|song|clips]` plays through
   the device or writes a raw stereo 32-bit float WAV for tests/CI without a device.
 - `machinista import-sample FILE [--name NAME]` copies WAV byte-for-byte or decodes MP3/AIFF/FLAC/OGG
@@ -342,16 +428,21 @@ npm run setup                              # once: installs Playwright's Chromiu
 npm run check                              # browser checks (needs the app on :3001)
 npm run navigation                         # four shared-menu pages + live Library/Probe/Manage checks
 cargo run -p machinista-app -- --version
-cargo test -p machinista-app -p machinista-testkit
+cargo test --workspace                    # includes controller golden frames, replay, oracle/integration and realtime guards
+cargo test -p machinista-controller --test screens_golden
+cargo test -p machinista-app --test controller_session
+cargo test -p machinista-audio --test realtime
 cargo fmt --check
-cargo clippy --all-targets --all-features -- -D warnings
+cargo clippy --workspace --all-targets --all-features -- -D warnings
 cargo test -p web --no-default-features --features server   # production feature set
 cargo test -p web --all-features                            # preview/review shell
 ./scripts/check-library.sh                 # live library server vs prototype (Playwright)
+./scripts/package.sh --check               # deb/rpm/AppImage recipes and builder availability
+./scripts/check-project-oracle.sh          # Rust save -> original Python validate_project (oracle checkout)
 npm run css:check                          # built CSS matches the token source
 npm run lint                              # JS syntax + shellcheck/shfmt (needs both on PATH)
 ./scripts/check-skills.sh                 # skills, mirrors, AGENTS.md index, SPEC numbering
-./scripts/commit-gate.sh                  # all of the above plus cargo audit, except npm run check
+./scripts/commit-gate.sh                  # fmt, clippy, workspace tests (golden/replay), both web sets, toolchain/skills, lint, audit
 ./scripts/prod-smoke.sh                   # build the prod image, assert the review split, stop it
 cargo audit                               # RustSec advisories for Cargo.lock (cargo install cargo-audit)
 ./scripts/commit-gate.sh --full           # also npm run check and npm run navigation (needs the stack on :3001)
@@ -405,9 +496,16 @@ service up for a manual look and `--expect-fail` is its self-test.
 - `SPEC/setup/FEATURE-2026-11-16.md` and `SPEC/setup/HANDOVER.md` - the historical feature request
   and validation handover, kept unedited; the current state is this README, `CONTEXT.md` and
   `SPEC/issues.md`
-- `crates/machinista-core` - configuration, errors and the native vocabulary; `-controller` - the
-  controller trait, models and frames; `-testkit` - fixtures and the boundary test; `-app` - the
-  `machinista` binary. `-audio`, `-seq`, `-midi`, `-web` and `-lv2` arrive with their milestones.
+- `crates/machinista-core` - configuration, errors, logging, XDG library root and the typed
+  project/preset model; `-controller` - the controller trait, models, protocol codecs, frames and
+  the MK2 Fokus renderer (`src/mk2/screens.rs`, `fonts.rs`); `-audio` - cpal output host, renderer,
+  sampler, sample import and real-time sequencer clock; `-seq` - 96-PPQ timing, groove and
+  sequence-plan compiler; `-web` - the native read-only library server and page; `-testkit` -
+  fixtures and the boundary test; `-app` - the `machinista` binary, including the live controller
+  session (`src/controller/{state,session,leds,persist}.rs`). `-lv2` arrives with Milestone 5.
+- `fixtures/controller/` + `fixtures/generate_controller.py` - golden MK2 screen states/frames from
+  the original renderer; controller autosave checkpoints live beside the project file under
+  `<project dir>/.autosave/` (`projects/.autosave/CURRENT.json` by default).
 - `crates/web` - Dioxus review harness (routes, dashboard, vendored rust-ui components, preview
   shell); `crates/shared` - template vocabulary and the application-owned content/identity registry
 - `SPEC/html/` - prototypes (the single visual source); `SPEC/assets/` - images, served at `/static`

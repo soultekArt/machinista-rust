@@ -1,4 +1,4 @@
-# Architecture (Milestone 2)
+# Architecture (Milestone 2 + Phase 2.5 controller core)
 
 The native product is the `machinista` binary. The Dioxus/PocketBase app in this repository is the
 review harness and is not shipped (ADR 0010). This note records the thread model, the display
@@ -9,11 +9,11 @@ pipeline and the crate boundary the next run inherits.
 | Crate | Owns | Must not depend on |
 | --- | --- | --- |
 | `machinista-core` | XDG paths, TOML config, exit codes, logging | any device or UI code |
-| `machinista-controller` | `Controller` trait, MK2/MK3 protocol codecs, hidraw/libusb transports, replay | `web`, `shared` |
+| `machinista-controller` | `Controller` trait, MK2/MK3 protocol codecs, hidraw/libusb transports, replay, MK2 Fokus V2 screen renderer (`mk2/screens.rs`, `fonts.rs`) | `web`, `shared` |
 | `machinista-audio` | cpal host, offline renderer, sampler preload/zones, real-time sequencer clock, plan/MIDI rings | `web`, `shared` |
 | `machinista-seq` | 96-PPQ timing/groove, scene/song/clip plan compiler, 24↔96 MIDI clock math | `web`, `shared`, `machinista-audio`, `machinista-controller` |
 | `machinista-testkit` | fixture paths and JSON/hex helpers | `web`, `shared` |
-| `machinista-app` | the `machinista` binary: CLI, probe/run/serve wiring, hotplug supervision | `web`, `shared` |
+| `machinista-app` | the `machinista` binary: CLI, probe/run/serve wiring, hotplug supervision, live controller core (`src/controller/{state,session,leds,persist}.rs`) | `web`, `shared` |
 | `machinista-web` | embedded read-only library page + loopback HTTP server (`serve`) | `web`, `shared`, any audio/controller crate |
 | `crates/web`, `crates/shared` | the review harness (prototypes, comments, `/manage`) | any `machinista-*` crate |
 
@@ -25,16 +25,20 @@ commands open no network listener; the sole exception is the opt-in `machinista 
 
 | Thread | Work | Never does |
 | --- | --- | --- |
-| control | owns device state and the session lifecycle | block on HID reads |
-| input | reads hidraw reports, decodes buttons/encoders/pads | render or write displays |
-| display render | draws the latest frame for the model | wait for input |
-| display output | writes 265-byte MK2 chunks or an MK3 0x84 packet | keep a queue of stale frames |
-| MIDI | `midir` input/output for external gear | block controller input or display output |
-| audio | renders 256-frame f32 blocks from preloaded samples and the tone | allocate, lock, log, read files or touch USB |
+| control | owns `ControllerState`/`ControllerSession`, decodes HID reports, routes events, services display/LED stages and periodic autosave, runs hotplug supervision | allocate/lock/log inside the audio callback; stop playing on a controller disconnect |
+| input | reads hidraw reports and decodes buttons/encoders/pads into `ControlEvent` (the live `run` loop does this on the control thread; the probe/soak path can have its own reader) | render or write displays |
+| display render | `ControllerSession::service` projects state to `ScreenState`, renders both 256x64 MK2 frames with the ported Fokus renderer and publishes the newest frame to a `LatestSlot` | wait for input or keep unbounded frame queues |
+| display output | encodes/sends 265-byte MK2 chunks (or a MK3 0x84 packet) and skips unchanged frames per display | resend stale frames or write while input is blocked |
+| MIDI | `midir` input/output for external gear and clock | block controller input or display output |
+| audio | renders 256-frame f32 blocks from preloaded samples and the tone; consumes fixed command/plan/sampler rings | allocate, lock, log, read files or touch USB |
 
-A disconnect stops only that controller's workers and releases the fd; the process keeps running.
-The hotplug supervisor retries every 1-2 s (`controller.retry_ms`, default 1500) and never
-busy-spins (`crates/machinista-app/src/probe/session.rs`).
+The MK2 live session runs one control loop: HID input, controller logic, `service` (display/LED
+render and output, with latest-wins slots and unchanged-frame skipping) and MIDI/clock handling
+share the control thread, while the audio callback owns only the preallocated renderer rings.
+A controller disconnect releases held notes, clears output caches and stops only the controller
+output; audio keeps playing and reconnect resends full frames. The hotplug supervisor retries
+every 1-2 s (`controller.retry_ms`, default 1500) and never busy-spins
+(`crates/machinista-app/src/probe/session.rs`).
 
 ## Audio path
 
@@ -98,6 +102,46 @@ server and PocketBase on `127.0.0.1`; the prod service remains bridge-networked.
 `fixtures/library/` tree (samples, `projects/current.json`, Sound/Group presets) makes the
 Library page populated for manual review.
 
+## Controller core session and persistence (Phase 2.5)
+
+`crates/machinista-app/src/controller/` is transport-agnostic; real HID/audio wrappers live in the
+binary and integration/replay tests drive the same public seams:
+
+- `state.rs` - `ControllerState`: owned project, selection, transport/record fields, screen
+  snapshots for every core screen, pattern/event editing, bounded 16-entry undo/redo snapshots,
+  real-time recording transactions (quantized start, pressure/fixed velocity, hold-derived gate,
+  overdub/replace, count-in and panic cancellation), scene/song/clip mutations, project screen and
+  save/reload/error messages.
+- `session.rs` - `ControllerSession`: routes `ControlEvent`s to state/audio commands, compiles
+  immutable sequence plans (`Scenes`, `Song`, `Clips`) and publishes them through the plan ring,
+  reloads samplers and swaps them through the sampler swap/retire path, drives display/LED
+  stages via bounded `LatestSlot`s with unchanged-frame/LED skipping, and performs explicit save
+  plus periodic autosave on the control thread. `AudioSink` and `ControllerOutput` are the test
+  seams (`FakeAudio`/`FakeOutput`); real hardware uses `RunningStream` and `Mk2Hid`.
+- `leds.rs` - MK2 button, transport, group and pad LED rules (current group palette, mute/solo
+  dimming, scene/pattern/step pad masks, count-in blink, REC/PLAY/SHIFT/ERASE feedback).
+- `persist.rs` - explicit atomic source save is `ProjectDocument::save` (temp + fsync + rename +
+  directory fsync). Bounded autosave checkpoints live at
+  `<project dir>/.autosave/<CURRENT|PROJECT-NNNN>.json` with a source mtime baseline;
+  `recover_project` only accepts a checkpoint whose baseline still matches and that validates as a
+  project, and explicit save clears it. Startup runs recovery in `session::load_session` and
+  `run::load_run_session`; malformed/stale checkpoints are ignored and missing samples become
+  warnings plus `MISSING SAMPLES` on the controller.
+- `crates/machinista-controller/src/mk2/screens.rs` + `fonts.rs` - ported Fokus V2 renderer and
+  bitmap fonts used by `service`. `fixtures/generate_controller.py` runs the read-only original
+  Python renderer and writes 35 state JSON + left/right frame pairs under `fixtures/controller/`;
+  `crates/machinista-controller/tests/screens_golden.rs` compares every frame byte-for-byte and
+  checks malformed states. `crates/machinista-app/tests/controller_session.rs` replays all core
+  workflows; `crates/machinista-audio/tests/realtime.rs` guards 48 kHz/44.1 kHz render, plan-swap
+  and sampler-swap paths against allocation.
+
+The live session supports the core MK2 workflow: status/transport, group/pad/scene selection,
+transport/tempo/count-in/metronome, BROWSE sample assignment and Sound/Group preset apply,
+STEP/EVENT/PATTERN GRID editing with undo/redo, real-time recording, SCENE/SONG/CLIP ARRANGER,
+and PROJECT save/load with autosave recovery. `SHIFT+ALL` saves from any screen; failures
+(`PROJECT INVALID`, `SAVE FAILED`, `SAVE FAILED: READ-ONLY`, `AUTOSAVE FAILED`) keep in-memory
+edits and the old file intact.
+
 ## Display pipeline
 
 - MK2: a 256x64 1-bit framebuffer, row-major MSB first, packed once into 2,048 bytes and sent as
@@ -114,17 +158,23 @@ Library page populated for manual review.
 ## Data flow
 
 ```
-hidraw (input) -> mk2::input / mk2::pads / mk3::input -> ControlEvent -> app/state
-state -> mk2::display / mk2::leds / mk3::display / mk3::leds -> report bytes -> hidraw/libusb
+hidraw (input) -> mk2::input / mk2::pads / mk3::input -> ControlEvent -> controller::session/state
+state -> mk2::screens::render -> LCD pixels -> mk2::display encoder -> HID reports
+state -> controller::leds -> mk2::leds -> HID reports
+state -> machinista_seq::compile -> immutable plan -> plan ring -> renderer
+state -> sampler reload -> sampler swap/retire ring -> renderer
+state -> controller::persist -> atomic project save / .autosave checkpoint
 config.toml -> machinista-core -> logging + probe settings
 control -> rtrb command ring -> renderer -> cpal -> speakers
 renderer -> peak/xrun atomics -> control/probe summary
-fixtures/ -> machinista-testkit -> golden tests (no hardware needed)
+fixtures/ -> machinista-testkit + screens_golden + controller_session -> golden/replay tests
 ```
 
 ## What this milestone does not have
 
-No mixer, synth, effects, LV2 host, recording, `stems`, editable browser page, MP3 export,
-Flatpak or desktop GUI. The per-pad sampler filter/drive/SR/LFO/modulation DSP, automation
-playback, LAN authentication and the editable browser editor arrive in Milestones 3-5. MK3
-hardware is still not validated; its protocol remains golden-tested only.
+Phase 2.5 exposes the core MK2 controller workflow; mixer, built-in synth, native/live effects,
+LV2 host, audio recording/monitoring, `stems`, editable browser page, automation playback, MP3
+export, Flatpak and desktop GUI remain for Milestones 3-5. LAN authentication and the editable
+browser editor arrive with Milestone 4; the MK2 hardware pass and the six deferred Milestone 2
+rows await the owner. MK3 hardware is still not validated; its protocol remains golden-tested
+only.

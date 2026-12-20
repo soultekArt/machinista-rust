@@ -1,0 +1,158 @@
+{
+  "page": "step",
+  "group": 0,
+  "project": "CORE FIXTURE",
+  "tempo": 120.0,
+  "position": "1:1:1",
+  "transport": "STOP P01 1/2 BAR",
+  "playing": false,
+  "recording": false,
+  "count_in": false,
+  "metronome": false,
+  "settings_page": false,
+  "pad": 0,
+  "pattern": 0,
+  "scene": 0,
+  "keys": [
+    "PIN",
+    "",
+    "DOUBLE",
+    "FIX VEL",
+    "FOLLOW",
+    "",
+    "<",
+    ">"
+  ],
+  "active_left": [
+    3
+  ],
+  "active_right": [
+    0
+  ],
+  "title": "KICK 808",
+  "detail": "1:1:1",
+  "choice": null,
+  "headings": [
+    "PATTERN                        EVENTS",
+    ""
+  ],
+  "page_index": 0,
+  "page_total": 1,
+  "fields": [
+    {
+      "label": "LENGTH",
+      "value": "2 BAR"
+    },
+    {
+      "label": "GRID",
+      "value": "1/16"
+    },
+    {
+      "label": "BASE KEY",
+      "value": "36"
+    },
+    {
+      "label": "VELOCITY",
+      "value": "100"
+    },
+    null,
+    null,
+    null,
+    null
+  ],
+  "message": "",
+  "has_channel_art": false,
+  "channel_modules": null,
+  "channel_module": null,
+  "signal_route": null,
+  "group_cards": null,
+  "group_status": [
+    {
+      "label": "A",
+      "muted": false,
+      "solo": false,
+      "focused": true,
+      "audible": true
+    },
+    {
+      "label": "B",
+      "muted": false,
+      "solo": false,
+      "focused": false,
+      "audible": true
+    },
+    {
+      "label": "C",
+      "muted": false,
+      "solo": false,
+      "focused": false,
+      "audible": true
+    },
+    {
+      "label": "D",
+      "muted": false,
+      "solo": false,
+      "focused": false,
+      "audible": true
+    },
+    {
+      "label": "E",
+      "muted": false,
+      "solo": false,
+      "focused": false,
+      "audible": true
+    },
+    {
+      "label": "F",
+      "muted": false,
+      "solo": false,
+      "focused": false,
+      "audible": true
+    },
+    {
+      "label": "G",
+      "muted": false,
+      "solo": false,
+      "focused": false,
+      "audible": true
+    },
+    {
+      "label": "H",
+      "muted": false,
+      "solo": false,
+      "focused": false,
+      "audible": true
+    }
+  ],
+  "tiles": null,
+  "pad_status": null,
+  "arrangement": null,
+  "steps": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+  ],
+  "step_bank": 1,
+  "step_cell_count": 32,
+  "step_play_cell": null,
+  "fixed_velocity": true,
+  "follow": true,
+  "grid": null,
+  "browser": null,
+  "utility": null,
+  "clip_arranger": null,
+  "extra_mode": null
+}

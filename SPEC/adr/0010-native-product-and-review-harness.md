@@ -1,6 +1,6 @@
 # 0010 - The native product and the web review harness share one repository
 
-Status: accepted (2026-12-06); amended by 0012 (2026-12-19)
+Status: accepted (2026-12-06); amended by 0012 (2026-12-19) and 0014 (2026-12-20)
 
 ## Context
 

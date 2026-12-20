@@ -157,9 +157,13 @@ MACHINISTA_ORACLE=/home/riban/Apps/machinista \
 `generate_project.py` validates and writes `fixtures/project/{minimal,full,rich}.json` and
 `fixtures/play/project.json` with the oracle's own `validate_project`. `generate_seq.py` imports
 `app.groove.shifted/settings` and writes `fixtures/seq/timing-groove.json` (96-PPQ rates and
-project/group/pad groove positions for swing and inversion). The synthetic import fixtures in
-`fixtures/audio/import/` are documented in `fixtures/README.md`; provenance is synthetic tones
-generated once with ffmpeg and committed as bytes, never generated at runtime.
+project/group/pad groove positions for swing and inversion). Phase 2.5 adds
+`fixtures/generate_controller.py`, which runs the original Fokus V2 renderer
+(`app/mk2_display.py`/`app/fokus_mk2.py`) to write 35 controller states (state JSON plus both
+256×64 frame binaries) under `fixtures/controller/`; the Rust golden test and controller replay
+suite compare against them. The synthetic import fixtures in `fixtures/audio/import/` are
+documented in `fixtures/README.md`; provenance is synthetic tones generated once with ffmpeg and
+committed as bytes, never generated at runtime.
 
 The project read-back check now covers both the full and rich fixtures:
 

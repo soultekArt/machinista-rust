@@ -47,16 +47,49 @@ Pass criteria (all ten rows green, signed): the Rust binary is the only thing ne
 
 | Check | Command | Result | Evidence / reason | Date |
 | --- | --- | --- | --- | --- |
-| 16-pad sampler | `machinista run --project fixtures/play/project.json`; press all 16 pads with pressure and release | **deferred** | Automated sampler/replay tests cover 16 slots, zones, velocity, trim, loops, tuning, envelopes and panic; the interactive MK2 16-pad pass awaits the owner. | — |
-| Transport buttons | PLAY, STOP and RESTART on the MK2 during project playback | **deferred** | Router unit tests cover button mapping and Play/Stop/Restart commands; interactive MK2 pass awaits the owner. | — |
-| Panic during playback | Shift+MUTE while the project plays | **deferred** | M1 row 6 passed Shift+MUTE on the MK2; the M2 project-playback panic pass awaits the owner on the loaded project. | — |
-| External MIDI keyboard | `machinista run --project ...` with a MIDI keyboard on `midi.channel` | **deferred** | `run` router/parse tests cover note-on/off channel and pad-note mapping; no keyboard was attached in this session. | — |
-| MIDI clock in/out | `midi.clock = "in"` and `"out"` with an external clock source | **deferred** | Clock state-machine and 24↔96 PPQ math tests pass (48 kHz and 44.1 kHz); hardware clock gear is required for the interactive pass. | — |
-| Hotplug during playback | Unplug/replug the MK2 while `machinista run --project` plays | **deferred** | Hotplug supervisor and replay tests pass; the live unplug/replug during project playback awaits the owner. | — |
+| 16-pad sampler | `machinista run --project <copy of play fixture>`; press all 16 pads with pressure and release | **pass** | Owner ran the live MK2 session (temporary copy of the play fixture with bundled sample on all 16 pads, HDA analog output at 48 kHz, `/dev/hidraw0`); all 16 pads sounded with pressure/release and no stuck notes. | 2026-12-20 |
+| Transport buttons | PLAY and RESTART on the MK2 during project playback | **pass** | Owner ran the live session: `PLAY` started playback; `RESTART` reset/played; `PLAY` again stopped playback (`state.playing true→false`, AudioCommand::Stop; MK2 has no separate STOP button, PLAY toggles) and display/LED returned to `STOP`. | 2026-12-20 |
+| Panic during playback | Hold SHIFT then press MUTE while the project plays | **pass** | Owner ran the live session: `SHIFT` + `MUTE` stopped the sound and the display showed `CHOKE ALL NOTES`; debug event trace confirmed button 39 then 47 with message update. | 2026-12-20 |
+| External MIDI keyboard | `machinista run --project ...` with a MIDI keyboard on `midi.channel` | **not run — deferred** | Not run before run close: no external MIDI keyboard was attached, and ALSA sequencer access reported `/dev/snd/seq` permission denied in this session. Revisit after the post-run pivot. | — |
+| MIDI clock in/out | `midi.clock = "in"` and `"out"` with an external clock source | **not run — deferred** | Not run before run close: no external clock source/gear was attached. Hardware clock gear is required for the interactive pass; revisit after the post-run pivot. | — |
+| Hotplug during playback | Unplug/replug the MK2 while `machinista run --project` plays | **not run — deferred** | Not run before run close at owner's direction; the live unplug/replug test is frozen with this run and will be revisited after the pivot. | — |
 | Localhost read-only library | `./scripts/check-library.sh`; open `http://127.0.0.1:8080` | **pass (software)** | Browser check 14/14 ok against live `machinista serve` and the raw prototype at 1280/768/375, populated and empty states, no overflow; HTTP integration tests cover Range, traversal, symlinks and read-only methods. No MK2 hardware involved. | 2026-12-19 |
 
 `cargo run -p machinista-app -- probe mk2 --displays` display-update sub-check from M1 remains
 covered by the Milestone 0 display probe; M2 adds no new controller screen design.
+
+## Phase 2.5 controller core additions (2026-12-20)
+
+The owner ran a live MK2 pass on `/dev/hidraw0` with a temporary copy of the play fixture
+(`/tmp/opencode/mk2-pass/project.json`, all 16 pads assigned the bundled sample) and HDA analog
+audio at 48 kHz. The run was closed at the owner's direction after the first live batch; rows that
+were not reached are logged explicitly as **not run** so the post-run pivot can revise them. No
+unrun test is claimed as passed.
+
+| Check | Command / workflow | Status | Evidence / reason | Date |
+| --- | --- | --- | --- | --- |
+| Live displays and LEDs | `machinista run --project ...`; observe both screens and live LED reports while playing/editing | **pass** | Owner observed the live PAD status display, both screens, transport/tempo/metronome feedback and LED states during pads/groups/transport/tempo/panic tests. | 2026-12-20 |
+| Group / pad / scene selection | Select all A-H groups and 16 pads, switch scenes and watch display/LED feedback | **partial** | Owner confirmed all 16 pads and groups A-H select, sound and update LEDs/display. Scene selection/switch was next in the batch and **not run** before run close. | 2026-12-20 |
+| Transport / tempo / count-in / metronome | PLAY/STOP/RESTART, TEMPO encoder, SHIFT+PLAY metronome, SHIFT+REC count-in and RECORD SETTINGS | **partial** | Owner confirmed PLAY toggle start/stop, RESTART, TEMPO encoder (coarse/fine), SHIFT+PLAY metronome and RECORD SETTINGS E1/E4/E5/F1–F3. Count-in was not reached; **not run** before run close. | 2026-12-20 |
+| BROWSE / sample assign | BROWSE folders, assign a WAV; check playback and LED/display messages | **not run** | Not reached before run close at owner's direction; replay tests pass but no hardware claim. Revisit after pivot. | — |
+| Preset apply | Apply Sound and Group presets, cancel and error paths | **not run** | Not reached before run close at owner's direction; replay tests pass but no hardware claim. Revisit after pivot. | — |
+| STEP / EVENT / PATTERN GRID editing | Enter steps/notes, edit velocity/pitch/length/probability, erase, undo/redo | **not run** | Not reached before run close at owner's direction; golden/replay tests pass but no hardware claim. Revisit after pivot. | — |
+| Real-time recording | Arm REC, record with count-in/metronome, overdub and replace, stop/panic, undo | **not run** | Not reached before run close at owner's direction; replay tests pass at 48/44.1 kHz but no hardware claim. Revisit after pivot. | — |
+| Scene / song / clip editing | Change scene slots/duplicate/clear, reorder song, add/edit/delete clips, play Scenes/Song/Clips | **not run** | Not reached before run close at owner's direction; replay/golden tests pass but no hardware claim. Revisit after pivot. | — |
+| Save / autosave recovery | `SHIFT+ALL` or PROJECT F1 save; read-only path error; interrupted edit recovery; restart `run` | **partial** | Live autosave recovery was observed: after tempo edits the restarted `run` printed `autosave: recovered` and restored tempo `130.98` from the checkpoint. Explicit save, read-only error and saved-state restart were **not run** before run close. | 2026-12-20 |
+
+Phase 2.5 software evidence (local gate, no MK2 hardware involved): `cargo fmt --check`, `cargo
+clippy --workspace --all-targets --all-features -- -D warnings`, `cargo test --workspace`
+(including `screens_golden` 3/3, `controller_session` 37/37 and `realtime` 6/6), both web test
+modes, `npm run css:check`, `npm run lint`, `npm run check`, `./scripts/package.sh --check`,
+`./scripts/check-project-oracle.sh`, `./scripts/commit-gate.sh --full` and `./scripts/prod-smoke.sh`
+are recorded in `CONTEXT.md` and ticket 0181 as passing (commit gate `--full` exit 0 including
+install check and navigation 17/17, prod smoke exit 0 after pruning unused podman images following
+a full host disk; `cargo audit` skipped: not installed; packaging builders absent locally and
+reported as skips). The two live `machinista run` sessions on the HDA analog device each ended with
+an idle audio stream loss (`errors=1, lost=true`, exit 3) after several minutes; the session was
+restarted between batches (and autosave recovered the edit). MK3 hardware remains unclaimed and
+code-complete only; no MK3 hardware claim is made.
 
 ## What the software proves without hardware
 
@@ -71,9 +104,10 @@ The owner signs after running the procedure above.
 
 - MK2 Milestone 0 acceptance: **pass**  Date: 2026-12-08  (pass / fail)
 - MK2 Milestone 1 acceptance: **pass**  Date: 2026-12-17  (pass / fail)
-- MK2 Milestone 2 acceptance: **deferred** — the interactive rows above await the owner on the attached MK2; the localhost read-only library check passed in software on 2026-12-19.
-- Owner sign-off: **signed 2026-12-17** (PAD 1 and Shift+MUTE run; display-update sub-check deferred to Milestone 2); M2 sign-off pending
-- Deferred items acknowledged (MK3 hardware): yes
+- MK2 Milestone 2 acceptance: **partial — 3 pass, 3 not run** — 16-pad sampler, transport buttons and panic during playback passed on the MK2 (2026-12-20); external MIDI keyboard, MIDI clock in/out and hotplug during playback were not run before run close. The localhost read-only library check passed in software on 2026-12-19.
+- MK2 Phase 2.5 controller-core acceptance: **partial — not complete at run close** — live displays/LEDs passed; group/pad/scene and transport/tempo/count-in/metronome rows were partial (scene switch and count-in not run); BROWSE/sample assign, preset apply, STEP/EVENT/grid editing, real-time recording and scene/song/clip were **not run**; save/autosave recovery was partial (live autosave recovery observed, explicit save/read-only error not run). The remaining tests are logged as not run and frozen with this run for the post-run pivot.
+- Owner sign-off: **signed 2026-12-20 for the passed/partial live checks listed above**; M2 and Phase 2.5 rows marked **not run** are explicitly deferred to the post-close pivot, not claimed as passed. Prior M0/M1 sign-off: 2026-12-08 / 2026-12-17.
+- Deferred items acknowledged (MK3 hardware): yes (code-complete/golden-tested only; no MK3 hardware claim)
 - Notes: Milestone 0 rows 1-5 and 8 passed on the connected MK2 (2026-12-08). On 2026-12-17 the
   AG06/AG03 was back, the MK2 was at `/dev/hidraw3`, the 10-minute real-time PipeWire soak passed
   (600.1 s, 112,511 callbacks, 0 xruns, 0 errors), the owner pressed PAD 1 (5 on/off pairs logged)

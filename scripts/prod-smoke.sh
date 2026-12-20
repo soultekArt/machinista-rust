@@ -59,7 +59,7 @@ check "/ answers 200" 200 "$(code "$app_url/")"
 check "/manage answers 200" 200 "$(code "$app_url/manage")"
 check "/about answers 404" 404 "$(code "$app_url/about")"
 check "/static/manifest.webmanifest answers 200" 200 "$(code "$app_url/static/manifest.webmanifest")"
-check "/static/soultek/soultek-logo.webp answers 200" 200 "$(code "$app_url/static/soultek/soultek-logo.webp")"
+check "/static/icons/icon-192.png answers 200" 200 "$(code "$app_url/static/icons/icon-192.png")"
 check "/sw.js answers 200" 200 "$(code "$app_url/sw.js")"
 for path in /__preview/prototype/index /__preview/inspect.js /__preview/comments /__preview/run; do
   check "$path answers 404" 404 "$(code "$app_url$path")"

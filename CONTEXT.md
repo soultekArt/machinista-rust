@@ -26,11 +26,13 @@ serves `SPEC/html` raw and the app serves `/static` from `SPEC/assets`.
 public and independent (not a GitHub fork of the template). The template is
 **https://github.com/BobProf-Coften/web-app-rust** (remote `template`). Application changes -
 `crates/machinista-*`, `FEATURE.md`, prototypes and assets, `SPEC/plans|tickets|archive`, design,
-packaging and app docs - go to this repository's `run/NNNN-<slug>` branch and PR. Template changes -
-`.agents/skills/`, `AGENTS.md`, `SPEC/WORKFLOW.md`, `SPEC/NUMBERING.md`, `scripts/`, the
-`crates/web`/`crates/shared` harness and the template docs - go to a branch and PR in the template
-repository, never into an app run. The template `init-app` task for the split is PR #6 there;
-Milestone 0 was merged as app PR #1 (`c1ae0fa`).
+packaging and app docs - go to this repository's `run/NNNN-<slug>` branch and PR. The application
+repository also owns its review harness and preview surfaces (`crates/web`, `crates/shared`, the
+app-specific scripts and their browser checks; ADR 0014 amends ADR 0010 / plan 0138). Generic
+template improvements - reusable skills, `AGENTS.md`/workflow machinery and harness fixes with no
+application behavior - still go to a branch and PR in the template repository. The crate dependency
+boundary stays: native crates never import `web`/`shared` and the harness never imports
+`machinista-*`. Milestone 0 was merged as app PR #1 (`c1ae0fa`).
 
 **Stack.** Native product: Rust 2024, `clap`, `serde`/`serde_json`/`toml`, hidraw through `std::fs` + `libc`,
 libusb through a small FFI binding for the MK3 display, `midir`, `cpal`/`alsa`, `hound`, `rubato`
@@ -48,11 +50,20 @@ Machinista content fields. An *editor* is the PocketBase account that signs in a
 - `crates/machinista-core` - config (XDG/TOML), errors, exit codes, logging, the typed lossless
   `schema_version: 1` song model, XDG library root/assets and preset/preset-link documents.
 - `crates/machinista-controller` - `Controller` trait, MK2 and MK3 drivers, transports (HID,
-  replay/sim), display encoders, LED state, protocol constants with cited golden tests.
+  replay/sim), display encoders, LED state, protocol constants with cited golden tests, and the
+  ported MK2 Fokus V2 renderer (`src/mk2/screens.rs`, `fonts.rs`).
 - `crates/machinista-testkit` - fixtures, replay helpers, golden-frame and report comparison.
 - `crates/machinista-app` - the `machinista` binary: CLI (`run`, `play`, `devices`, `doctor`,
   `import-project`, `save-project`, `import-sample`, `presets`, `serve`, `probe`), wiring,
-  hotplug supervision, lifecycle.
+  hotplug supervision, lifecycle, and the live controller core
+  (`src/controller/{state,session,leds,persist}.rs`: state/screens, latest-wins display/LED
+  service, plan and sampler swap rings, recording/edit history, scene/song/clip edits, atomic save
+  and bounded autosave/recovery).
+- `fixtures/controller/` + `fixtures/generate_controller.py` - 35 MK2 screen-state golden frames
+  from the read-only original renderer; controller autosave checkpoints live in
+  `<project dir>/.autosave/<CURRENT|PROJECT-NNNN>.json` (`projects/.autosave/CURRENT.json` by
+  default). Run the fixture generator with the oracle checkout's `.venv` Python; the Rust golden
+  test and replay/controller suite run in `cargo test --workspace` and the commit gate.
 - `crates/machinista-audio` - cpal output host, offline renderer, WAV/symphonia import, 16-pad
   sampler preload/zones and the real-time 96-PPQ sequencer clock with plan/MIDI rings.
 - `crates/machinista-seq` - 96-PPQ timing/groove, scene/song/clip sequence-plan compiler and
@@ -104,6 +115,60 @@ See `SPEC/DESIGN.md` for design rules and `SPEC/WORKFLOW.md` for the enforceable
 `SPEC/adr/README.md`); plans in `SPEC/plans/` hold the reasoning for one change only.
 
 ## Changelog
+
+- **2026-12-20** - Run 0169 (Phase 2.5 MK2 controller core) closed. All tickets 0170-0181 are
+  archived done and plan 0169 is done: controller-core session/state/LED/persistence modules,
+  the ported Fokus V2 renderer with 35 deterministic golden states, real-time recording,
+  scene/song/clip editing, atomic save/autosave recovery, docs and gate updates (commit gate
+  `--full` exit 0 including workspace tests, web 42/42 + preview 64/64, browser `npm run check`
+  12/12 + 35/35 and navigation 17/17; prod smoke exit 0; cargo audit skipped because not
+  installed). Owner MK2 hardware pass on 2026-12-20 was **partial by owner direction**: live
+  displays/LEDs, 16 pads, groups A-H, PLAY toggle start/stop, RESTART, tempo,
+  metronome/record settings and SHIFT+MUTE panic passed; live autosave recovery restored tempo
+  130.98. Remaining interactive checks (scene switch/count-in, BROWSE/sample assign, presets,
+  STEP/EVENT/grid, real-time recording, scene/song/clip, explicit save/read-only error, and M2
+  external MIDI keyboard, MIDI clock in/out, hotplug) were **not run** and are explicitly logged
+  in `docs/hardware-test-log.md`; they are frozen for the planned post-run pivot and no unrun test
+  is claimed passed. MK3 hardware remains unclaimed. The live HDA analog stream dropped twice while
+  idle (`errors=1, lost=true`, exit 3) and was restarted between batches.
+
+- **2026-12-20** - Phase 2.5 MK2 controller core implemented (plan 0169, tickets 0170-0181; ticket
+  0181 in review pending the owner's interactive MK2 pass). `fixtures/generate_controller.py`
+  produces 35 golden screen states from the read-only original Fokus V2 renderer; the Rust
+  `mk2::screens` renderer and `mk2::fonts` port match them byte-for-byte. `crates/machinista-app/src/controller/`
+  adds the live session/state/LED/persistence modules: status and transport, group/pad/scene
+  selection, tempo/count-in/metronome, BROWSE sample assignment, Sound/Group preset apply,
+  STEP/EVENT/PATTERN GRID editing with bounded undo/redo, real-time pattern recording with
+  count-in/overdub/replace, SCENE/SONG/CLIP ARRANGER editing, atomic PROJECT save and bounded
+  `.autosave` checkpoint recovery. Startup `load_session`/`load_run_session` recovers matching
+  checkpoints, reports missing samples and creates a clear new project when none is saved. Evidence
+  (software/local, no MK2 attached): `cargo fmt --check`, `cargo clippy --workspace --all-targets
+  --all-features -- -D warnings`, `cargo test --workspace` (incl. `screens_golden` 3/3,
+  `controller_session` 37/37, `realtime` 6/6), web prod 42/42 + preview 64/64, `npm run css:check`,
+  `npm run lint`, `./scripts/package.sh --check` (builders absent locally),
+  `./scripts/check-project-oracle.sh` (full + rich valid), preview-stack rebuild and
+  `npm run check` (12/12 shots + 35/35 prototype), `./scripts/commit-gate.sh --full` (incl.
+  install check and `npm run navigation` 17/17; `cargo audit` skipped: not installed) and
+  `./scripts/prod-smoke.sh` all pass (exit 0). The first prod-smoke build hit a full host disk
+  while committing its container layer; pruning unused podman images freed space and the clean
+  rerun passed all route/chrome/binary assertions. The controller prototype page rendered in
+  preview with 20 screen cards / 40 images, no broken assets, console errors or overflow; fixture
+  regeneration is deterministic (identical hashes). The six deferred M2 MK2 rows and the nine
+  Phase 2.5 interactive MK2 rows remain deferred in `docs/hardware-test-log.md` until the owner
+  signs; MK3 hardware remains unclaimed.
+
+- **2026-12-20** - Implementation review and revised roadmap (plan 0169, ADRs 0013-0016): owner
+  review of Milestones 0-2 and 0162 confirmed M0/M1 signed, M2 code delivered with the six
+  interactive MK2 rows deferred (plan 0148 status corrected by the 0121 addendum), and PR #4
+  repaired (flaky realtime allocation test serialized, deb/rpm packaging assets and
+  `cargo generate-rpm -p` fixed) with CI green and merged; the local `prod-smoke.sh` run also
+  caught its stale `/static/soultek/soultek-logo.webp` check, now replaced with the PWA icon
+  `/static/icons/icon-192.png` and verified against the prod image. Decisions: port the original MK2 core
+  controller workflows/screens as Phase 2.5 before Milestone 3 (ADR 0013); the app repo owns its
+  review harness/preview surfaces (ADR 0014, amends ADR 0010); the Milestone 4 browser editor ports
+  the original `web/` assets (ADR 0015); audio DSP is golden-validated against the original C++
+  engine first (ADR 0016); full original parity minus non-goals stays committed, MK2-only hardware
+  gate for now. New plan 0169 with tickets 0170-0181.
 
 - **2026-12-20** - Shared app navigation and functional Library/Probe pages (plan 0162, tickets
   0163-0168 archived): one shared top menu (`#app-nav`, `layout.nav`) reaches Dashboard `/`, Manage

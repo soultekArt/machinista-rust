@@ -27,6 +27,10 @@ pub struct PlaybackSession {
     pub plan: Arc<SequencePlan>,
     /// Missing/invalid sample warnings (playback continues).
     pub warnings: Vec<String>,
+    /// The project was restored from an autosave checkpoint.
+    pub recovered: bool,
+    /// No saved project existed, so a new empty project was created in memory.
+    pub new_project: bool,
 }
 
 /// Why a playback session could not be prepared.
@@ -58,6 +62,12 @@ pub enum SessionError {
         /// Detail.
         message: String,
     },
+    /// Controller output write failure (hotplug handling resets the session).
+    #[error("controller output failed: {0}")]
+    Output(String),
+    /// Audio command/plan ring failure.
+    #[error("audio control failed: {0}")]
+    AudioControl(String),
 }
 
 impl From<SeqError> for SessionError {
@@ -101,7 +111,11 @@ pub fn load_session(
     scene: usize,
     target_rate: u32,
 ) -> Result<PlaybackSession, SessionError> {
-    let project = ProjectDocument::load(path)?;
+    let loaded = ProjectDocument::load(path)?;
+    let (project, recovered) = match crate::controller::persist::recover_project(path, &loaded) {
+        Some(candidate) => (candidate, true),
+        None => (loaded, false),
+    };
     let mode = mode.unwrap_or_else(|| default_mode(&project));
     let plan = Arc::new(compile(&project, mode, scene)?);
     let (sampler, warnings) = Sampler::load_project(&project, path, target_rate);
@@ -111,6 +125,8 @@ pub fn load_session(
         sampler: Arc::new(sampler),
         plan,
         warnings,
+        recovered,
+        new_project: false,
     })
 }
 

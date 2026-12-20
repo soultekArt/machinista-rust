@@ -1,6 +1,6 @@
 # Plan 0148 - Milestone 2: song model, sampler, sequencing and library
 
-Status: done (2026-12-20); tickets 0149-0161 archived; M2 software delivered and verified; interactive MK2 acceptance rows deferred pending owner sign-off
+Status: code complete (2026-12-20); tickets 0149-0161 archived; M2 software delivered and verified; interactive MK2 acceptance rows deferred pending owner sign-off (see plan 0169)
 Date: 2026-12-19
 Branch: `run/0148-song-model-sampler-sequencer`
 Source: `FEATURE.md` sections 7.2, 7.3, 8, 9, 10, 11.2, 11.4, 11.5 and 12 (Milestone 2); developer

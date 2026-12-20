@@ -8,7 +8,7 @@ use machinista_audio::{AudioCommand, MidiNote};
 use machinista_controller::ControlEvent;
 use machinista_controller::mk2::input::button_name;
 use machinista_core::{Config, Library, MidiClockMode, ProjectDocument, Xdg};
-use machinista_seq::{TransportMode, compile};
+use machinista_seq::compile;
 
 use crate::session::{PlaybackSession, SessionError, load_session};
 
@@ -64,6 +64,7 @@ pub fn parse_midi(message: &[u8]) -> RawMidi {
 #[derive(Debug, Clone)]
 pub struct MidiRouter {
     channel: u8,
+    group: usize,
     notes: HashMap<u8, u8>,
     active: HashMap<u8, u8>,
 }
@@ -71,22 +72,37 @@ pub struct MidiRouter {
 impl MidiRouter {
     /// Build a router for `channel` and `group`; `notes` maps pad index -> MIDI note.
     pub fn new(channel: u8, group_notes: &[u8]) -> MidiRouter {
+        MidiRouter::new_for_group(channel, 0, group_notes)
+    }
+
+    /// Build a router whose pad notes address `group * 16 + pad` sampler slots.
+    pub fn new_for_group(channel: u8, group: usize, group_notes: &[u8]) -> MidiRouter {
         let mut notes = HashMap::new();
+        let base = group.saturating_mul(16);
         for (slot, note) in group_notes.iter().enumerate().take(16) {
-            notes.entry(*note).or_insert(slot as u8);
+            let target = base + slot;
+            if let Ok(target) = u8::try_from(target) {
+                notes.entry(*note).or_insert(target);
+            }
         }
         MidiRouter {
             channel,
+            group,
             notes,
             active: HashMap::new(),
         }
     }
 
-    /// Build from the project's current group (0).
+    /// Build from the project's current group.
     pub fn from_project(project: &ProjectDocument, channel: u8) -> MidiRouter {
+        MidiRouter::from_project_group(project, channel, 0)
+    }
+
+    /// Build from a specific group, routing notes to that group's sampler slots.
+    pub fn from_project_group(project: &ProjectDocument, channel: u8, group: usize) -> MidiRouter {
         let notes: Vec<u8> = project
             .groups
-            .first()
+            .get(group)
             .map(|group| {
                 group
                     .pads
@@ -96,7 +112,12 @@ impl MidiRouter {
                     .collect()
             })
             .unwrap_or_default();
-        MidiRouter::new(channel, &notes)
+        MidiRouter::new_for_group(channel, group, &notes)
+    }
+
+    /// The group whose pads this router addresses.
+    pub fn group(&self) -> usize {
+        self.group
     }
 
     /// Handle a raw MIDI message; returns the audio command when applicable.
@@ -138,21 +159,51 @@ impl MidiRouter {
 #[derive(Debug, Default)]
 pub struct ControllerRouter {
     shift: bool,
+    group: usize,
 }
 
 impl ControllerRouter {
+    /// A router whose pads address the given group's sampler slots.
+    pub fn with_group(group: usize) -> ControllerRouter {
+        ControllerRouter {
+            shift: false,
+            group,
+        }
+    }
+
+    /// Change the selected group.
+    pub fn set_group(&mut self, group: usize) {
+        self.group = group;
+    }
+
+    /// The selected group.
+    pub fn group(&self) -> usize {
+        self.group
+    }
+
+    fn pad_slot(&self, pad: u8) -> Option<u8> {
+        if pad >= 16 {
+            return None;
+        }
+        u8::try_from(self.group.checked_mul(16)?.checked_add(usize::from(pad))?).ok()
+    }
+
     /// Handle one control event given current transport state.
     pub fn handle(&mut self, event: ControlEvent, playing: bool) -> Vec<AudioCommand> {
         match event {
-            ControlEvent::PadOn { slot, pressure } if slot < 16 => {
-                vec![AudioCommand::NoteOn {
-                    slot,
-                    velocity: pressure,
-                }]
-            }
-            ControlEvent::PadOff { slot, .. } if slot < 16 => {
-                vec![AudioCommand::NoteOff { slot }]
-            }
+            ControlEvent::PadOn { slot, pressure } if slot < 16 => self
+                .pad_slot(slot)
+                .map(|slot| {
+                    vec![AudioCommand::NoteOn {
+                        slot,
+                        velocity: pressure,
+                    }]
+                })
+                .unwrap_or_default(),
+            ControlEvent::PadOff { slot, .. } if slot < 16 => self
+                .pad_slot(slot)
+                .map(|slot| vec![AudioCommand::NoteOff { slot }])
+                .unwrap_or_default(),
             ControlEvent::Button { control, pressed } => match button_name(control) {
                 "SHIFT" => {
                     self.shift = pressed;
@@ -234,8 +285,13 @@ pub fn load_run_session(
     if path.is_file() {
         return load_session(&path, None, 0, rate);
     }
-    let project = empty_project()?;
-    let plan = Arc::new(compile(&project, TransportMode::Scenes, 0)?);
+    let loaded = empty_project()?;
+    let (project, recovered) = match crate::controller::persist::recover_project(&path, &loaded) {
+        Some(candidate) => (candidate, true),
+        None => (loaded, false),
+    };
+    let mode = crate::session::default_mode(&project);
+    let plan = Arc::new(compile(&project, mode, 0)?);
     let (sampler, warnings) = machinista_audio::Sampler::load_project(&project, &path, rate);
     Ok(PlaybackSession {
         project,
@@ -243,6 +299,8 @@ pub fn load_run_session(
         sampler: Arc::new(sampler),
         plan,
         warnings,
+        recovered,
+        new_project: !recovered,
     })
 }
 
@@ -393,6 +451,64 @@ mod tests {
                 false
             ),
             vec![AudioCommand::Panic]
+        );
+    }
+
+    #[test]
+    fn midi_and_controller_routers_use_group_offset_slots() {
+        let mut midi = MidiRouter::new_for_group(1, 2, &[36, 37, 38]);
+        assert_eq!(midi.group(), 2);
+        assert_eq!(
+            midi.handle(RawMidi::NoteOn {
+                channel: 1,
+                note: 37,
+                velocity: 90
+            }),
+            Some(AudioCommand::NoteOnAt {
+                slot: 33,
+                velocity: 90,
+                key: 37
+            })
+        );
+        assert_eq!(
+            midi.handle(RawMidi::NoteOff {
+                channel: 1,
+                note: 37
+            }),
+            Some(AudioCommand::NoteOff { slot: 33 })
+        );
+        let mut controller = ControllerRouter::with_group(1);
+        assert_eq!(controller.group(), 1);
+        assert_eq!(
+            controller.handle(
+                ControlEvent::PadOn {
+                    slot: 5,
+                    pressure: 700
+                },
+                false
+            ),
+            vec![AudioCommand::NoteOn {
+                slot: 21,
+                velocity: 700
+            }]
+        );
+        assert_eq!(
+            controller.handle(ControlEvent::PadOff { slot: 5, peak: 700 }, false),
+            vec![AudioCommand::NoteOff { slot: 21 }]
+        );
+        controller.set_group(15);
+        assert_eq!(
+            controller.handle(
+                ControlEvent::PadOn {
+                    slot: 15,
+                    pressure: 4095
+                },
+                false
+            ),
+            vec![AudioCommand::NoteOn {
+                slot: 255,
+                velocity: 4095
+            }]
         );
     }
 

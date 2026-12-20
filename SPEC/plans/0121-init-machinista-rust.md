@@ -213,3 +213,34 @@ and soak; the udev rules, `docs/architecture.md` and the signed MK2 hardware log
 the on-device procedure (enumerate, displays, controls, LEDs, MIDI, soak/hotplug). Audio and the
 project model remain deferred to Milestones 1/2. Tickets 0122-0137 are in `SPEC/archive/`; the run
 commit records the gate evidence.
+
+
+## Addendum (2026-12-20) - revised roadmap after owner review
+
+The owner reviewed the Milestone 0-2 implementation and the 0162 preview pages on 2026-12-20.
+Status at that review: Milestone 0 and Milestone 1 complete and signed (2026-12-08 / 2026-12-17);
+Milestone 2 code delivered with its interactive MK2 rows deferred, unsigned, and the plan marked
+done prematurely; the 0162 preview pages repaired for packaging/realtime CI (commit 7137123) and
+merged in PR #4 (`c14a985`). The key gaps against the original repository were the absence of live controller
+displays/LEDs and editing workflows, group-0-only live pad/MIDI routing, the new read-only library
+page replacing the original WebUI direction, the missing C++ golden audio validation and the
+missing LV2 risk spike.
+
+The roadmap above keeps its parity scope (all music-making features minus the FEATURE.md
+non-goals) but its order is superseded by plan `0169-mk2-controller-core.md` and ADRs 0013-0016:
+
+1. **Phase 2.5 - MK2 controller core** (plan 0169): live MK2 displays/LEDs and core music-making
+   workflows - status/transport, group/pad/scene selection, sample/preset browse and assignment,
+   step/event editing, real-time pattern recording, scene/song/clip basics and save - ported from
+   the original controller modules with golden display frames.
+2. **Milestone 3** follows with mixer/routing, built-in synth, native/live effects and Ducktor,
+   automation playback, the LV2 risk spike, golden C++ audio validation (ADR 0016) and WAV/AIFF
+   export.
+3. **Milestone 4** covers recording, sample tools/loops/autosampler, MP3 export, optional stems
+   and the full editable WebUI from the original `web/` assets (ADR 0015).
+4. **Milestone 5** completes the pure-Rust LV2 host, MK3/remaining controllers and release
+   platforms; only MK2 hardware is a gate for now.
+
+The application repository now owns its review harness/preview surfaces (ADR 0014 amends the
+repository-split paragraph of plan 0138). This addendum does not rewrite the Milestone 0 record;
+see plan 0169 for the current roadmap and decisions.
