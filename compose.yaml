@@ -2,7 +2,7 @@ services:
   pocketbase:
     image: ghcr.io/muchobien/pocketbase:latest
     ports:
-      - "8090:8090"
+      - "${PB_PORT:-8090}:8090"
     volumes:
       - pb_data:/pb_data
       # Additive, idempotent migrations; applied on start.
@@ -51,7 +51,7 @@ services:
         PREVIEW: "true"
     environment:
       - PORT=${PREVIEW_PORT:-3001}
-      - POCKETBASE_URL=http://127.0.0.1:8090
+      - POCKETBASE_URL=http://127.0.0.1:${PB_PORT:-8090}
       # The preview image bin cannot run prod, so an unset APP_MODE here is an error, not a fallback.
       - APP_MODE=preview
       - SPEC_HTML_DIR=${SPEC_HTML_DIR:-/app/SPEC/html}

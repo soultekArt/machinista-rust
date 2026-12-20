@@ -1,7 +1,6 @@
 // Shared helpers: server discovery, page metrics, screenshot paths.
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
-import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -9,25 +8,22 @@ export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 // The prototype under SPEC/html is the source of truth; this script never edits it.
 export const OUT = join(ROOT, "e2e", "screenshots");
 export const APP_URL = process.env.APP_URL ?? "http://127.0.0.1:3001";
-// The cargo-installed CLI is not always on PATH (cargo bin is opt-in).
-const DX = process.env.DX ?? [join(process.env.CARGO_HOME ?? join(homedir(), ".cargo"), "bin", "dx"), "dx"].find((path) => existsSync(path)) ?? "dx";
 export const WIDTHS = [375, 768, 1280];
 
-// Measured selectors live in e2e/checks.json next to the prototype they describe.
-const EMPTY_CHECKS = {
-  home: {
-    path: "/",
-    prototype: "home",
-    selectors: {
-      h1: "#home-title",
-      roadmap: "#home-roadmap",
-      checklist: "#home-checklist",
-      prototypes: "#home-prototypes",
-    },
-    compare: ["background", "font", "h1", "overflowX", "roadmap", "checklist", "prototypes"],
-  },
-};
-export const CHECKS = existsSync(checksPath()) ? JSON.parse(readFileSync(checksPath(), "utf8")) : EMPTY_CHECKS;
+// Measured selectors live in e2e/checks.json next to the prototype they describe. It is committed
+// and required: a missing file must fail the run, never fall back to weaker default selectors.
+function loadChecks() {
+  const path = checksPath();
+  if (!existsSync(path)) {
+    throw new Error(`missing e2e/checks.json at ${path}; restore it from version control (it is required by the browser checks)`);
+  }
+  try {
+    return JSON.parse(readFileSync(path, "utf8"));
+  } catch (error) {
+    throw new Error(`cannot parse e2e/checks.json: ${error.message}`);
+  }
+}
+export const CHECKS = loadChecks();
 export const HOME = CHECKS.home;
 export const TEXT_METRIC_KEYS = ["h1", "h2", "h3", "h4", "h5", "h6"];
 export const PROTO_PATH = `/__preview/prototype/${HOME.prototype}`;
@@ -36,8 +32,8 @@ export const PROTO_URL = process.env.PROTO_URL || `${APP_URL}${PROTO_PATH}`;
 // The native read-only library server the preview app proxies for `/library` and `/api/*`.
 export const LIBRARY_URL = process.env.LIBRARY_URL || process.env.MACHINISTA_SERVE_URL || "http://127.0.0.1:8081";
 export const LIBRARY_ROOT = process.env.LIBRARY_ROOT || join(ROOT, "fixtures", "library");
-// The preview container serves whichever folder dev-stack picked; the prototype leg must hit it,
-// not whichever folder this machine happens to have on disk.
+// The preview app (host or container) serves whichever folder dev-stack picked; the prototype leg
+// must hit it, not whichever folder this machine happens to have on disk.
 export const PROTOTYPE_DIR = process.env.SPEC_HTML_DIR ?? defaultPrototypeDir();
 export const EXPECTED_CHECKS = 4 * WIDTHS.length; // styled, overflow, elements present, prototype match
 export const EXPECTED_PROTOTYPE = 35; // +2 (0081 controls/pick) +3 (0078 chips, app hidden, no states) +1 (0090 pick cursor) +1 (0023 status+ticket)
@@ -79,23 +75,74 @@ async function reachable(url) {
   }
 }
 
-// Returns a stop() for a server this script started, or null when one already answers.
-// Always the preview build: a prod build has no prototype endpoint, and silently checking
-// prod would drop half the review loop.
+function previewBuildId() {
+  const file = join(ROOT, "target", "preview-build.id");
+  if (!existsSync(file)) throw new Error("target/preview-build.id is missing; call buildPreview() before ensureServer()");
+  const id = readFileSync(file, "utf8").trim();
+  if (!id) throw new Error("target/preview-build.id is empty; rebuild with scripts/build-preview.sh");
+  return id;
+}
+
+async function health() {
+  try {
+    const res = await fetch(`${APP_URL}/__health`, { signal: AbortSignal.timeout(1500) });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+async function waitUnreachable(timeoutMs = 8000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (!(await reachable(APP_URL))) return true;
+    await new Promise((resolve) => setTimeout(resolve, 150));
+  }
+  return false;
+}
+
+// Returns a stop() for a server this script started, or null when the fresh server already answers.
+// The build id from /__health must equal the one buildPreview() just produced: a prod build or a
+// stale preview process on the port is rejected, never silently reused. A stale host preview that
+// owns target/preview-web.pid is restarted in place; anything else fails with instructions.
 export async function ensureServer() {
-  if (await reachable(APP_URL)) return { stop: null, started: false };
+  const expected = previewBuildId();
+  if (await reachable(APP_URL)) {
+    const info = await health();
+    if (!info) {
+      throw new Error(`server at ${APP_URL} did not answer /__health; refusing to reuse an unknown server`);
+    }
+    if (info.preview !== true) {
+      throw new Error(`server at ${APP_URL} is a prod build (no preview tooling); restart preview with ./scripts/dev-stack.sh`);
+    }
+    if (info.build === expected) return { stop: null, started: false };
+
+    const pidFile = join(ROOT, "target", "preview-web.pid");
+    const ownedPid = existsSync(pidFile) ? Number(readFileSync(pidFile, "utf8").trim()) : null;
+    if (!ownedPid || ownedPid !== info.pid) {
+      throw new Error(
+        `stale preview server at ${APP_URL}: build ${info.build ?? "unknown"} (pid ${info.pid ?? "unknown"}), expected ${expected}. ` +
+          `Restart with ./scripts/dev-stack.sh, or stop it so the checks can spawn a fresh build.`,
+      );
+    }
+    console.log(`stopping stale host preview pid ${info.pid} (build ${info.build}, expected ${expected})`);
+    try {
+      process.kill(info.pid, "SIGTERM");
+    } catch (error) {
+      if (error.code !== "ESRCH") throw error;
+    }
+    if (!(await waitUnreachable())) {
+      throw new Error(`stale preview pid ${info.pid} did not stop within 8s; stop it and retry`);
+    }
+  }
   if (process.env.SKIP_SPAWN) throw new Error(`nothing answers at ${APP_URL} and SKIP_SPAWN is set`);
 
-  // The Dioxus server needs both halves: the wasm bundle (dx) and the compiled stylesheet. Build
-  // them rather than checking against a stale public dir.
-  const css = await run("npm", ["run", "css"]);
-  if (css !== 0) throw new Error("cannot build the stylesheet (npm run css)");
-  // The cargo-installed CLI, not npm's unrelated `dx` package.
-  const client = await run(DX, ["build", "--web"], join(ROOT, "crates", "web"));
-  if (client !== 0) throw new Error("cannot build the wasm client (dx build --web)");
+  const binary = join(ROOT, "target", "debug", "web");
+  if (!existsSync(binary)) throw new Error("target/debug/web is missing; run ./scripts/build-preview.sh");
 
   const url = new URL(APP_URL);
-  const child = spawn(join(ROOT, "target/debug/web"), [], {
+  const child = spawn(binary, [], {
     cwd: ROOT,
     env: {
       ...process.env,
@@ -118,6 +165,11 @@ export async function ensureServer() {
 
   for (let i = 0; i < 60; i += 1) {
     if (await reachable(APP_URL)) {
+      const info = await health();
+      if (info?.preview !== true || info?.build !== expected) {
+        child.kill("SIGTERM");
+        throw new Error(`spawned preview server reported build ${info?.build ?? "unknown"} (preview=${info?.preview}), expected ${expected}`);
+      }
       return { stop: () => child.kill("SIGTERM"), started: true };
     }
     await new Promise((resolve) => setTimeout(resolve, 500));
@@ -160,14 +212,10 @@ function run(cmd, args, cwd = ROOT) {
   });
 }
 
-// Builds the preview server; returns false instead of falling back to prod. The Dioxus binary also
-// needs its wasm bundle, which `dx build --web` produces.
+// Builds the preview server; returns false instead of falling back to prod. The shared helper also
+// builds the stylesheet and the wasm bundle (`dx build --web`) the Dioxus binary needs.
 export async function buildPreview() {
-  const css = await run("npm", ["run", "css"]);
-  if (css !== 0) return false;
-  const client = await run(DX, ["build", "--web"], join(ROOT, "crates", "web"));
-  if (client !== 0) return false;
-  return (await run("cargo", ["build", "-q", "-p", "web", "--features", "preview"])) === 0;
+  return (await run(join(ROOT, "scripts", "build-preview.sh"))) === 0;
 }
 
 // Measurements that must match between app and prototype. Returns the values plus the

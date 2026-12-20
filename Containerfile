@@ -3,8 +3,6 @@
 # is built without it, so the inspect routes do not exist in the binary.
 FROM docker.io/library/rust:1.99-alpine AS builder
 
-ARG PREVIEW=false
-
 # musl-dev: libc headers for the musl target. The app itself uses rustls (see Cargo.toml), but
 # `cargo install dioxus-cli` builds its git2/libgit2 dependency against OpenSSL, so the builder
 # needs openssl-dev + pkgconf to compile and openssl-libs-static to link the musl target's
@@ -21,25 +19,34 @@ RUN apk add --no-cache gcompat
 WORKDIR /app
 COPY . .
 
-RUN npm ci && npm run css
-# From the workspace root, dx needs the binary package named.
-RUN dx build --web --release --package web
+RUN --mount=type=cache,target=/root/.npm npm ci && npm run css
+# From the workspace root, dx needs the binary package named. Cargo's registry and target are
+# persistent cache mounts so local rebuilds only recompile changed crates; the artifacts are copied
+# to /app/dist because cache mounts never enter an image layer.
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/usr/local/cargo/git \
+    --mount=type=cache,target=/app/target \
+    dx build --web --release --package web \
+    && mkdir -p /app/dist \
+    && cp -a /app/target/dx/web/release/web/public /app/dist/public
 
-# The image ships only the review app; native workspace crates are not built into it.
-RUN if [ "$PREVIEW" = "true" ]; then \
-      cargo build --release --package web --features "server preview"; \
-    else \
-      cargo build --release --package web --features server; \
-    fi
+# Declared here so the preview/prod ARG difference does not invalidate the shared dependency layers
+# above. The image ships only the review app; native workspace crates are not built into it.
+ARG PREVIEW=false
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/usr/local/cargo/git \
+    --mount=type=cache,target=/app/target \
+    sh -c 'if [ "$PREVIEW" = "true" ]; then cargo build --release --package web --features "server preview"; else cargo build --release --package web --features server; fi \
+      && mkdir -p /app/dist && cp /app/target/release/web /app/dist/web'
 
 FROM docker.io/library/alpine:latest
 
 RUN apk add --no-cache ca-certificates
 
 WORKDIR /app
-COPY --from=builder /app/target/release/web /app/web
+COPY --from=builder /app/dist/web /app/web
 # The Dioxus client bundle: wasm, its loader and index.html, found beside the binary.
-COPY --from=builder /app/target/dx/web/release/web/public /app/public
+COPY --from=builder /app/dist/public /app/public
 
 # Assets are shared by both images; the HTML prototype and review data are not copied.
 # The visual prototype's assets are the app's assets: the views reference the same files.

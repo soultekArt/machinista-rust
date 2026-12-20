@@ -16,7 +16,17 @@ use crate::app::App;
 /// Whether review tooling was compiled in. Read by tests and served at `/__health`.
 pub const PREVIEW_COMPILED: bool = cfg!(feature = "preview");
 
+/// Fingerprint of the sources compiled into this binary (see `build.rs`). The browser checks compare
+/// `/__health`'s build id with the one `scripts/build-preview.sh` just produced, so a stale process
+/// on the port cannot silently pass a check run.
+pub const BUILD_ID: &str = env!("WEB_BUILD_ID");
+
 pub fn main() {
+    if std::env::args().any(|arg| arg == "--build-id") {
+        println!("{BUILD_ID}");
+        return;
+    }
+
     tracing_subscriber::registry()
         .with(
             tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| {
@@ -74,9 +84,15 @@ pub fn router() -> axum::Router {
     app.merge(crate::manage::router())
 }
 
-/// The server is up, and whether this binary carries the review tooling.
+/// The server is up, whether this binary carries the review tooling, and which build it is.
+/// The browser checks use `build` and `pid` to reject or refresh a stale preview process.
 async fn health() -> axum::Json<serde_json::Value> {
-    axum::Json(serde_json::json!({ "status": "ok", "preview": PREVIEW_COMPILED }))
+    axum::Json(serde_json::json!({
+        "status": "ok",
+        "preview": PREVIEW_COMPILED,
+        "build": BUILD_ID,
+        "pid": std::process::id(),
+    }))
 }
 
 /// The service worker: served from either binary, but only a page without review tooling registers

@@ -231,7 +231,7 @@ missing; `./scripts/check-toolchain.sh --setup` additionally installs Playwright
 git clone https://github.com/soultekArt/machinista-rust.git && cd machinista-rust
 ./scripts/check-toolchain.sh        # tools present? exit 0 means yes (--setup installs Playwright)
 npm ci                              # node modules for the browser checks
-./scripts/dev-stack.sh              # PocketBase :8090 + preview app :3001 + host library server :8081
+./scripts/dev-stack.sh              # host preview :3001 (incremental) + PocketBase :8090 + library server :8081
 ```
 
 Review the app at `http://127.0.0.1:3001`. The shared top menu reaches every preview page:
@@ -245,26 +245,35 @@ Review the app at `http://127.0.0.1:3001`. The shared top menu reaches every pre
 
 Preview shell: **Prototype**, **Inspect**, Desktop/Tablet/Mobile. PocketBase dashboard:
 `http://127.0.0.1:8090/_/`. The first run creates `.env` from `.env.example`.
-`./scripts/dev-stack.sh` also builds/starts `target/debug/machinista serve --port 8081 --root
-fixtures/library` on the host loopback (PID/log under `target/`); `http://127.0.0.1:8081` is the
-same native library standalone. The preview container uses host networking on Linux so it can
-reach that loopback server and PocketBase on `127.0.0.1`; set `LIBRARY_ROOT=/path` (or in `.env`)
-to point it at your own library, and `LIBRARY_PORT`/`MACHINISTA_SERVE_URL` if 8081 differs.
-Checks are in [Tests](#tests).
-Rebuild the preview image after Rust changes, or when it is missing, with `./scripts/dev-stack.sh --build`;
-`./scripts/dev-stack.sh --status` shows the state and `podman-compose --profile preview down`
-stops the containers (`kill $(cat target/machinista-serve.pid)` stops the host library server).
-Run it from the repo root: `/static` and the prototypes are cwd-relative.
-If `dev-stack.sh` cannot find `web-app-rust_app-preview` after the checkout was renamed, add
-`COMPOSE_PROJECT_NAME=web-app-rust` to `.env`; the template task tracks the permanent fix (PR #6).
+`COMPOSE_PROJECT_NAME=machinista-rust` names the Podman pod `pod_machinista-rust`, its containers,
+images and PocketBase volume; each project overrides it in its own `.env`.
 
-App without containers (preview feature built locally):
+By default `./scripts/dev-stack.sh` runs the preview app host-natively on `:3001` in debug/dev
+mode, rebuilt incrementally by `scripts/build-preview.sh` (styles, wasm client and server). It
+also builds/starts `target/debug/machinista serve --port 8081 --root fixtures/library` on the host
+loopback (PID/log under `target/`); `http://127.0.0.1:8081` is the same native library standalone.
+Host preview process state lives in `target/preview-web.pid`/`.log`. Set `LIBRARY_ROOT=/path` (or
+in `.env`) to point the library at your own data, and `LIBRARY_PORT`/`MACHINISTA_SERVE_URL` if 8081
+differs. Checks are in [Tests](#tests).
+
+Container preview stays available for parity: `./scripts/dev-stack.sh --container` runs the
+existing preview image, `./scripts/dev-stack.sh --build` builds it and runs it, and
+`./scripts/dev-stack.sh --status` shows the state. The container uses host networking on Linux so
+it can reach the loopback library server and PocketBase. Run the script from the repo root:
+`/static` and the prototypes are cwd-relative. To run stacks side by side, give each project its
+own `COMPOSE_PROJECT_NAME` and `PREVIEW_PORT`/`LIBRARY_PORT`/`PB_PORT`/`PROD_PORT` in `.env`.
+`podman-compose --profile preview down` stops the project's containers; `kill $(cat
+target/machinista-serve.pid target/preview-web.pid 2>/dev/null)` stops the host processes.
+The legacy `web-app-rust` containers are retired and its `web-app-rust_pb_data` volume is copied
+once into the new project volume, keeping the old volume as a backup.
+
+The default host preview can also be run by hand:
 
 ```bash
-npm run css                                                      # build the stylesheet
-dx build --web                                                    # build the wasm client
-APP_MODE=preview POCKETBASE_URL=http://127.0.0.1:8090 POCKETBASE_ADMIN_TOKEN=<token> \
-  cargo run -p web --features preview
+./scripts/build-preview.sh                                        # stylesheet + wasm client + preview server
+APP_MODE=preview DIOXUS_PUBLIC_PATH=target/dx/web/debug/web/public \
+  POCKETBASE_URL=http://127.0.0.1:8090 POCKETBASE_ADMIN_TOKEN=<token> \
+  ./target/debug/web
 ```
 
 Set `DX=/path/to/dx` when the CLI is not under `$CARGO_HOME/bin`; `npm run check` uses the same
@@ -293,16 +302,19 @@ in that file):
 
 | Variable | What it is |
 | --- | --- |
+| `COMPOSE_PROJECT_NAME` | Podman/Compose project name (default `machinista-rust`); names the pod `pod_<name>`, containers, images and `<name>_pb_data` volume. Falls back to the checkout directory name |
 | `APP_MODE` | `preview` (review tooling) or `prod`; a prod build refuses `preview` |
-| `POCKETBASE_URL` | PocketBase base URL (`http://pocketbase:8090` in the container) |
+| `POCKETBASE_URL` | PocketBase base URL (`http://pocketbase:8090` in the prod container) |
 | `POCKETBASE_ADMIN_TOKEN` | server-side bearer token for comments and content writes; `dev-stack.sh` refreshes it. Also required for first-run setup: while `editors` is empty, `/manage` needs it to check the collection and create the account, so without it the sign-in card is shown and `POST /manage/setup` answers 503 |
 | `PB_ADMIN_EMAIL`, `PB_ADMIN_PASSWORD` | dev superuser; `dev-stack.sh` upserts it on every start, so a fresh volume works (set your own password in `.env`; the stack refuses to start without it) |
 | `LIBRARY_PORT`, `LIBRARY_ROOT` | host loopback native library server port (default `8081`) and root (default `fixtures/library`; absolute paths or relative to the repo root) |
 | `MACHINISTA_SERVE_URL` | server-side upstream for the preview `/library` and `/api/*` proxy (default `http://127.0.0.1:8081`) |
+| `PREVIEW_PORT`, `PB_PORT`, `PROD_PORT` | host ports for the preview app (default `3001`), published PocketBase (default `8090`) and prod app (default `3000`) |
 
 `SPEC_HTML_DIR` (default `SPEC/html`, `:`-separated list allowed) and `PORT` are read by the app
-and set in `compose.yaml`. The preview app runs with host networking (`network_mode: host`) so
-it reaches the host-loopback library server and PocketBase; the prod service stays bridge-networked.
+and set in `compose.yaml`. The container preview runs with host networking (`network_mode: host`)
+so it reaches the host-loopback library server and PocketBase; the prod service stays
+bridge-networked.
 
 The `newsletter` migration stays in the template for a later browser page; the dashboard has no
 subscribe form in this run.
@@ -440,6 +452,7 @@ cargo test -p web --all-features                            # preview/review she
 ./scripts/package.sh --check               # deb/rpm/AppImage recipes and builder availability
 ./scripts/check-project-oracle.sh          # Rust save -> original Python validate_project (oracle checkout)
 npm run css:check                          # built CSS matches the token source
+npm run contract                           # prototype ids/data-proto vs DESIGN.md, RSX and SPEC/ids.json
 npm run lint                              # JS syntax + shellcheck/shfmt (needs both on PATH)
 ./scripts/check-skills.sh                 # skills, mirrors, AGENTS.md index, SPEC numbering
 ./scripts/commit-gate.sh                  # fmt, clippy, workspace tests (golden/replay), both web sets, toolchain/skills, lint, audit
@@ -451,11 +464,15 @@ cargo audit                               # RustSec advisories for Cargo.lock (c
 Run `./scripts/commit-gate.sh` before committing; `close-run` adds the prototype drift review
 that no script can do, then pushes the run branch and opens its pull request.
 
-`npm run check` reuses whatever answers on :3001; rebuild the container first if Rust or the
-inspect script changed. `npm run shots` runs only the screenshots and measured tokens, `npm run
-prototype` only the Prototype-button leg (see `e2e/README.md` for their environment variables).
-`npm run navigation` checks the shared Dashboard/Manage/Library/Probe menu and a live fixture
-library through the preview proxy; it reuses the dev-stack native server on `:8081` or starts one.
+`npm run check` builds the preview binary itself and verifies `/__health`'s build id against the
+fresh build (`target/preview-build.id`). It restarts a stale host preview that owns
+`target/preview-web.pid`, and refuses a prod or unknown server on `:3001` rather than testing old
+code. `npm run shots` runs only the screenshots and measured tokens, `npm run prototype` only the
+Prototype-button leg (see `e2e/README.md` for their environment variables). `npm run navigation`
+checks the shared Dashboard/Manage/Library/Probe menu and a live fixture library through the
+preview proxy; it reuses the dev-stack native server on `:8081` or starts one. `npm run contract`
+checks prototype ids/data-proto markers against `SPEC/DESIGN.md` section 3, the Dioxus RSX and the
+committed `SPEC/ids.json` baseline. `e2e/checks.json` is committed and required.
 A failing check blocks `validated` on a comment and `done` on a ticket (`SPEC/WORKFLOW.md`).
 
 ## Deploying

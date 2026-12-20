@@ -12,5 +12,4 @@ e2e/screenshots/
 .pb_admin_token
 .toolchain-status
 .DS_Store
-/e2e/checks.json
 crates/web/assets/

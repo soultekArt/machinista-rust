@@ -458,11 +458,21 @@
       panel.innerHTML = `<p role="alert" class="danger">${esc(err.message)}</p>`;
       return;
     }
+    const isOrphaned = (elementId) => {
+      if (!elementId) return false;
+      try {
+        const doc = frame.contentDocument;
+        return doc ? !doc.getElementById(elementId) : false;
+      } catch {
+        return false;
+      }
+    };
     const list =
       comments
-        .map(
-          (c) => `<li class="comment">
-            <p class="meta">${esc(c.element_id)} · ${esc(statusLabel(c.status))}${c.ticket ? ` · ticket ${esc(c.ticket)}` : ""}</p>
+        .map((c) => {
+          const orphaned = isOrphaned(c.element_id);
+          return `<li class="comment${orphaned ? " orphan" : ""}">
+            <p class="meta">${orphaned ? `<span class="orphan-label" title="No element with this id in the current view">orphaned</span> · ` : ""}${esc(c.element_id)} · ${esc(statusLabel(c.status))}${c.ticket ? ` · ticket ${esc(c.ticket)}` : ""}</p>
             <p>${esc(c.body)}</p>
             <div class="comment-controls">
               <label>Status
@@ -474,8 +484,8 @@
                 <input type="text" data-ticket="${esc(c.id)}" value="${esc(c.ticket)}" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="0000" aria-label="Ticket for ${esc(c.element_id)}">
               </label>
               <button type="button" class="chip" data-archive="${esc(c.id)}">Archive</button>
-            </div></li>`,
-        )
+            </div></li>`;
+        })
         .join("") ||
       `<li class="meta">${scope === "all" ? "No comments in this run." : "No comments to review."}</li>`;
     panel.innerHTML = `

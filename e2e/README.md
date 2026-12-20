@@ -11,8 +11,8 @@ Playwright drives headless Chromium against the running app and its prototypes. 
   untouched, and the screen presets resize only the frame. The toggle is checked by computed style and painted
   state (open, close, reopen, close again), never by an attribute alone. Asserts the prototype and the app expose the same components in the same order. Assets
   resolve identically because the app serves `/static` from `SPEC/assets` in production and in preview.
-Both start the server themselves when nothing answers (the preview build), so they run standalone.
-Screenshots land in `e2e/screenshots/` (gitignored).
+All three start the server themselves when nothing answers (the preview build), so they run
+standalone. Screenshots land in `e2e/screenshots/` (gitignored).
 
 ## First run
 
@@ -36,8 +36,17 @@ Setup and the check commands are in the root `README.md` (quick start, tests). W
 `npm run check` fails on: a page with no styles, horizontal scroll at any width, a measured element
 missing, a prototype that cannot be reached, or a component-order mismatch.
 
-Both scripts always build and spawn the **preview** binary. There is no fallback to a prod build,
-so the prototype leg cannot silently disappear.
+All three scripts always build the **preview** binary through `scripts/build-preview.sh`, the same
+helper `dev-stack.sh` uses; there is no fallback to a prod build, so the prototype leg cannot
+silently disappear. Before reusing a server already answering on `APP_URL`, the checks compare
+`/__health`'s `build` id with `target/preview-build.id` (written by the build). A prod build or an
+unknown server is rejected; a stale host preview whose pid matches `target/preview-web.pid` is
+stopped and replaced. If a foreign stale server holds the port, the check fails with the restart
+command instead of testing old code.
+
+`SPEC/ids.json` is the committed id/data-proto baseline per prototype; `npm run contract` checks
+it, the DESIGN.md section 3 tables and the Dioxus RSX ids. Regenerate it only as a deliberate
+rename/removal: `node scripts/check-ui-contract.mjs --update`.
 
 ## Which elements are measured
 
@@ -49,6 +58,6 @@ so the prototype leg cannot silently disappear.
             "compare": ["background", "font", "h1", "header", "overflowX"] } }
 ```
 
-Keys named `h1`-`h6` are measured as font sizes, any other key as a box. The file is validated
-before a browser starts: an invalid file or a missing element fails the run instead of comparing
-`null` with `null`.
+Keys named `h1`-`h6` are measured as font sizes, any other key as a box. `e2e/checks.json` is
+committed and required: a missing, invalid or unmatched file fails before a browser starts (there
+is no weaker default fallback), so a fresh clone cannot silently drop measured checks.

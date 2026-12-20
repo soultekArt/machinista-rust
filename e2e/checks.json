@@ -1,0 +1,13 @@
+{
+  "home": {
+    "path": "/",
+    "prototype": "home",
+    "selectors": {
+      "h1": "#home-title",
+      "roadmap": "#home-roadmap",
+      "checklist": "#home-checklist",
+      "prototypes": "#home-prototypes"
+    },
+    "compare": ["background", "font", "h1", "overflowX", "roadmap", "checklist", "prototypes"]
+  }
+}

@@ -61,7 +61,15 @@ if [[ -d "$bucket" ]]; then
   [[ -f "$bucket/README.md" ]] || problems+=("$vendored_bucket: needs the upstream README.md")
   if [[ -f "$bucket/README.md" ]]; then
     body=$(sed -n '/BEGIN-UPSTREAM-README/,/END-UPSTREAM-README/p' "$bucket/README.md" | sed '1d;$d')
-    digest=$(printf '%s\n' "$body" | shasum -a 256 | cut -d' ' -f1)
+    # Linux images often ship sha256sum without the perl-based shasum.
+    if command -v shasum >/dev/null 2>&1; then
+      digest=$(printf '%s\n' "$body" | shasum -a 256 | cut -d' ' -f1)
+    elif command -v sha256sum >/dev/null 2>&1; then
+      digest=$(printf '%s\n' "$body" | sha256sum | cut -d' ' -f1)
+    else
+      problems+=("$vendored_bucket: needs shasum or sha256sum")
+      digest=""
+    fi
     [[ -n "$body" && "$digest" == "$upstream_readme_sha" ]] ||
       problems+=("$vendored_bucket: README.md is not the upstream body unmodified")
   fi

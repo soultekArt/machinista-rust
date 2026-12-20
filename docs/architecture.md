@@ -97,10 +97,12 @@ never depends on `machinista-*` (ADR 0010), and prod builds compile none of thes
 
 `scripts/dev-stack.sh` builds `machinista-app` and runs `machinista serve --bind 127.0.0.1 --port
 ${LIBRARY_PORT:-8081} --root ${LIBRARY_ROOT:-fixtures/library}` as a host process with a PID and
-log under `target/`. The preview container uses `network_mode: host` so it reaches that loopback
-server and PocketBase on `127.0.0.1`; the prod service remains bridge-networked. The committed
-`fixtures/library/` tree (samples, `projects/current.json`, Sound/Group presets) makes the
-Library page populated for manual review.
+log under `target/`. By default it also runs the preview web app host-natively (debug/dev built by
+`scripts/build-preview.sh`); `--container` and `--build` keep the container preview for parity,
+which uses `network_mode: host` so it reaches that loopback server and PocketBase on `127.0.0.1`;
+the prod service remains bridge-networked. Pod, container, image and volume names derive from
+`COMPOSE_PROJECT_NAME` in `.env` (ADR 0017). The committed `fixtures/library/` tree (samples,
+`projects/current.json`, Sound/Group presets) makes the Library page populated for manual review.
 
 ## Controller core session and persistence (Phase 2.5)
 

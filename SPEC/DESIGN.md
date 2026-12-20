@@ -140,6 +140,7 @@ of WORKFLOW rule 4; comments still join on the id.
 | `home-footer` | `layout.footer` | `crates/web/src/layout.rs` |
 | `manage-page` | `manage.page` | `crates/web/src/pages/manage.rs` (template-owned) |
 | `manage-login`, `manage-setup`, `manage-editor` | `manage.login`, `manage.setup`, `manage.editor` | `crates/web/src/pages/manage.rs` (template-owned) |
+| `manage-pages` | `manage.pages` | `crates/web/src/pages/manage.rs` (template-owned) |
 
 ### Probe console (`SPEC/html/probe.html` -> native)
 
@@ -177,6 +178,7 @@ the id.
 | `library` | `library.root` | `crates/machinista-web/src/page.rs` |
 | `library-header` | `library.header` | `crates/machinista-web/src/page.rs` |
 | `library-title` | (inside `library-header`, the one `h1`) | `crates/machinista-web/src/page.rs` |
+| `main-content` | `library.main` | `crates/machinista-web/src/page.rs` |
 | `library-status` | `library.status` | `crates/machinista-web/src/page.rs` |
 | `library-tabs` | `library.tabs` | `crates/machinista-web/src/page.rs` |
 | `library-samples` | `library.samples` | `crates/machinista-web/src/page.rs` |

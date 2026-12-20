@@ -5,8 +5,9 @@
   "scripts": {
     "setup": "playwright install chromium",
     "lint": "npm run lint:js && npm run lint:shell",
-    "lint:js": "node --check e2e/lib.mjs && node --check e2e/shots.mjs && node --check e2e/prototype.mjs && node --check e2e/navigation.mjs && node --check crates/web/src/preview/inspect.js && node --check crates/web/src/preview/picker.js && node --check SPEC/assets/sw.js",
+    "lint:js": "node --check e2e/lib.mjs && node --check e2e/shots.mjs && node --check e2e/prototype.mjs && node --check e2e/navigation.mjs && node --check scripts/check-ui-contract.mjs && node --check crates/web/src/preview/inspect.js && node --check crates/web/src/preview/picker.js && node --check SPEC/assets/sw.js",
     "lint:shell": "shellcheck -s bash scripts/*.sh && shfmt -i 2 -ln bash -d scripts/*.sh",
+    "contract": "node scripts/check-ui-contract.mjs",
     "shots": "node e2e/shots.mjs",
     "prototype": "node e2e/prototype.mjs",
     "navigation": "node e2e/navigation.mjs",

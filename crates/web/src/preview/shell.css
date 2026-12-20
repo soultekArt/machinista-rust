@@ -234,6 +234,8 @@ html, body { margin: 0; background: var(--ink); }
   font-size: 0.8rem;
 }
 #preview-inspect .comment { border: 2px solid var(--border); padding: 0.75rem; margin-bottom: 0.75rem; }
+#preview-inspect .comment.orphan { border-color: var(--danger); }
+#preview-inspect .orphan-label { color: var(--danger); }
 #preview-inspect .comment p:last-child { margin-bottom: 0; }
 /* 0023: the row's own flow status and ticket link, in the sidebar's control language. */
 #preview-inspect .comment-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem; }
