@@ -4,6 +4,8 @@ Playwright drives headless Chromium against the running app and its prototypes. 
 
 - `e2e/shots.mjs` - screenshots of every page at 375, 768 and 1280 px, plus measured-token checks
   (background, fonts, heading sizes, overflow) compared with the prototype when preview is up.
+- `e2e/navigation.mjs` - the shared top menu on all four preview pages, link round-trips,
+  active state and the live fixture Library through the proxy (`npm run navigation`).
 - `e2e/prototype.mjs` - the review bar in the live preview: the **Prototype** button swaps the view for
   the raw `SPEC/html` file inside the shell's frame, leaving the wrapper (bar, sidebar, frame box)
   untouched, and the screen presets resize only the frame. The toggle is checked by computed style and painted
@@ -25,6 +27,8 @@ Setup and the check commands are in the root `README.md` (quick start, tests). W
 | --- | --- | --- |
 | `APP_URL` | `http://127.0.0.1:3001` | the app under test |
 | `PROTO_URL` | `APP_URL` + `/__preview/prototype/home` | where the home prototype is served |
+| `LIBRARY_URL` | `http://127.0.0.1:8081` | native library server the navigation check reuses or starts |
+| `LIBRARY_ROOT` | `fixtures/library` | fixture root for a self-started native library server |
 | `SKIP_SPAWN` | unset | fail instead of starting a server |
 | `SPEC_HTML_DIR` | `SPEC/html` | folder served at `/__preview/prototype/<view>` |
 | `ALLOW_SKIP_PROTOTYPE` | unset | `1` drops the prototype leg (prod-only smoke run); prints a note and lowers the expected count |

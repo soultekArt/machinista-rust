@@ -147,15 +147,30 @@ missing; `./scripts/check-toolchain.sh --setup` additionally installs Playwright
 git clone https://github.com/soultekArt/machinista-rust.git && cd machinista-rust
 ./scripts/check-toolchain.sh        # tools present? exit 0 means yes (--setup installs Playwright)
 npm ci                              # node modules for the browser checks
-./scripts/dev-stack.sh              # PocketBase on :8090 + preview app on :3001 (creates .env)
+./scripts/dev-stack.sh              # PocketBase :8090 + preview app :3001 + host library server :8081
 ```
 
-Review the app at `http://127.0.0.1:3001` (preview shell: **Prototype**, **Inspect**,
-Desktop/Tablet/Mobile) and the PocketBase dashboard at `http://127.0.0.1:8090/_/`. The first
-run creates `.env` from `.env.example` for you. Checks are in [Tests](#tests).
+Review the app at `http://127.0.0.1:3001`. The shared top menu reaches every preview page:
+
+| Page | URL | What to test |
+| --- | --- | --- |
+| Dashboard | `http://127.0.0.1:3001/` | status surface, roadmap, checklist, prototype links |
+| Manage | `http://127.0.0.1:3001/manage` | first-run setup/sign-in and the content editor |
+| Library | `http://127.0.0.1:3001/library` | real read-only library via the native `machinista serve` proxy (fixture samples, project, presets, audio preview/Range) |
+| Probe | `http://127.0.0.1:3001/probe` | controller probe spec inside the shared app bar |
+
+Preview shell: **Prototype**, **Inspect**, Desktop/Tablet/Mobile. PocketBase dashboard:
+`http://127.0.0.1:8090/_/`. The first run creates `.env` from `.env.example`.
+`./scripts/dev-stack.sh` also builds/starts `target/debug/machinista serve --port 8081 --root
+fixtures/library` on the host loopback (PID/log under `target/`); `http://127.0.0.1:8081` is the
+same native library standalone. The preview container uses host networking on Linux so it can
+reach that loopback server and PocketBase on `127.0.0.1`; set `LIBRARY_ROOT=/path` (or in `.env`)
+to point it at your own library, and `LIBRARY_PORT`/`MACHINISTA_SERVE_URL` if 8081 differs.
+Checks are in [Tests](#tests).
 Rebuild the preview image after Rust changes, or when it is missing, with `./scripts/dev-stack.sh --build`;
 `./scripts/dev-stack.sh --status` shows the state and `podman-compose --profile preview down`
-stops the stack. Run it from the repo root: `/static` and the prototypes are cwd-relative.
+stops the containers (`kill $(cat target/machinista-serve.pid)` stops the host library server).
+Run it from the repo root: `/static` and the prototypes are cwd-relative.
 If `dev-stack.sh` cannot find `web-app-rust_app-preview` after the checkout was renamed, add
 `COMPOSE_PROJECT_NAME=web-app-rust` to `.env`; the template task tracks the permanent fix (PR #6).
 
@@ -198,9 +213,12 @@ in that file):
 | `POCKETBASE_URL` | PocketBase base URL (`http://pocketbase:8090` in the container) |
 | `POCKETBASE_ADMIN_TOKEN` | server-side bearer token for comments and content writes; `dev-stack.sh` refreshes it. Also required for first-run setup: while `editors` is empty, `/manage` needs it to check the collection and create the account, so without it the sign-in card is shown and `POST /manage/setup` answers 503 |
 | `PB_ADMIN_EMAIL`, `PB_ADMIN_PASSWORD` | dev superuser; `dev-stack.sh` upserts it on every start, so a fresh volume works (set your own password in `.env`; the stack refuses to start without it) |
+| `LIBRARY_PORT`, `LIBRARY_ROOT` | host loopback native library server port (default `8081`) and root (default `fixtures/library`; absolute paths or relative to the repo root) |
+| `MACHINISTA_SERVE_URL` | server-side upstream for the preview `/library` and `/api/*` proxy (default `http://127.0.0.1:8081`) |
 
 `SPEC_HTML_DIR` (default `SPEC/html`, `:`-separated list allowed) and `PORT` are read by the app
-and set in `compose.yaml`.
+and set in `compose.yaml`. The preview app runs with host networking (`network_mode: host`) so
+it reaches the host-loopback library server and PocketBase; the prod service stays bridge-networked.
 
 The `newsletter` migration stays in the template for a later browser page; the dashboard has no
 subscribe form in this run.
@@ -289,6 +307,10 @@ yet. New playback commands:
   non-loopback `--bind` is refused (LAN auth arrives with the editable browser page in Milestone 4).
   `run` and the other commands open no listener. The page is translated from
   `SPEC/html/library.html`; its stylesheet/script/assets are embedded from `SPEC/assets`.
+- The preview app's `/library` route proxies this native page and its GET/HEAD `/api/*` endpoints
+  on the same origin (`MACHINISTA_SERVE_URL`, default `http://127.0.0.1:8081`) and injects the
+  shared top menu; `/probe` serves `SPEC/html/probe.html` with the same bar. Prod keeps only `/`
+  and `/manage`.
 - `./scripts/check-library.sh` runs the Playwright check against a live `machinista serve` and the
   raw prototype, recording screenshots at 1280/768/375 and the empty states.
 
@@ -318,6 +340,7 @@ deploy.
 ```bash
 npm run setup                              # once: installs Playwright's Chromium
 npm run check                              # browser checks (needs the app on :3001)
+npm run navigation                         # four shared-menu pages + live Library/Probe/Manage checks
 cargo run -p machinista-app -- --version
 cargo test -p machinista-app -p machinista-testkit
 cargo fmt --check
@@ -331,7 +354,7 @@ npm run lint                              # JS syntax + shellcheck/shfmt (needs 
 ./scripts/commit-gate.sh                  # all of the above plus cargo audit, except npm run check
 ./scripts/prod-smoke.sh                   # build the prod image, assert the review split, stop it
 cargo audit                               # RustSec advisories for Cargo.lock (cargo install cargo-audit)
-./scripts/commit-gate.sh --full           # also npm run check (needs the stack on :3001)
+./scripts/commit-gate.sh --full           # also npm run check and npm run navigation (needs the stack on :3001)
 ```
 
 Run `./scripts/commit-gate.sh` before committing; `close-run` adds the prototype drift review
@@ -340,6 +363,8 @@ that no script can do, then pushes the run branch and opens its pull request.
 `npm run check` reuses whatever answers on :3001; rebuild the container first if Rust or the
 inspect script changed. `npm run shots` runs only the screenshots and measured tokens, `npm run
 prototype` only the Prototype-button leg (see `e2e/README.md` for their environment variables).
+`npm run navigation` checks the shared Dashboard/Manage/Library/Probe menu and a live fixture
+library through the preview proxy; it reuses the dev-stack native server on `:8081` or starts one.
 A failing check blocks `validated` on a comment and `done` on a ticket (`SPEC/WORKFLOW.md`).
 
 ## Deploying
@@ -355,7 +380,8 @@ and mounts the assets.
   `POCKETBASE_ADMIN_TOKEN` is the one setting that is not review-only: the first-run setup route
   needs it to claim an empty `editors` collection (ADR 0008), so set it until setup is done and
   unset it after; `compose.yaml` passes `${POCKETBASE_ADMIN_TOKEN:-}`, so a host that never sets it
-  keeps the sign-in card. `SPEC_HTML_DIR` is ignored by the prod image.
+  keeps the sign-in card. `SPEC_HTML_DIR` is ignored by the prod image. `MACHINISTA_SERVE_URL` is
+  preview-only: prod has no `/library` or `/api/*` proxy routes.
 - **Assets:** the image bakes `SPEC/assets` in; mounting a host copy at `/app/SPEC/assets:ro` lets
   you change images without rebuilding. `compose.yaml` does exactly that.
 - **PocketBase:** the app needs a reachable `POCKETBASE_URL` for the newsletter write, content reads

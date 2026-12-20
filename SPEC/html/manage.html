@@ -24,26 +24,32 @@
 
   <a href="#main-content" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:bg-brut-text focus:px-4 focus:py-2 focus:font-mono focus:text-xs focus:uppercase focus:tracking-widest focus:text-brut-canvas">Skip to content</a>
 
-  <header id="app-header" data-proto="layout.header" class="border-b border-brut-border">
-    <div class="max-w-6xl mx-auto px-4 md:px-8 py-4 flex items-center justify-between gap-6">
-      <a href="/" class="inline-flex items-center gap-3 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mk-accent" aria-label="Machinista Rust, back to top">
+  <header id="app-header" data-proto="layout.header" class="nav fixed inset-x-0 top-0 z-50 border-b border-mk-line bg-mk-ground">
+    <div class="mk-wrap wrap flex h-[72px] items-center justify-between gap-6">
+      <a href="#main-content" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded focus:bg-mk-text focus:px-4 focus:py-2 focus:text-sm focus:text-mk-ground">Skip to content</a>
+      <a href="/" class="flex items-center gap-3 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mk-accent" aria-label="Machinista Rust, back to top">
         <span class="grid size-6 grid-cols-2 gap-0.5" aria-hidden="true">
           <span class="bg-mk-accent"></span><span class="bg-mk-text"></span>
           <span class="bg-mk-text"></span><span class="bg-mk-accent"></span>
         </span>
         <span class="text-lg font-medium tracking-tight">Machinista <span class="text-mk-muted">Rust</span></span>
       </a>
-      <nav id="site-nav" data-proto="layout.nav" aria-label="Main" class="flex gap-6">
-        <a id="header-contact" href="/" class="inline-flex min-h-11 items-center font-mono text-xs uppercase tracking-widest text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary transition-colors duration-150">Dashboard</a>
-        <form id="header-signout" action="/manage/sign-out" method="post" hidden>
-          <button id="manage-signout" type="submit"
-                  class="inline-flex min-h-11 items-center font-mono text-xs uppercase tracking-widest text-brut-muted hover:text-brut-primary focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brut-primary">Sign out</button>
-        </form>
+      <nav id="app-nav" data-proto="layout.nav" aria-label="Main" class="hidden items-center gap-7 md:flex">
+        <a href="/" class="link mk-link text-sm">Dashboard</a>
+        <a href="/manage" aria-current="page" class="link mk-link border-b border-mk-line text-sm text-mk-text">Manage</a>
+        <a href="/library" class="link mk-link text-sm">Library</a>
+        <a href="/probe" class="link mk-link text-sm">Probe</a>
       </nav>
+      <div class="flex items-center gap-3">
+        <a href="/probe" class="btn mk-btn mk-btn-primary text-sm">Open the probe</a>
+        <form id="header-signout" action="/manage/sign-out" method="post" hidden>
+          <button id="manage-signout" type="submit" class="btn mk-btn text-sm">Sign out</button>
+        </form>
+      </div>
     </div>
   </header>
 
-  <main id="main-content" data-proto="layout.main" class="flex-1 max-w-6xl w-full mx-auto px-4 md:px-8 flex flex-col">
+  <main id="main-content" data-proto="layout.main" class="flex-1 max-w-6xl w-full mx-auto px-4 md:px-8 pt-[72px] flex flex-col">
 
     <!-- 0082: the page path lives in the body, just below the header (it is not header content);
          only the editor state shows it, and it grows with sub-pages. -->
@@ -286,7 +292,6 @@
       const tag = document.querySelector('[data-manage-tag="overview-title"]');
       const breadcrumb = document.getElementById("manage-breadcrumb");
       const breadcrumbTitle = breadcrumb?.querySelector("h1");
-      const contact = document.getElementById("header-contact");
       const headerSignout = document.getElementById("header-signout");
       const loginTitle = document.getElementById("manage-title");
       const setupTitle = setup?.querySelector("h1");
@@ -415,8 +420,7 @@
         page.classList.toggle("justify-center", !isEditor);
         // 0091: the editor's columns run down to the footer's rule, so the page has no bottom gap here.
         page.style.paddingBottom = isEditor ? "0" : "";
-        // 0076: signed in, the header's public link is the sign-out action.
-        if (contact) contact.hidden = isEditor;
+        // 0076: signed in, the header's sign-out action follows the shared menu.
         if (headerSignout) headerSignout.hidden = !isEditor;
         // One visible h1 per state, always #manage-title: the card, or the breadcrumb's page.
         for (const heading of [breadcrumbTitle, loginTitle, setupTitle]) heading?.removeAttribute("id");

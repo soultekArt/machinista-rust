@@ -44,10 +44,23 @@ if [[ ! -f .env ]]; then
   echo "created .env from .env.example"
 fi
 
-# Reads KEY=value from .env without sourcing it.
+# Reads KEY=value from .env without sourcing it; a missing key is an empty string.
 env_value() {
-  grep -E "^$1=" .env | head -n 1 | cut -d= -f2-
+  { grep -E "^$1=" .env | head -n 1 | cut -d= -f2-; } || true
 }
+
+# Native read-only library server run on the host loopback and proxied by the preview app.
+library_port=${LIBRARY_PORT:-$(env_value LIBRARY_PORT)}
+library_port=${library_port:-8081}
+library_root=${LIBRARY_ROOT:-$(env_value LIBRARY_ROOT)}
+library_root=${library_root:-fixtures/library}
+[[ $library_root = /* ]] || library_root="$project_root/$library_root"
+serve_url=${MACHINISTA_SERVE_URL:-$(env_value MACHINISTA_SERVE_URL)}
+serve_url=${serve_url:-http://127.0.0.1:$library_port}
+preview_port=${PREVIEW_PORT:-3001}
+library_bin="$project_root/target/debug/machinista"
+library_pid_file="$project_root/target/machinista-serve.pid"
+library_log_file="$project_root/target/machinista-serve.log"
 
 wait_for() { # url label timeout
   local url=$1 label=$2 timeout=$3
@@ -68,6 +81,11 @@ wait_for() { # url label timeout
 # -a: a review image left stopped-but-present and the prod image both matter to --status.
 show_stack() {
   podman ps -a --format '{{.Names}}\t{{.Status}}\t{{.Ports}}' | grep web-app-rust || echo "stack not running"
+  if [[ -f $library_pid_file ]] && kill -0 "$(cat "$library_pid_file" 2>/dev/null || echo 0)" 2>/dev/null; then
+    printf 'machinista serve (host)\tUp\t127.0.0.1:%s -> %s\n' "$library_port" "$library_root"
+  else
+    printf 'machinista serve (host)\tDown\n'
+  fi
 }
 
 # Prod build + run: no review tooling, no admin token, its own port. `scripts/prod-smoke.sh` is the
@@ -123,6 +141,47 @@ port_holder() { # port
     lsof -nP -iTCP:"$port" -sTCP:LISTEN 2>/dev/null | awk 'NR == 2 { print $2, $1 }'
   fi
 }
+stop_library_server() {
+  if [[ -f $library_pid_file ]]; then
+    local old
+    old=$(cat "$library_pid_file" 2>/dev/null || true)
+    if [[ -n $old ]] && kill -0 "$old" 2>/dev/null; then
+      kill "$old" 2>/dev/null || true
+      for _ in $(seq 1 20); do
+        kill -0 "$old" 2>/dev/null || break
+        sleep 0.1
+      done
+      if kill -0 "$old" 2>/dev/null; then kill -9 "$old" 2>/dev/null || true; fi
+    fi
+    rm -f "$library_pid_file"
+  fi
+}
+
+start_library_server() {
+  stop_library_server
+  local holder
+  holder=$(port_holder "$library_port")
+  if [[ -n $holder ]]; then
+    echo "library port $library_port is held by another process (pid, command: $holder)" >&2
+    echo "stop it or set LIBRARY_PORT, then run again" >&2
+    exit 1
+  fi
+  if [[ ! -d $library_root ]]; then
+    echo "library root $library_root does not exist (set LIBRARY_ROOT or create fixtures/library)" >&2
+    exit 1
+  fi
+  cargo build --quiet --manifest-path "$project_root/Cargo.toml" -p machinista-app
+  mkdir -p "$(dirname "$library_log_file")"
+  nohup "$library_bin" serve --bind 127.0.0.1 --port "$library_port" --root "$library_root" \
+    >"$library_log_file" 2>&1 &
+  local pid=$!
+  echo "$pid" >"$library_pid_file"
+  if ! wait_for "http://127.0.0.1:$library_port/" "library server" 30 || ! kill -0 "$pid" 2>/dev/null; then
+    tail -20 "$library_log_file" >&2 || true
+    exit 1
+  fi
+}
+
 if ! podman ps --format '{{.Names}}' | grep -qx web-app-rust_app-preview_1; then
   holder=$(port_holder "${PREVIEW_PORT:-3001}")
   if [[ -n $holder ]]; then
@@ -208,13 +267,16 @@ update_env_token() { # token
 }
 update_env_token "$token"
 
-# Each container gets its own netns here (no shared pod netns), so PocketBase is reached
-# by its container DNS name on the compose network.
+# The preview app shares the host network (compose network_mode: host) so it can reach both the
+# host-loopback native library server and PocketBase's published port on 127.0.0.1.
 # One prototype home: SPEC/html, written first and read by the preview as-is.
 prototypes="$project_root/SPEC/html"
 mkdir -p "$prototypes"
-# Exported: podman-compose reads SPEC_HTML_DIR for its substitution, not just as a passthrough.
+start_library_server
+# Exported: podman-compose reads these for its substitution/passthrough, not just the script.
 export POCKETBASE_URL=http://pocketbase:8090
+export MACHINISTA_SERVE_URL="$serve_url"
+export PREVIEW_PORT="$preview_port"
 export SPEC_HTML_DIR="/app/${prototypes#"$project_root"/}"
 "${COMPOSE[@]}" up -d --no-build app-preview
 wait_for "$app_url/__health" "preview app" 30
@@ -233,5 +295,7 @@ fi
 
 show_stack
 echo "review app:  $app_url"
+echo "library:     http://127.0.0.1:$library_port (root: $library_root)"
 echo "pocketbase:  $pb_url/_/"
+echo "stop library: kill \$(cat target/machinista-serve.pid)"
 echo "after Rust changes or a missing image: ./scripts/dev-stack.sh --build"

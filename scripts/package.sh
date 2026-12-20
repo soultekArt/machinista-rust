@@ -119,7 +119,7 @@ fi
 
 if want rpm; then
   need cargo-generate-rpm rpm "cargo install cargo-generate-rpm --locked"
-  (cd "$root" && cargo generate-rpm -p machinista-app --output "$packages/")
+  (cd "$root" && cargo generate-rpm -p crates/machinista-app --output "$packages/")
   echo "built rpm in $packages"
 fi
 

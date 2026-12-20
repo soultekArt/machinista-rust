@@ -32,12 +32,13 @@
         </span>
         <span class="text-lg font-medium tracking-tight">Machinista <span class="text-mk-muted">Rust</span></span>
       </a>
-      <nav aria-label="Main" class="hidden items-center gap-7 md:flex">
-        <a href="#home-roadmap" class="link mk-link text-sm">Roadmap</a>
-        <a href="#home-checklist" class="link mk-link text-sm">Checklist</a>
-        <a href="#home-prototypes" class="link mk-link text-sm">Prototypes</a>
+      <nav id="app-nav" data-proto="layout.nav" aria-label="Main" class="hidden items-center gap-7 md:flex">
+        <a href="/" aria-current="page" class="link mk-link border-b border-mk-line text-sm text-mk-text">Dashboard</a>
+        <a href="/manage" class="link mk-link text-sm">Manage</a>
+        <a href="/library" class="link mk-link text-sm">Library</a>
+        <a href="/probe" class="link mk-link text-sm">Probe</a>
       </nav>
-      <a href="/__preview/prototype/probe" class="btn mk-btn mk-btn-primary text-sm">Open the probe</a>
+      <a href="/probe" class="btn mk-btn mk-btn-primary text-sm">Open the probe</a>
     </div>
   </header>
 
@@ -51,7 +52,7 @@
           <h1 id="home-title" class="mk-enter mk-enter-2 mt-4 max-w-[18ch] text-4xl font-semibold leading-[1.05] tracking-[-0.03em] sm:text-5xl lg:text-6xl">Machinista Rust review dashboard</h1>
           <p class="mk-enter mk-enter-3 mt-6 max-w-[54ch] text-base leading-7 text-mk-muted">The native Rust rewrite of Machinista. Milestone 0 proves the MK2 displays, controls and LEDs on real hardware before the audio engine starts.</p>
           <div class="mk-enter mk-enter-4 mt-8 flex flex-wrap gap-3">
-            <a href="/__preview/prototype/probe" class="btn mk-btn mk-btn-primary">Open the probe</a>
+            <a href="/probe" class="btn mk-btn mk-btn-primary">Open the probe</a>
             <a href="#home-roadmap" class="btn mk-btn">Read the roadmap</a>
           </div>
           <p class="mk-enter mk-enter-4 mt-8 hidden font-code text-[11px] text-mk-muted sm:block">device 17cc:1140 · displays 2 × 256×64 · 16 tickets</p>
@@ -149,7 +150,7 @@
           <div class="lg:col-span-5">
             <h2 class="text-3xl font-semibold leading-tight tracking-[-0.02em] sm:text-4xl">MK2 acceptance checklist</h2>
             <p class="mt-5 max-w-[38ch] text-base leading-7 text-mk-muted">Ten steps from the feature brief. Audio and project rows wait for Milestone 1; the hardware rows are the Milestone 0 gate.</p>
-            <a href="/__preview/prototype/probe" class="link mk-link mt-4 inline-flex min-h-11 items-center text-sm">Open the probe</a>
+            <a href="/probe" class="link mk-link mt-4 inline-flex min-h-11 items-center text-sm">Open the probe</a>
           </div>
           <div class="lg:col-span-7">
             <ol class="grid gap-2 sm:grid-cols-2 lg:gap-3">
@@ -176,7 +177,7 @@
           <p class="mt-5 text-base leading-7 text-mk-muted">The probe console is the visual spec. The plan and the hardware log hold the rest of the run.</p>
         </div>
         <div class="mt-10 grid gap-4 sm:grid-cols-2 md:grid-cols-3">
-          <a href="/__preview/prototype/probe" class="card mk-card mk-lift mk-zoom group flex flex-col overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mk-accent">
+          <a href="/probe" class="card mk-card mk-lift mk-zoom group flex flex-col overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mk-accent">
             <img src="/static/probe/mk3-left.png" alt="MK3 left display test card: MACHINISTA RUST, MK3 OK, role colour swatches and a checkerboard" width="480" height="272" class="mk-display w-full border-b border-mk-line">
             <div class="flex flex-1 flex-col gap-2 p-5">
               <h3 class="font-medium">Open the probe console</h3>
@@ -222,7 +223,7 @@
       <div>
         <h2 class="max-w-[16ch] text-4xl font-semibold leading-[1.05] tracking-[-0.03em] sm:text-5xl">Review the build</h2>
         <p class="mt-5 max-w-[52ch] text-base leading-7 text-mk-muted">Open the probe prototype, then comment on any element in the preview sidebar. The tickets and the protocol fixtures are the contract.</p>
-        <a href="/__preview/prototype/probe" class="btn mk-btn mk-btn-primary mt-8">Open the probe</a>
+        <a href="/probe" class="btn mk-btn mk-btn-primary mt-8">Open the probe</a>
         <pre class="mt-10 overflow-x-auto rounded border border-mk-line bg-mk-surface py-4 font-code text-[12px] text-mk-text">$ machinista probe mk2 --displays</pre>
       </div>
       <div class="flex flex-col justify-between gap-6 border-t border-mk-line pt-6 sm:flex-row sm:items-center">

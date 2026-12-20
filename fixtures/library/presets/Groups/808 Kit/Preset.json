@@ -1,0 +1,8065 @@
+{
+  "format": "Machinista-preset",
+  "version": 1,
+  "kind": "GROUP",
+  "name": "808 Kit",
+  "project": {
+    "schema_version": 1,
+    "name": "UNTITLED",
+    "tempo": 120,
+    "groups": [
+      {
+        "pads": [
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 36,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 37,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 38,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 39,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 40,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 41,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 42,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 43,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 44,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 45,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 46,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 47,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 48,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 49,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 50,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 51,
+            "channel": 1
+          }
+        ],
+        "patterns": [
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ]
+        ],
+        "pattern_lengths": {},
+        "events": {},
+        "extra_events": {},
+        "automation": {}
+      },
+      {
+        "pads": [
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 36,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 37,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 38,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 39,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 40,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 41,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 42,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 43,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 44,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 45,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 46,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 47,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 48,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 49,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 50,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 51,
+            "channel": 1
+          }
+        ],
+        "patterns": [
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ]
+        ],
+        "pattern_lengths": {},
+        "events": {},
+        "extra_events": {},
+        "automation": {}
+      },
+      {
+        "pads": [
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 36,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 37,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 38,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 39,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 40,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 41,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 42,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 43,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 44,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 45,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 46,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 47,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 48,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 49,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 50,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 51,
+            "channel": 1
+          }
+        ],
+        "patterns": [
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ]
+        ],
+        "pattern_lengths": {},
+        "events": {},
+        "extra_events": {},
+        "automation": {}
+      },
+      {
+        "pads": [
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 36,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 37,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 38,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 39,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 40,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 41,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 42,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 43,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 44,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 45,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 46,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 47,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 48,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 49,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 50,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 51,
+            "channel": 1
+          }
+        ],
+        "patterns": [
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ]
+        ],
+        "pattern_lengths": {},
+        "events": {},
+        "extra_events": {},
+        "automation": {}
+      },
+      {
+        "pads": [
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 36,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 37,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 38,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 39,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 40,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 41,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 42,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 43,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 44,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 45,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 46,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 47,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 48,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 49,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 50,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 51,
+            "channel": 1
+          }
+        ],
+        "patterns": [
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ]
+        ],
+        "pattern_lengths": {},
+        "events": {},
+        "extra_events": {},
+        "automation": {}
+      },
+      {
+        "pads": [
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 36,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 37,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 38,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 39,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 40,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 41,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 42,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 43,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 44,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 45,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 46,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 47,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 48,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 49,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 50,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 51,
+            "channel": 1
+          }
+        ],
+        "patterns": [
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ]
+        ],
+        "pattern_lengths": {},
+        "events": {},
+        "extra_events": {},
+        "automation": {}
+      },
+      {
+        "pads": [
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 36,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 37,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 38,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 39,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 40,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 41,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 42,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 43,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 44,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 45,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 46,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 47,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 48,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 49,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 50,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 51,
+            "channel": 1
+          }
+        ],
+        "patterns": [
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ]
+        ],
+        "pattern_lengths": {},
+        "events": {},
+        "extra_events": {},
+        "automation": {}
+      },
+      {
+        "pads": [
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 36,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 37,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 38,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 39,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 40,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 41,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 42,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 43,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 44,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 45,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 46,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 47,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 48,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 49,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 50,
+            "channel": 1
+          },
+          {
+            "sample": null,
+            "start": 0,
+            "end": 0,
+            "gain": 80,
+            "mute": false,
+            "solo": false,
+            "source": "SAMPLE",
+            "note": 51,
+            "channel": 1
+          }
+        ],
+        "patterns": [
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ],
+          [
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ],
+            [
+              false
+            ]
+          ]
+        ],
+        "pattern_lengths": {},
+        "events": {},
+        "extra_events": {},
+        "automation": {}
+      }
+    ],
+    "scenes": [
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    ],
+    "song": [],
+    "bus_layout": 2
+  }
+}

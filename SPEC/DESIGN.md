@@ -13,10 +13,12 @@ native Linux rewrite. The Dioxus review harness is development tooling, not the 
 - Audience: Maschine MK2/MK3 owners on mainstream Linux desktops (x86_64/aarch64, glibc 2.35+), and
   developers validating the hardware protocol.
 - Surfaces: the **controller displays** (MK2 256x64 mono, MK3 480x272 colour) and the **CLI probe**
-  are the MVP product. The **review dashboard** (`/`, Dioxus) and the **probe console prototype**
-  (`SPEC/html/probe.html`) are the development/review surfaces. The **read-only browser library**
-  (`SPEC/html/library.html`, served by `machinista serve`) is the Milestone 2 browser surface; the
-  editable browser page is a later milestone.
+  are the MVP product. The **review web app** (`/`, `/manage`, `/library`, `/probe`, Dioxus) is
+  the development/review surface; its shared `app-nav` reaches Dashboard, Manage, Library and
+  Probe. The raw `SPEC/html/probe.html` is the probe-console prototype. The **read-only browser
+  library** (`SPEC/html/library.html`, served by `machinista serve`) is the Milestone 2 browser
+  surface, wrapped at `/library` in the review app by the same-origin native proxy; the editable
+  browser page is a later milestone.
 - Licence: GPL-3.0-or-later (ADR 0011). The template's MIT notice stays in third-party notices.
 - No desktop GUI. The controller is the instrument; the browser page is the detailed editor later.
 
@@ -126,6 +128,7 @@ still join on the id.
 | Prototype id | `data-proto` | Rust location |
 | --- | --- | --- |
 | `app-header` | `layout.header` | `crates/web/src/layout.rs` |
+| `app-nav` | `layout.nav` | `crates/web/src/layout.rs` |
 | `main-content` | `layout.main` | `crates/web/src/layout.rs` |
 | `home-overview` | `home.overview` | `crates/web/src/pages/home.rs` |
 | `home-title` | (inside `home.overview`, the one `h1`) | `crates/web/src/pages/home.rs` |
@@ -190,6 +193,14 @@ Component rules:
 - Populated, empty, loading and error states each have a text status; sample rows are labelled in
   the prototype. Controls are at least 42px high; tabs are keyboard reachable; every role colour
   has a text label.
+- The review app's shared top menu is `#app-nav` (`data-proto="layout.nav"`): Dashboard `/`,
+  Manage `/manage`, Library `/library` and Probe `/probe`. It appears on all four preview pages;
+  the current page carries `aria-current="page"` and active text/line styling. Manage keeps the
+  sign-out form for a signed-in editor; the home action points at `/probe`. The raw probe and
+  native library prototypes keep their own markup as the visual source: `/probe` replaces the
+  probe's own fixed header with the shared bar, and `/library` injects the same bar above the
+  native library content through the preview-only same-origin proxy. Production keeps only the
+  existing dashboard/manage routes and omits the preview-only menu entries.
 - The review dashboard is a status surface: an identity block, a roadmap list, the MK2 acceptance
   checklist and links to the raw prototypes. It is not the product's home page.
 - Probe sections are labelled `MK2` and `MK3`; each shows both screens, the event log, the LED
@@ -215,6 +226,9 @@ Component rules:
   class strings and `SPEC/assets` files through `crates/machinista-web` with no second HTML copy.
 - Shared files are served at `/static/*`; Dioxus owns `/assets` (its wasm bundle). The native
   library server embeds the files it needs from `SPEC/assets` and serves them at `/static/*`.
+- The review app serves `/probe` from `SPEC/html/probe.html` and `/library` by proxying the
+  native read-only server; both inject the same shared `app-header`/`app-nav` chrome, never a
+  second copy of the page body. `/__preview/prototype/<view>` stays raw for the Prototype view.
 - Every commentable element has a stable `id` from section 3. kebab-case, never reused, renamed only
   with this table.
 - The dashboard prototype and the Dioxus page use the same class strings and tokens. The probe
@@ -248,8 +262,11 @@ Component rules:
   (`--root` or `[library] root` overrides it).
 - Hotplug retries; a missing controller is a normal state with an actionable message. Ctrl-C stops
   display/output threads and closes the device.
-- Review harness: the Prototype toggle and Inspect sidebar stay template-owned; comments are stored
-  in PocketBase; `/manage` keeps its setup/login/editor lifecycle.
+- Review harness: `/`, `/manage`, `/library` and `/probe` are the four preview app pages reached
+  from the shared top menu; Library proxies GET/HEAD to native `machinista serve`, Probe serves
+  the static probe spec with the shared bar. The Prototype toggle and Inspect sidebar stay
+  template-owned; comments are stored in PocketBase; `/manage` keeps its setup/login/editor
+  lifecycle.
 - `run` opens no network listener. `machinista serve` is the sole opt-in HTTP listener for the
   read-only library (ADR 0012): loopback bind only in Milestone 2, no upload/edit/delete routes;
   LAN access and `X-Machinista-Token` authentication arrive with the Milestone 4 editable page.
@@ -296,7 +313,7 @@ silenced.
 | `container-edges`, `row-lines` residuals inside cards | Text inside the review cards (the card header, the palette row, the event log) is measured as if it were a page line; the cards themselves start and end on the container lines. |
 | `off-grid` on the status chips | A chip's text is inset by its own padding; the chip box ends on the row's right line. |
 | `moment-none` on both pages | A developer dashboard carries no dealt marketing moment. The hero entrance, the hover layer and the pixel-display visuals are the page's motion. |
-| `nav-current`, `nav-family`, `hover` WARNs | The dashboard has a simple three-anchor nav, not a marketing menu with a current-section marker; the logo's hover is a quiet opacity change, and the links/buttons answer the pointer. |
+| `nav-current`, `nav-family`, `hover` WARNs | Since plan 0162 the dashboard carries the shared four-page app menu (`#app-nav`) with an `aria-current="page"` marker; the residual `nav-family` WARN is the brand wordmark's larger type beside the menu links, and the logo's hover is a quiet opacity change. |
 | `copy-headings`, `copy-length` WARNs | Phase and card headings are deliberately terse names ("Prove the MK2", "Read the controls"); the dashboard carries more words a screen than a marketing page because it is a status list. |
 | `visual-empty`, `visual-caption` WARNs | The MK2 test cards are mostly one colour by design; the command line under the displays is a command, not a caption. |
 | `section-height`, `one-section` at 390 on the dashboard | The 1440/768 grid is exact; on a phone the dense roadmap, checklist and review list scroll as one column rather than being cut to fit a marketing screen. |
@@ -319,3 +336,15 @@ Recorded with their reasons, per WORKFLOW rule 7 (plan 0148).
 | Sampler core voice now, per-pad filter/drive/SR/LFO/mod DSP later | Milestone 2 plays existing projects with zones/velocity/loops/envelopes; the per-pad effect DSP follows in Milestone 3 with golden renders. |
 | Automation lanes are model/round-trip/read-only in Milestone 2 | Their mixer/synth/plug-in targets arrive in Milestone 3. |
 | deb/rpm/AppImage recipes checked in; CI builds x86_64, missing host tools are reported | The host has no packaging builders; CI owns the artifact build while local `--check` stays honest. |
+
+## 10. Shared app navigation contract changes (2026-12-20)
+
+Recorded with their reasons, per WORKFLOW rule 7 (plan 0162).
+
+| Change | Reason |
+| --- | --- |
+| `#app-nav` (`data-proto="layout.nav"`) carries Dashboard `/`, Manage `/manage`, Library `/library`, Probe `/probe` in preview; the home section anchors move to page/footer links | The added pages were unreachable from the top bar; one registry (`shared::site::APP_NAV`) keeps the Dioxus header and the injected server chrome identical. |
+| `/probe` and `/library` are preview-only review-app routes; prod keeps `/` and `/manage` | The probe spec and native library are development/review surfaces; the prod contract and its smoke split stay unchanged. |
+| `/library` proxies the native `machinista serve` page and GET/HEAD `/api/*` same-origin (`MACHINISTA_SERVE_URL`), injecting the shared bar; `/probe` serves `SPEC/html/probe.html` with the shared bar replacing its own header | One visual source per page body (no second HTML copy); the app chrome is the only addition. HTTP-only proxy keeps ADR 0010's crate boundary. |
+| The preview container uses host networking; `dev-stack.sh` runs the host-loopback native library server on `LIBRARY_PORT` (default 8081) with `fixtures/library` | The native server is loopback-only (ADR 0012); host networking is the simplest way for the container to reach it and PocketBase without a second listener or a crate dependency. |
+| Library proxy CSP uses `frame-ancestors 'self'` | The page renders inside the review shell's same-origin frame; the native standalone server keeps `frame-ancestors 'none'`. |

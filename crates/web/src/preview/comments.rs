@@ -403,6 +403,7 @@ mod tests {
             html_dirs: Vec::new(),
             pocketbase_url: base.to_string(),
             pocketbase_token: token.map(str::to_string),
+            serve_url: "http://127.0.0.1:9".to_string(),
         }
     }
 

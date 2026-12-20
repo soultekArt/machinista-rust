@@ -105,6 +105,25 @@ See `SPEC/DESIGN.md` for design rules and `SPEC/WORKFLOW.md` for the enforceable
 
 ## Changelog
 
+- **2026-12-20** - Shared app navigation and functional Library/Probe pages (plan 0162, tickets
+  0163-0168 archived): one shared top menu (`#app-nav`, `layout.nav`) reaches Dashboard `/`, Manage
+  `/manage`, Library `/library` and Probe `/probe` in preview; the active page carries
+  `aria-current="page"` and home section anchors stay in page/footer. The preview app serves
+  `/library` by proxying the native read-only `machinista serve` page and GET/HEAD `/api/*`
+  same-origin (`MACHINISTA_SERVE_URL`, query/Range/206/416 headers, writes refused, 503 page inside
+  the shared bar when upstream is down) and `/probe` from `SPEC/html/probe.html` with the shared bar
+  replacing its header; prod keeps `/` + `/manage` only. `fixtures/library/` (sample WAV/MP3,
+  `projects/current.json`, Warm Pad and 808 Kit presets) gives the preview a populated library;
+  `dev-stack.sh` builds/runs the host-loopback native server on `LIBRARY_PORT` (default 8081) with a
+  PID/log under `target/`, and the preview container uses host networking to reach it and PocketBase
+  via `127.0.0.1`. Evidence: `commit-gate.sh --full` exit 0 (fmt, clippy `-D warnings`, prod web
+  42/42, preview web 64/64, toolchain/skills, shellcheck/shfmt, lint, install check, `npm run check`
+  12/12 + 35/35, `npm run navigation` 17/17); `cargo test --workspace` exit 0; `check-library.sh`
+  14/14; `css:check` exit 0; `check-project-oracle.sh` full+rich valid; `package.sh --check` exit 0
+  (builders absent locally); `prod-smoke.sh` not run. Preview and prod images rebuilt from source
+  and both verified on the LAN address (`:3001` and `:3000`); remote access also needs UFW 3001/3000
+  allowed on the host.
+
 - **2026-12-20** - Milestone 2 delivered and the run closed (plan 0148, tickets 0149-0161 archived):
   the typed lossless song model and presets, XDG library root, `import-sample` (WAV copy and
   `symphonia` decoding), 16-pad sampler core, `machinista-seq` 96-PPQ timing/groove/plan compiler,

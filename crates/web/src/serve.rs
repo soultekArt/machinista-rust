@@ -132,6 +132,9 @@ mod tests {
     async fn the_prod_router_has_no_review_routes() {
         for path in [
             "/about",
+            "/probe",
+            "/library",
+            "/api/list",
             "/__preview/prototype/index",
             "/__preview/inspect.js",
             "/__preview/comments",
