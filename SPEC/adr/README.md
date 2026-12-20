@@ -22,3 +22,4 @@ choice the project will live with, and `CONTEXT.md` keeps the running vocabulary
 | 0014 | The application repository owns its review harness and preview pages | accepted (2026-12-20); amends 0010 |
 | 0015 | The full browser editor ports the original WebUI assets | accepted (2026-12-20) |
 | 0016 | Golden-first audio validation against the original C++ engine | accepted (2026-12-20) |
+| 0017 | Host-native dev preview, per-project Podman names and cached container builds | accepted (2026-12-20) |

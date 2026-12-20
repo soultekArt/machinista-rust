@@ -25,10 +25,13 @@ run() { # label command...
 
 run "cargo fmt --check" cargo fmt --check
 run "cargo clippy" cargo clippy --workspace --all-targets --all-features -- -D warnings
+# `--all-features` cannot see the prod-only cfg(not(feature = "preview")) code.
+run "cargo clippy (prod web)" cargo clippy -p web --no-default-features --features server --all-targets -- -D warnings
 run "cargo test --workspace (golden frames, controller replay, realtime guards)" cargo test --workspace
 run "cargo test (prod)" cargo test -p web --no-default-features --features server
 run "cargo test (preview)" cargo test -p web --all-features
 run "toolchain + skills" ./scripts/check-toolchain.sh
+run "UI contract" node scripts/check-ui-contract.mjs
 if command -v shellcheck >/dev/null 2>&1; then
   run "shellcheck" shellcheck install.sh scripts/*.sh
 else

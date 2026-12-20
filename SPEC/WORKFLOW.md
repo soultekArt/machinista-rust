@@ -48,8 +48,14 @@ Commands are in `README.md` (Tests); the variants and what each covers:
 - `npm run prototype` - Prototype button, raw prototype route, component order, assets
 
 - Screenshots land in `e2e/screenshots/` (gitignored); `e2e/README.md` documents the environment.
-- The checks build the preview binary themselves and never fall back to prod; a missing prototype endpoint fails the run (only `ALLOW_SKIP_PROTOTYPE=1` may drop that leg, and it says so).
-- Measured ids come from `e2e/checks.json`; keep them in step with DESIGN.md section 3. `.gg/screenshots` and `e2e/screenshots` hold the captures.
+- The checks build the preview binary themselves and never fall back to prod; they compare
+  `/__health`'s build id with `target/preview-build.id` so a stale server is restarted (owned host
+  preview) or rejected (prod/foreign), and a missing prototype endpoint fails the run (only
+  `ALLOW_SKIP_PROTOTYPE=1` may drop that leg, and it says so).
+- `npm run contract` checks prototype ids/data-proto markers against DESIGN.md section 3, the Dioxus
+  RSX and the committed `SPEC/ids.json` baseline; deliberate renames update DESIGN and the baseline
+  together. `e2e/checks.json` is committed and required (no weak fallback); keep it in step with
+  DESIGN.md section 3. `.gg/screenshots` and `e2e/screenshots` hold the captures.
 - `cargo test -p web --no-default-features --features server` exercises the prod path;
   `cargo test -p web --all-features` the preview one. The prod router test asserts the review routes
   are 404 for whichever set is built; `scripts/prod-smoke.sh` proves it in the image.

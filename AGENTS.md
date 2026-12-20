@@ -6,7 +6,7 @@ This template is driven by `SPEC/WORKFLOW.md`; the skills below are the enforcem
 
 - `./scripts/check-toolchain.sh` exits 0 (tools present; `--setup` only installs Playwright, never Rust/podman). Exit 3 = missing.
 - `./scripts/check-skills.sh` exits 0 (skills present, runner paths linked, this index complete; also ids). It is called by the toolchain gate.
-- `./scripts/dev-stack.sh` starts the review stack (preview app on :3001, PocketBase on :8090).
+- `./scripts/dev-stack.sh` starts the review stack (host preview on :3001, PocketBase on :8090, library server on :8081) in the `pod_<COMPOSE_PROJECT_NAME>` pod; `--container`/`--build` run the container preview.
 Human-facing setup, configuration and check commands: `README.md` (single home); don't repeat them elsewhere.
 
 ## Skills
@@ -169,22 +169,28 @@ The bar and the Inspect sidebar are the **shell's** chrome; the page is what a *
 ## Workflows the manifest does not express
 
 - The shipped gates: `cargo fmt --check`, `cargo clippy --all-targets --all-features -- -D warnings`,
-  `cargo test -p web --no-default-features --features server`, **and** `cargo test -p web --all-features`
-  (both modes), `npm run css:check`, then `./scripts/dev-stack.sh --build` and `npm run check`.
+  `cargo clippy -p web --no-default-features --features server --all-targets -- -D warnings` (prod-only
+  cfg), `cargo test -p web --no-default-features --features server`, **and** `cargo test -p web --all-features`
+  (both modes), `npm run css:check`, `npm run contract`, then `./scripts/dev-stack.sh` and `npm run check`.
 - The Dioxus client is built with `dx build --web`; the server finds it through `DIOXUS_PUBLIC_PATH`
   (or `public/` beside the binary). Dioxus owns `/assets` (its wasm bundle in release builds), which
   is why the shared folder is mounted at `/static` instead.
-- `npm run check` **reuses anything answering on :3001**: change `inspect.js` or Rust and it passes
-  against a stale container until `dev-stack.sh --build`. `SPEC/html` and `SPEC/assets` are host
-  mounts, so prototype edits need no rebuild. `e2e/checks.json` is gitignored; absent, the
-  prototype leg silently degrades to one weak selector.
+- `npm run check`, `npm run prototype` and `npm run navigation` build through
+  `scripts/build-preview.sh` and compare `/__health`'s build id with `target/preview-build.id`; a
+  stale host preview (pid in `target/preview-web.pid`) is restarted, a prod/foreign server fails
+  loudly. `SPEC/html` and `SPEC/assets` are host mounts, so prototype edits need no rebuild;
+  `scripts/dev-stack.sh` restarts the host preview and `--build` rebuilds the container preview.
+  `e2e/checks.json` is committed and required; `SPEC/ids.json` is the committed prototype id
+  baseline checked by `npm run contract` (`--update` only for deliberate renames).
 - Both browser suites count their own records and fail on a mismatch, so deleting a check cannot
   leave a green run - if you add or remove a `record(`, update `EXPECTED_PROTOTYPE` (lib.mjs).
 - Archive a comment with `POST /__preview/comments/:id/archive`; a PATCH to `status` is only for the
   flow statuses and must never write `archived`. Steps and evidence rules: `apply-comments` skill.
 - Review stack: `dev-stack.sh` starts PocketBase first (force-recreating it if it is left exited by
-  a failed migration), then the preview app. Never `podman run` these containers by hand, never
-  `down -v`; teardown is `podman-compose --profile preview down`.
+  a failed migration), then the host preview app (or the container preview with `--container` /
+  `--build`). Pod, container, image and volume names derive from `COMPOSE_PROJECT_NAME` in `.env`.
+  Never `podman run` these containers by hand, never `down -v`; teardown is `podman-compose
+  --profile preview down` plus stopping `target/machinista-serve.pid`/`target/preview-web.pid`.
 - Skills live once in `.agents/skills`; `.claude/skills` and `.gg/skills` are symlinks to it. Edit
   the folder and run `./scripts/check-skills.sh`.
 <!-- gg:init:end -->

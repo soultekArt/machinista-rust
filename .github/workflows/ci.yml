@@ -39,6 +39,10 @@ jobs:
           node-version: 22
       - name: Stylesheet
         run: npm ci && npm run css:check
+      - name: UI contract
+        run: npm run contract
+      - name: Clippy the prod web path
+        run: cargo clippy -p web --no-default-features --features server --all-targets -- -D warnings
       - name: Test the prod path
         run: cargo test -p web --no-default-features --features server
       - name: Test the preview path

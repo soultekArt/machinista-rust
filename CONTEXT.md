@@ -116,6 +116,46 @@ See `SPEC/DESIGN.md` for design rules and `SPEC/WORKFLOW.md` for the enforceable
 
 ## Changelog
 
+- **2026-12-20** - Run 0182 closed (plan `0182-review-harness-hardening`, tickets 0183-0187
+  archived): host-native incremental preview + cached Podman builds remain the default (ADR 0017);
+  `/__health` now reports the `WEB_BUILD_ID` fingerprint and pid, the browser checks reject or
+  restart stale/prod/foreign preview servers, `e2e/checks.json` is committed and required,
+  `npm run contract` validates prototype ids/data-proto against DESIGN.md, Dioxus RSX and
+  `SPEC/ids.json`, Inspect marks orphaned comments, and the gate/CI run prod-feature clippy and the
+  UI contract. `./scripts/commit-gate.sh --full` exit 0 (fmt, clippy both feature sets, workspace
+  tests, web 43/43 prod + 65/65 preview, toolchain/skills, UI contract, shellcheck/shfmt, lint,
+  install check, `npm run check` 12/12 + 35/35, navigation 17/17); `npm run css:check` exit 0.
+
+- **2026-12-20** - Review-check hardening: `/__health` reports the `WEB_BUILD_ID` fingerprint from
+  the new `crates/web/build.rs` (plus pid), `scripts/build-preview.sh` writes
+  `target/preview-build.id`, and the e2e server helper stops/replaces a stale owned host preview or
+  rejects prod/unknown servers instead of reusing them; `navigation.mjs` now builds the preview too.
+  `scripts/check-ui-contract.mjs` (`npm run contract`) checks `SPEC/html` ids/data-proto markers
+  against `SPEC/DESIGN.md` section 3, the Dioxus RSX and the committed `SPEC/ids.json` baseline;
+  `e2e/checks.json` is un-ignored and required with no weak fallback; Inspect marks comments whose
+  element id no longer exists as orphaned; home has an SSR marker-sequence test; the commit gate and
+  CI run prod-feature clippy and the UI contract. Container cache-mount and host preview
+  optimizations (ADR 0017) are unchanged.
+
+- **2026-12-20** - Build-chain preview fast path (ADR 0017): `scripts/build-preview.sh` builds the
+  host preview in debug/dev (stylesheet, `dx build --web`, `cargo build -p web --features preview`),
+  shared with `e2e/lib.mjs`'s `buildPreview`. `dev-stack.sh` now runs the preview app host-natively
+  by default with PID/log under `target/` and incremental rebuilds; `--container` runs the existing
+  preview image and `--build` builds and runs it, switching runtimes stops the previous preview;
+  `--prod` is unchanged. `Containerfile` uses persistent Podman cache mounts for npm and Cargo
+  registry/git/target, copying artifacts out to `/app/dist` so the release images stay unchanged;
+  `ARG PREVIEW` is declared after the shared dependency layers so preview and prod builds reuse them.
+  `COMPOSE_PROJECT_NAME=machinista-rust` in `.env`/`.env.example` derives the pod
+  `pod_machinista-rust`, containers, images and `<name>_pb_data` volume; scripts derive all names,
+  `PB_PORT` is wired through compose, and the legacy `web-app-rust` containers were retired and its
+  volume copied once to `machinista-rust_pb_data` (old volume kept as backup). Dangling Podman
+  images were pruned. Verified: host `dev-stack.sh` restart ~13s, `npm run check` 12/12 + 35/35,
+  `npm run navigation` 17/17, `npm run contract` (5 prototypes, 120 ids, 72 data-proto markers),
+  `npm run lint`, `npm run css:check`, commit gate (fmt, both clippy feature sets, workspace tests,
+  web 42/42 + preview 65/65, UI contract), prod smoke exit 0 (5m incremental build with warm
+  container caches), container preview rebuild 4m49s with matching `/__health` build id, and
+  switching container -> host preview stops the container cleanly.
+
 - **2026-12-20** - Run 0169 (Phase 2.5 MK2 controller core) closed. All tickets 0170-0181 are
   archived done and plan 0169 is done: controller-core session/state/LED/persistence modules,
   the ported Fokus V2 renderer with 35 deterministic golden states, real-time recording,

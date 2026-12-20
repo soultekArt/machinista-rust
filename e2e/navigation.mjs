@@ -2,7 +2,7 @@
 // Manage, Library (through the same-origin native proxy) and Probe. Works against the live
 // dev-stack or starts the preview web + native fixture library servers itself.
 import { chromium } from "playwright";
-import { APP_URL, ensureLibraryServer, ensureServer, report, shot } from "./lib.mjs";
+import { APP_URL, buildPreview, ensureLibraryServer, ensureServer, report, shot } from "./lib.mjs";
 
 const EXPECTED = 17;
 const NAV = [
@@ -69,6 +69,10 @@ function navMatches(nav, activeHref) {
 
 const activeHrefFor = (path) => (path === "/" ? "/" : path);
 
+if (!(await buildPreview())) {
+  console.error("FAIL preview build - `scripts/build-preview.sh` failed; the browser check cannot run");
+  process.exit(1);
+}
 const library = await ensureLibraryServer();
 const server = await ensureServer();
 const browser = await chromium.launch();

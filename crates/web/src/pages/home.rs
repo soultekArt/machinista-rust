@@ -434,6 +434,32 @@ mod tests {
         assert!(!html.contains("ImMoRtAL"), "{html}");
     }
 
+    fn home_markers(html: &str) -> Vec<String> {
+        html.split("data-proto=\"")
+            .skip(1)
+            .filter_map(|rest| rest.split('"').next())
+            .filter(|marker| marker.starts_with("home."))
+            .map(str::to_string)
+            .collect()
+    }
+
+    #[test]
+    fn the_dashboard_marks_match_the_prototype_sequence() {
+        let rendered = dioxus_ssr::render_element(rsx! { Home {} });
+        let prototype = std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../SPEC/html/home.html"
+        ))
+        .expect("SPEC/html/home.html");
+        let app_marks = home_markers(&rendered);
+        let prototype_marks = home_markers(&prototype);
+        assert!(
+            !prototype_marks.is_empty(),
+            "prototype has no home.* data-proto markers"
+        );
+        assert_eq!(app_marks, prototype_marks);
+    }
+
     #[test]
     fn the_heading_comes_from_the_content_registry() {
         let mut content = site::content();

@@ -12,7 +12,16 @@ cd "$(dirname "$0")/.."
 readonly COMPOSE=(podman-compose --profile prod)
 readonly port="${PROD_PORT:-3000}"
 readonly app_url="http://127.0.0.1:$port"
-readonly service_id="web-app-rust_app_1"
+project_name=${COMPOSE_PROJECT_NAME:-}
+if [[ -z $project_name && -f .env ]]; then
+  project_name=$({ grep -E '^COMPOSE_PROJECT_NAME=' .env | head -n 1 | cut -d= -f2-; } || true)
+fi
+if [[ -z $project_name ]]; then
+  project_name=$(basename "$PWD" | tr '[:upper:]' '[:lower:]' | sed 's/[^-_a-z0-9]/-/g; s/^-*//; s/-*$//')
+fi
+readonly project_name
+export COMPOSE_PROJECT_NAME="$project_name"
+readonly service_id="${project_name}_app_1"
 mode=${1:-}
 failures=0
 
@@ -97,7 +106,7 @@ for needle in preview-bar __preview inspect.js prototype_comments; do
 done
 
 # Not in the ticket's list but the same claim: the health route says which binary this is.
-check "/__health reports preview:false" '{"preview":false,"status":"ok"}' "$(curl -fsS "$app_url/__health" | tr -d ' \n' | python3 -c 'import json,sys;print(json.dumps(json.load(sys.stdin),sort_keys=True,separators=(",",":")))')"
+check "/__health reports prod without review tooling" 'ok' "$(curl -fsS "$app_url/__health" | python3 -c 'import json,sys; d=json.load(sys.stdin); print("ok" if d.get("status")=="ok" and d.get("preview") is False and isinstance(d.get("build"),str) and len(d["build"])==16 and isinstance(d.get("pid"),int) else d)')"
 
 if [[ $mode != --keep ]]; then
   echo "stopping the prod service"
