@@ -58,6 +58,9 @@ struct Cli {
     /// Configuration file (default: `$XDG_CONFIG_HOME/machinista/config.toml`).
     #[arg(long, global = true, value_name = "PATH")]
     config: Option<PathBuf>,
+    /// Library root (default: `$XDG_DATA_HOME/machinista`, or `[library] root`).
+    #[arg(long, global = true, value_name = "DIR")]
+    root: Option<PathBuf>,
     /// Log level: error, warn, info, debug or trace.
     #[arg(long, global = true, value_name = "LEVEL")]
     log_level: Option<LogLevel>,
@@ -67,12 +70,49 @@ struct Cli {
 
 #[derive(Debug, Subcommand)]
 enum Command {
-    /// Start the application (audio and the song model arrive in later milestones).
-    Run,
+    /// Start the MK2/MIDI playback session for a project.
+    Run {
+        /// Project JSON path (default: the library's projects/current.json, or a new project).
+        #[arg(long, value_name = "FILE")]
+        project: Option<PathBuf>,
+    },
     /// List the controller and MIDI devices.
     Devices,
     /// Check the configuration paths and the log location.
     Doctor,
+    /// Serve the read-only library page and API on loopback (127.0.0.1).
+    Serve {
+        /// Bind address; loopback only in Milestone 2.
+        #[arg(long, default_value = "127.0.0.1", value_name = "IP")]
+        bind: String,
+        /// TCP port.
+        #[arg(long, default_value_t = 8080, value_name = "PORT")]
+        port: u16,
+    },
+    /// List the library's Sound and Group presets.
+    Presets,
+    /// Play a project headlessly (real-time device, or offline WAV for tests/CI).
+    Play {
+        /// The project JSON file.
+        file: PathBuf,
+        /// Seconds to play/render (default: finite plan length, else until Ctrl-C/5 s offline).
+        #[arg(long, value_name = "SECONDS", allow_hyphen_values = true)]
+        seconds: Option<f64>,
+        /// Render to this stereo 32-bit float WAV without opening an audio device.
+        #[arg(long, value_name = "FILE")]
+        offline: Option<PathBuf>,
+        /// Transport mode: scenes, song or clips (default follows the project).
+        #[arg(long, value_name = "MODE")]
+        mode: Option<String>,
+    },
+    /// Import a WAV/MP3/AIFF/FLAC/OGG sample into the library.
+    ImportSample {
+        /// The audio file to import.
+        file: PathBuf,
+        /// Store under this file name instead of the source name.
+        #[arg(long, value_name = "NAME")]
+        name: Option<String>,
+    },
     /// Validate a schema_version 1 project and print a summary.
     ImportProject {
         /// The project JSON file.
@@ -157,7 +197,7 @@ fn execute(cli: Cli) -> i32 {
     if let Err(error) = init_logging(level, &xdg.log_dir()) {
         eprintln!("warning: {error}");
     }
-    let action = cli.command.unwrap_or(Command::Run);
+    let action = cli.command.unwrap_or(Command::Run { project: None });
     tracing::info!(
         command = action.name(),
         config = %config_path.display(),
@@ -165,9 +205,22 @@ fn execute(cli: Cli) -> i32 {
         "machinista"
     );
     match action {
-        Command::Run => run_app(&config),
+        Command::Run { project } => run_app(&xdg, &config, cli.root.as_deref(), project.as_deref()),
         Command::Devices => devices(),
         Command::Doctor => doctor(&config_path, &config, level, &xdg),
+        Command::Serve { bind, port } => {
+            serve_library(&xdg, &config, cli.root.as_deref(), &bind, port)
+        }
+        Command::Presets => list_presets(&xdg, &config, cli.root.as_deref()),
+        Command::Play {
+            file,
+            seconds,
+            offline,
+            mode,
+        } => play_project(&config, &file, seconds, offline.as_deref(), mode.as_deref()),
+        Command::ImportSample { file, name } => {
+            import_sample(&xdg, &config, cli.root.as_deref(), &file, name.as_deref())
+        }
         Command::ImportProject { path } => import_project(&path),
         Command::SaveProject { input, output } => save_project(&input, &output),
         Command::Probe {
@@ -309,6 +362,231 @@ fn udev_block() -> String {
             .collect::<Vec<_>>()
             .join("\n")
     )
+}
+
+fn serve_library(xdg: &Xdg, config: &Config, root: Option<&Path>, bind: &str, port: u16) -> i32 {
+    use std::io::Write as _;
+    let addr = match machinista_web::bind_addr(bind, port) {
+        Ok(addr) => addr,
+        Err(error) => {
+            eprintln!("error: {error}");
+            return ExitCode::User.into();
+        }
+    };
+    let library = machinista_core::Library::resolve(xdg, config, root);
+    let runtime = match tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()
+    {
+        Ok(runtime) => runtime,
+        Err(error) => {
+            eprintln!("error: cannot start the server runtime: {error}");
+            return ExitCode::Internal.into();
+        }
+    };
+    let code = runtime.block_on(async {
+        let listener = match tokio::net::TcpListener::bind(addr).await {
+            Ok(listener) => listener,
+            Err(error) => {
+                eprintln!("error: cannot bind {addr}: {error}");
+                return ExitCode::User;
+            }
+        };
+        let bound = listener.local_addr().unwrap_or(addr);
+        println!("serving: http://{bound} (read-only library)");
+        let _ = std::io::stdout().flush();
+        let shutdown = async {
+            let _ = tokio::signal::ctrl_c().await;
+        };
+        match machinista_web::serve(listener, library, shutdown).await {
+            Ok(()) => ExitCode::Success,
+            Err(error) => {
+                eprintln!("error: {error}");
+                ExitCode::Internal
+            }
+        }
+    });
+    code.into()
+}
+
+fn list_presets(xdg: &Xdg, config: &Config, root: Option<&Path>) -> i32 {
+    let library = machinista_core::Library::resolve(xdg, config, root);
+    let entries = library.list_presets();
+    if entries.is_empty() {
+        println!("presets: none in {}", library.presets_dir().display());
+        return ExitCode::Success.into();
+    }
+    for entry in entries {
+        if entry.valid {
+            println!(
+                "preset: {} {} ({})",
+                entry.kind.as_str(),
+                entry.detail,
+                entry.path.display()
+            );
+        } else {
+            println!(
+                "preset: {} {} invalid: {} ({})",
+                entry.kind.as_str(),
+                entry.name,
+                entry.detail,
+                entry.path.display()
+            );
+        }
+    }
+    ExitCode::Success.into()
+}
+
+fn audio_settings(config: &Config, device: Option<&str>, gain: Option<f32>) -> AudioSettings {
+    AudioSettings {
+        device: device
+            .map(str::to_owned)
+            .unwrap_or_else(|| config.audio.device.clone()),
+        sample_rate: config.audio.sample_rate,
+        buffer_frames: config.audio.buffer_frames,
+        gain: gain.unwrap_or(config.audio.gain),
+    }
+}
+
+fn play_project(
+    config: &Config,
+    file: &Path,
+    seconds: Option<f64>,
+    offline: Option<&Path>,
+    mode: Option<&str>,
+) -> i32 {
+    if let Some(seconds) = seconds
+        && (!seconds.is_finite() || seconds <= 0.0)
+    {
+        eprintln!("error: --seconds must be a positive number");
+        return ExitCode::User.into();
+    }
+    let mode = match mode.map(machinista_app::session::parse_mode).transpose() {
+        Ok(mode) => mode,
+        Err(error) => {
+            eprintln!("error: {error}");
+            return ExitCode::User.into();
+        }
+    };
+    let settings = audio_settings(config, None, None);
+    let session = match machinista_app::session::load_session(file, mode, 0, settings.sample_rate) {
+        Ok(session) => session,
+        Err(error) => {
+            eprintln!("error: {error}");
+            return match error {
+                machinista_app::session::SessionError::Audio(_) => ExitCode::Audio.into(),
+                _ => ExitCode::User.into(),
+            };
+        }
+    };
+    for warning in &session.warnings {
+        eprintln!("warning: {warning}");
+    }
+    let mode_name = match session.plan.mode {
+        machinista_seq::TransportMode::Scenes => "scenes",
+        machinista_seq::TransportMode::Song => "song",
+        machinista_seq::TransportMode::Clips => "clips",
+    };
+    println!("project: {}", session.project.name);
+    println!(
+        "tempo: {:.2}",
+        session.project.tempo.as_f64().unwrap_or(0.0)
+    );
+    println!("mode: {mode_name}");
+    if let Some(output) = offline {
+        let seconds = seconds.unwrap_or_else(|| {
+            machinista_app::session::plan_seconds(&session.plan)
+                .unwrap_or(5.0)
+                .max(0.1)
+        });
+        let started = Instant::now();
+        match machinista_app::session::render_offline(&session, &settings, seconds, output) {
+            Ok(stats) => {
+                println!(
+                    "offline: {} ({:.3} s, {} frames rendered in {:.3} s)",
+                    output.display(),
+                    seconds,
+                    stats.frames,
+                    started.elapsed().as_secs_f64()
+                );
+                print_seq_status(&session.plan);
+                ExitCode::Success.into()
+            }
+            Err(error) => {
+                eprintln!("error: {error}");
+                match error {
+                    machinista_app::session::SessionError::Audio(_) => ExitCode::Audio.into(),
+                    _ => ExitCode::User.into(),
+                }
+            }
+        }
+    } else {
+        install_interrupt_handler();
+        match machinista_app::session::play_realtime(&session, &settings, seconds, interrupted) {
+            Ok((info, stats, seq)) => {
+                print_audio_stream(&info);
+                println!(
+                    "audio stats: callbacks {} frames {} xruns {} errors {} lost {} peak {:.3} max_peak {:.3}",
+                    stats.callbacks,
+                    stats.frames,
+                    stats.xruns,
+                    stats.errors,
+                    stats.fatal,
+                    stats.peak,
+                    stats.max_peak
+                );
+                println!(
+                    "sequence: tick {:.2} playing {} overflow {} emitted {}",
+                    seq.tick, seq.playing, seq.overflow, seq.emitted
+                );
+                if stats.fatal {
+                    ExitCode::Audio.into()
+                } else {
+                    ExitCode::Success.into()
+                }
+            }
+            Err(error) => {
+                eprintln!("error: {error}");
+                match error {
+                    machinista_app::session::SessionError::Audio(_) => ExitCode::Audio.into(),
+                    _ => ExitCode::User.into(),
+                }
+            }
+        }
+    }
+}
+
+fn print_seq_status(plan: &machinista_seq::SequencePlan) {
+    println!(
+        "plan: {} lanes, {} total ticks",
+        plan.lanes.len(),
+        plan.total_ticks
+            .map(|ticks| format!("{ticks:.0}"))
+            .unwrap_or_else(|| "loop".to_owned())
+    );
+}
+
+fn import_sample(
+    xdg: &Xdg,
+    config: &Config,
+    root: Option<&Path>,
+    file: &Path,
+    name: Option<&str>,
+) -> i32 {
+    let library = machinista_core::Library::resolve(xdg, config, root);
+    match machinista_audio::import_sample(file, &library, name) {
+        Ok(result) => {
+            println!(
+                "imported: {} ({} {} Hz {} ch {} frames)",
+                result.relative, result.format, result.sample_rate, result.channels, result.frames
+            );
+            ExitCode::Success.into()
+        }
+        Err(error) => {
+            eprintln!("error: {error}");
+            ExitCode::User.into()
+        }
+    }
 }
 
 fn import_project(path: &Path) -> i32 {
@@ -470,9 +748,13 @@ fn udev_status() -> &'static str {
 impl Command {
     fn name(&self) -> &'static str {
         match self {
-            Command::Run => "run",
+            Command::Run { .. } => "run",
             Command::Devices => "devices",
             Command::Doctor => "doctor",
+            Command::Serve { .. } => "serve",
+            Command::Presets => "presets",
+            Command::Play { .. } => "play",
+            Command::ImportSample { .. } => "import-sample",
             Command::ImportProject { .. } => "import-project",
             Command::SaveProject { .. } => "save-project",
             Command::Probe { .. } => "probe",
@@ -659,26 +941,325 @@ fn probe_replay(path: &Path, options: &ProbeOptions<'_>) -> i32 {
     ExitCode::User.into()
 }
 
-fn run_app(config: &Config) -> i32 {
-    let settings = AudioSettings::from(&config.audio);
-    let (sample, label) = match load_pad_sample(None, settings.sample_rate) {
-        Ok(value) => value,
-        Err((code, message)) => {
-            eprintln!("error: {message}");
-            return code.into();
+fn run_app(xdg: &Xdg, config: &Config, root: Option<&Path>, project: Option<&Path>) -> i32 {
+    let settings = audio_settings(config, None, None);
+    let session = match machinista_app::run::load_run_session(
+        config,
+        xdg,
+        root,
+        project,
+        settings.sample_rate,
+    ) {
+        Ok(session) => session,
+        Err(error) => {
+            eprintln!("error: {error}");
+            return match error {
+                machinista_app::session::SessionError::Audio(_) => ExitCode::Audio.into(),
+                _ => ExitCode::User.into(),
+            };
         }
     };
-    let mut stream = match StreamHost::start_with_sample(&settings, Some(Arc::new(sample))) {
+    for warning in &session.warnings {
+        eprintln!("warning: {warning}");
+    }
+    println!("project: {}", session.project.name);
+    println!(
+        "tempo: {:.2}",
+        session.project.tempo.as_f64().unwrap_or(0.0)
+    );
+    let mut stream = match StreamHost::start_with_sampler(&settings, session.sampler.clone()) {
         Ok(stream) => stream,
         Err(error) => {
             eprintln!("error: {error}");
             return ExitCode::Audio.into();
         }
     };
+    if let Err(error) = stream.set_plan(session.plan.clone()) {
+        eprintln!("error: {error}");
+        return ExitCode::Audio.into();
+    }
     print_audio_stream(stream.info());
-    println!("audio sample: {label}");
+    run_session_loop(&mut stream, &session, config)
+}
+
+fn run_session_loop(
+    stream: &mut RunningStream,
+    session: &machinista_app::session::PlaybackSession,
+    config: &Config,
+) -> i32 {
+    use machinista_app::midi_clock::{ClockIn, ClockInAction, ClockOut};
+    use machinista_app::run::{ControllerRouter, MidiRouter, RawMidi, midi_note_bytes, parse_midi};
+    use machinista_core::MidiClockMode;
+    use midir::{MidiInput, MidiOutput};
+    use std::sync::mpsc;
+
     install_interrupt_handler();
-    audio_controller_loop(&mut stream, config, true, false)
+    let (midi_tx, midi_rx) = mpsc::channel::<RawMidi>();
+    let mut midi_input_connection = None;
+    match MidiInput::new("machinista run") {
+        Ok(input) => {
+            let ports: Vec<(String, midir::MidiInputPort)> = input
+                .ports()
+                .into_iter()
+                .map(|port| {
+                    let name = input
+                        .port_name(&port)
+                        .unwrap_or_else(|_| "unknown".to_owned());
+                    (name, port)
+                })
+                .collect();
+            if let Some((name, port)) = choose_port(&ports, config.midi.input.as_deref(), "input") {
+                let sender = midi_tx.clone();
+                match input.connect(
+                    &port,
+                    "machinista run",
+                    move |_timestamp, message, _: &mut ()| {
+                        let _ = sender.send(parse_midi(message));
+                    },
+                    (),
+                ) {
+                    Ok(connection) => {
+                        println!("midi input: {name}");
+                        midi_input_connection = Some(connection);
+                    }
+                    Err(error) => eprintln!("warning: cannot listen on {name}: {error}"),
+                }
+            } else {
+                println!("midi input: none");
+            }
+        }
+        Err(error) => println!("midi input: unavailable ({error})"),
+    }
+    let mut midi_output = match MidiOutput::new("machinista run") {
+        Ok(output) => {
+            let ports: Vec<(String, midir::MidiOutputPort)> = output
+                .ports()
+                .into_iter()
+                .map(|port| {
+                    let name = output
+                        .port_name(&port)
+                        .unwrap_or_else(|_| "unknown".to_owned());
+                    (name, port)
+                })
+                .collect();
+            if let Some((name, port)) = choose_port(&ports, config.midi.output.as_deref(), "output")
+            {
+                match output.connect(&port, "machinista run") {
+                    Ok(connection) => {
+                        println!("midi output: {name}");
+                        Some(connection)
+                    }
+                    Err(error) => {
+                        eprintln!("warning: cannot send to {name}: {error}");
+                        None
+                    }
+                }
+            } else {
+                println!("midi output: none");
+                None
+            }
+        }
+        Err(error) => {
+            println!("midi output: unavailable ({error})");
+            None
+        }
+    };
+    let mut controller_router = ControllerRouter::default();
+    let mut midi_router = MidiRouter::from_project(&session.project, config.midi.channel);
+    let mut clock_in = ClockIn::default();
+    let mut last_clock_bpm: Option<f64> = None;
+    let mut clock_out = if config.midi.clock == MidiClockMode::Out {
+        Some(ClockOut::new(
+            session.project.tempo.as_f64().unwrap_or(120.0),
+        ))
+    } else {
+        None
+    };
+    let mut supervisor = Supervisor::new(config.controller.retry_ms);
+    let mut hid: Option<Mk2Hid> = None;
+    let mut decoders = replay::Decoders::new();
+    let mut buffer = [0u8; 512];
+    let mut next_scan = Instant::now();
+    let mut reported_missing = false;
+    let mut audio_lost = false;
+    while !interrupted() {
+        if stream.stats().fatal() {
+            audio_lost = true;
+            break;
+        }
+        if Instant::now() >= next_scan && hid.is_none() {
+            match discover(&sysfs_root(), &dev_root()) {
+                Discovery::Ready(device) => {
+                    supervisor.tick(true);
+                    match Mk2Hid::open(&device.path) {
+                        Ok(handle) => {
+                            println!("controller: MK2 connected at {}", device.path.display());
+                            hid = Some(handle);
+                            reported_missing = false;
+                        }
+                        Err(error) => {
+                            eprintln!("warning: cannot open {}: {error:?}", device.path.display());
+                        }
+                    }
+                }
+                Discovery::PermissionDenied(device) => {
+                    supervisor.tick(false);
+                    if !reported_missing {
+                        println!(
+                            "controller: {} is not readable; install this udev rule:\n{}",
+                            device.path.display(),
+                            udev_block()
+                        );
+                        reported_missing = true;
+                    }
+                }
+                Discovery::NotFound => {
+                    supervisor.tick(false);
+                    if !reported_missing {
+                        println!("controller: no controller found (17cc:1140); waiting");
+                        reported_missing = true;
+                    }
+                }
+                Discovery::Malformed { path, detail } => {
+                    supervisor.tick(false);
+                    if !reported_missing {
+                        println!("controller: unusable node {} ({detail})", path.display());
+                        reported_missing = true;
+                    }
+                }
+                Discovery::Io { path, detail } => {
+                    supervisor.tick(false);
+                    if !reported_missing {
+                        println!("controller: {} ({detail})", path.display());
+                        reported_missing = true;
+                    }
+                }
+            }
+            next_scan = Instant::now() + supervisor.retry();
+        }
+        if let Some(handle) = hid.as_mut() {
+            let mut lost = false;
+            for _ in 0..64 {
+                let elapsed_ns = start_elapsed_ns();
+                match handle.read_report(&mut buffer) {
+                    Ok(0) => break,
+                    Ok(count) => {
+                        let (_, events) = decoders.decode(&buffer[..count], elapsed_ns);
+                        let playing = stream.seq_status().playing;
+                        for event in events {
+                            for command in controller_router.handle(event, playing) {
+                                let _ = stream.send(command);
+                            }
+                        }
+                    }
+                    Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
+                        let playing = stream.seq_status().playing;
+                        for event in decoders.idle(elapsed_ns) {
+                            for command in controller_router.handle(event, playing) {
+                                let _ = stream.send(command);
+                            }
+                        }
+                        break;
+                    }
+                    Err(error) => {
+                        eprintln!("warning: controller read failed: {error}");
+                        lost = true;
+                        break;
+                    }
+                }
+            }
+            if lost {
+                println!("controller: disconnected; waiting for it to return");
+                hid = None;
+                supervisor.tick(false);
+                reported_missing = false;
+                next_scan = Instant::now();
+            }
+        }
+        // Incoming MIDI notes and clock bytes.
+        while let Ok(message) = midi_rx.try_recv() {
+            if let RawMidi::Realtime(byte) = message {
+                if config.midi.clock == MidiClockMode::In
+                    && let Some(action) =
+                        clock_in.feed(byte, Instant::now(), stream.info().sample_rate)
+                {
+                    match action {
+                        ClockInAction::Start => {
+                            let _ = stream.send(AudioCommand::Restart);
+                        }
+                        ClockInAction::Continue => {
+                            let _ = stream.send(AudioCommand::Play);
+                        }
+                        ClockInAction::Stop => {
+                            let _ = stream.send(AudioCommand::Stop);
+                        }
+                        ClockInAction::Tick { bpm: Some(bpm) } => {
+                            if last_clock_bpm.is_none_or(|old| (old - bpm).abs() > 0.05) {
+                                let _ = stream.send(AudioCommand::SetTempo(bpm));
+                                last_clock_bpm = Some(bpm);
+                                if let Some(clock) = clock_out.as_mut() {
+                                    clock.set_tempo(bpm);
+                                }
+                            }
+                        }
+                        ClockInAction::Tick { bpm: None } => {}
+                    }
+                }
+                continue;
+            }
+            if let Some(command) = midi_router.handle(message) {
+                let _ = stream.send(command);
+            }
+        }
+        // Sequencer MIDI output to the configured port.
+        for note in stream.drain_midi() {
+            if let Some(output) = midi_output.as_mut() {
+                let _ = output.send(&midi_note_bytes(note));
+            }
+        }
+        // Clock output from transport state.
+        if let Some(clock) = clock_out.as_mut() {
+            let status = stream.seq_status();
+            let bytes = clock.tick(Instant::now(), status.playing, status.tick);
+            if !bytes.is_empty()
+                && let Some(output) = midi_output.as_mut()
+            {
+                let _ = output.send(&bytes);
+            }
+        }
+        stream.maintain();
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    drop(midi_input_connection);
+    let _ = stream.send(AudioCommand::Panic);
+    let stats = stream.stats().snapshot();
+    let seq = stream.seq_status();
+    println!(
+        "audio stats: callbacks {} frames {} xruns {} errors {} lost {} peak {:.3} max_peak {:.3}",
+        stats.callbacks,
+        stats.frames,
+        stats.xruns,
+        stats.errors,
+        stats.fatal,
+        stats.peak,
+        stats.max_peak
+    );
+    println!(
+        "sequence: tick {:.2} playing {} overflow {} emitted {}",
+        seq.tick, seq.playing, seq.overflow, seq.emitted
+    );
+    if audio_lost {
+        ExitCode::Audio.into()
+    } else {
+        ExitCode::Success.into()
+    }
+}
+
+fn start_elapsed_ns() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|duration| duration.as_nanos() as i64)
+        .unwrap_or(0)
 }
 
 fn probe_audio(config: &Config, options: &ProbeOptions<'_>) -> i32 {

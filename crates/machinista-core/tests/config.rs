@@ -175,3 +175,58 @@ fn config_errors_map_to_the_user_exit_code() {
     };
     assert_eq!(ExitCode::from(&error), ExitCode::User);
 }
+
+#[test]
+fn xdg_data_root_and_library_config_resolve() {
+    let xdg = Xdg::resolve_with_data(
+        Some(PathBuf::from("/tmp/config")),
+        Some(PathBuf::from("/tmp/state")),
+        Some(PathBuf::from("/tmp/cache")),
+        Some(PathBuf::from("/tmp/data")),
+        Some(PathBuf::from("/home/test")),
+    )
+    .expect("roots");
+    assert_eq!(xdg.data_dir(), Path::new("/tmp/data/machinista"));
+    let fallback =
+        Xdg::resolve(None, None, None, Some(PathBuf::from("/home/test"))).expect("roots");
+    assert_eq!(
+        fallback.data_dir(),
+        Path::new("/home/test/.local/share/machinista")
+    );
+    let config = Config::from_toml("[library]\nroot = \"/tmp/library\"\n", path()).expect("valid");
+    assert_eq!(config.library.root, "/tmp/library");
+    assert_eq!(
+        machinista_core::resolve_library_root(&xdg, &config.library.root, None),
+        PathBuf::from("/tmp/library")
+    );
+    assert_eq!(
+        machinista_core::resolve_library_root(
+            &xdg,
+            &config.library.root,
+            Some(Path::new("/tmp/override"))
+        ),
+        PathBuf::from("/tmp/override")
+    );
+    assert_eq!(
+        machinista_core::resolve_library_root(&xdg, "", None),
+        PathBuf::from("/tmp/data/machinista")
+    );
+}
+
+#[test]
+fn midi_channel_and_clock_validate_and_default_off() {
+    let default = Config::default();
+    assert_eq!(default.midi.channel, 1);
+    assert_eq!(default.midi.clock, machinista_core::MidiClockMode::Off);
+    let config =
+        Config::from_toml("[midi]\nchannel = 16\nclock = \"out\"\n", path()).expect("valid");
+    assert_eq!(config.midi.channel, 16);
+    assert_eq!(config.midi.clock, machinista_core::MidiClockMode::Out);
+    assert_eq!(config.midi.clock.as_str(), "out");
+    for text in ["[midi]\nchannel = 0\n", "[midi]\nchannel = 17\n"] {
+        let error = Config::from_toml(text, path()).expect_err("invalid channel");
+        assert!(error.to_string().contains("midi.channel"), "{error}");
+    }
+    let error = Config::from_toml("[midi]\nclock = \"both\"\n", path()).expect_err("invalid clock");
+    assert!(error.to_string().contains("clock"), "{error}");
+}

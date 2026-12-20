@@ -142,6 +142,34 @@ and writes `fixtures/` (see `fixtures/README.md` for the contents and every cite
 prints the hardware-map cross-check; a disagreement is recorded in
 `fixtures/mk2/hardware-map-check.json` and in the README, never "fixed" in the fixture.
 
+
+## Milestone 2 fixtures
+
+The song-model and sequencing fixtures are also generated from the read-only oracle:
+
+```sh
+MACHINISTA_ORACLE=/home/riban/Apps/machinista \
+  /home/riban/Apps/machinista/.venv/bin/python fixtures/generate_project.py
+MACHINISTA_ORACLE=/home/riban/Apps/machinista \
+  /home/riban/Apps/machinista/.venv/bin/python fixtures/generate_seq.py
+```
+
+`generate_project.py` validates and writes `fixtures/project/{minimal,full,rich}.json` and
+`fixtures/play/project.json` with the oracle's own `validate_project`. `generate_seq.py` imports
+`app.groove.shifted/settings` and writes `fixtures/seq/timing-groove.json` (96-PPQ rates and
+project/group/pad groove positions for swing and inversion). The synthetic import fixtures in
+`fixtures/audio/import/` are documented in `fixtures/README.md`; provenance is synthetic tones
+generated once with ffmpeg and committed as bytes, never generated at runtime.
+
+The project read-back check now covers both the full and rich fixtures:
+
+```sh
+./scripts/check-project-oracle.sh
+```
+
+It saves each fixture through the Rust `machinista save-project` and validates the saved JSON with
+the original Python `app.model.validate_project`.
+
 ## Hardware
 
 No MK2 or MK3 was attached during the capture. The live rows of

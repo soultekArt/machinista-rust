@@ -100,3 +100,44 @@ jobs:
             install.sh
             packaging/
             assets/audio/pad1-440.wav
+
+  packaging:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: System libraries and packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libusb-1.0-0-dev libasound2-dev pkg-config rpm
+          cargo install cargo-deb --locked
+          cargo install cargo-generate-rpm --locked
+          curl -fsSL -o /tmp/appimagetool.AppImage \
+            https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x /tmp/appimagetool.AppImage
+          (cd /tmp && /tmp/appimagetool.AppImage --appimage-extract >/dev/null)
+          echo "APPIMAGETOOL=/tmp/squashfs-root/AppRun" >> "$GITHUB_ENV"
+      - name: Build deb, rpm and AppImage
+        run: ./scripts/package.sh
+      - name: Verify package contents and binary
+        run: |
+          set -euo pipefail
+          VERSION=$(sed -n 's/^version = "\([^"]*\)"/\1/p' crates/machinista-app/Cargo.toml | head -n1)
+          ls -l target/packages
+          dpkg-deb -c target/packages/*.deb | grep -q 'usr/bin/machinista'
+          dpkg-deb -c target/packages/*.deb | grep -q 'usr/lib/udev/rules.d/71-machinista-mk2.rules'
+          rpm -qpl target/packages/*.rpm | grep -q '/usr/bin/machinista'
+          rpm -qpl target/packages/*.rpm | grep -q '/usr/lib/udev/rules.d/71-machinista-mk2.rules'
+          mkdir -p /tmp/packages-check && cd /tmp/packages-check
+          "$GITHUB_WORKSPACE"/target/packages/machinista-*-x86_64.AppImage --appimage-extract >/dev/null
+          ./squashfs-root/usr/bin/machinista --version
+          ./squashfs-root/usr/bin/machinista devices >/dev/null
+          dpkg-deb -x "$GITHUB_WORKSPACE"/target/packages/machinista_*_amd64.deb /tmp/deb-extract
+          /tmp/deb-extract/usr/bin/machinista --version
+          test -f /tmp/deb-extract/usr/share/doc/machinista/LICENSE
+          test -f /tmp/deb-extract/usr/share/doc/machinista/THIRD_PARTY_NOTICES.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: machinista-linux-x86_64-packages
+          if-no-files-found: error
+          path: target/packages/*

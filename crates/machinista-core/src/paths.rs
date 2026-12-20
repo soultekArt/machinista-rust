@@ -23,6 +23,7 @@ pub struct Xdg {
     config_home: PathBuf,
     state_home: PathBuf,
     cache_home: PathBuf,
+    data_home: PathBuf,
 }
 
 impl Xdg {
@@ -33,6 +34,17 @@ impl Xdg {
         config_home: Option<PathBuf>,
         state_home: Option<PathBuf>,
         cache_home: Option<PathBuf>,
+        home: Option<PathBuf>,
+    ) -> Result<Xdg, PathError> {
+        Xdg::resolve_with_data(config_home, state_home, cache_home, None, home)
+    }
+
+    /// Resolve all four roots, including `$XDG_DATA_HOME`.
+    pub fn resolve_with_data(
+        config_home: Option<PathBuf>,
+        state_home: Option<PathBuf>,
+        cache_home: Option<PathBuf>,
+        data_home: Option<PathBuf>,
         home: Option<PathBuf>,
     ) -> Result<Xdg, PathError> {
         let home = home.filter(|path| !path.as_os_str().is_empty());
@@ -48,15 +60,17 @@ impl Xdg {
             config_home: fallback(config_home, ".config")?,
             state_home: fallback(state_home, ".local/state")?,
             cache_home: fallback(cache_home, ".cache")?,
+            data_home: fallback(data_home, ".local/share")?,
         })
     }
 
     /// Resolve the roots from the process environment.
     pub fn from_env() -> Result<Xdg, PathError> {
-        Xdg::resolve(
+        Xdg::resolve_with_data(
             env_path("XDG_CONFIG_HOME"),
             env_path("XDG_STATE_HOME"),
             env_path("XDG_CACHE_HOME"),
+            env_path("XDG_DATA_HOME"),
             env_path("HOME"),
         )
     }
@@ -94,6 +108,11 @@ impl Xdg {
     /// `$XDG_CACHE_HOME/machinista`.
     pub fn cache_home(&self) -> &Path {
         &self.cache_home
+    }
+
+    /// `$XDG_DATA_HOME/machinista`.
+    pub fn data_dir(&self) -> PathBuf {
+        self.data_home.join(APP)
     }
 }
 

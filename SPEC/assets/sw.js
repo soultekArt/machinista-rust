@@ -2,7 +2,7 @@
 // network, because a cached document could resurrect the review shell when the app runs in review
 // mode. `PRECACHE` in `crates/web/src/pwa.rs` mirrors this list, and a test keeps the two
 // identical; keep review-only route names out of this file - it is compiled into every build.
-const CACHE = "machinista-rust-v1";
+const CACHE = "machinista-rust-v2";
 const PRECACHE = [
   "/static/tailwind.css",
   "/static/motion.css",

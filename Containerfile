@@ -25,10 +25,11 @@ RUN npm ci && npm run css
 # From the workspace root, dx needs the binary package named.
 RUN dx build --web --release --package web
 
+# The image ships only the review app; native workspace crates are not built into it.
 RUN if [ "$PREVIEW" = "true" ]; then \
-      cargo build --release --features "server preview"; \
+      cargo build --release --package web --features "server preview"; \
     else \
-      cargo build --release --features server; \
+      cargo build --release --package web --features server; \
     fi
 
 FROM docker.io/library/alpine:latest

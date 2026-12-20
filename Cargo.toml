@@ -5,8 +5,10 @@ members = [
   "crates/machinista-core",
   "crates/machinista-controller",
   "crates/machinista-audio",
+  "crates/machinista-seq",
   "crates/machinista-testkit",
   "crates/machinista-app",
+  "crates/machinista-web",
 ]
 resolver = "2"
 

@@ -43,6 +43,21 @@ Pass criteria (all ten rows green, signed): the Rust binary is the only thing ne
 | Cross-distro | CI `distro` matrix (Ubuntu 22.04, Fedora, Arch) | **pending CI** | Workflow builds the release binary and runs the version/devices/project smoke in each container. | 2026-12-13 |
 | Hardware pad/panic | `machinista probe audio`; PAD 1, then Shift+MUTE on the MK2 | **pass** | The probe logged PAD 1 on/off (pressures 115, 244, 697, 890, 1155) and `audio: panic (Shift+MUTE)` from the MK2 at `/dev/hidraw3` on 2026-12-17; the owner pressed PAD 1 and Shift+MUTE. | 2026-12-17 |
 
+## Milestone 2 additions (2026-12-19)
+
+| Check | Command | Result | Evidence / reason | Date |
+| --- | --- | --- | --- | --- |
+| 16-pad sampler | `machinista run --project fixtures/play/project.json`; press all 16 pads with pressure and release | **deferred** | Automated sampler/replay tests cover 16 slots, zones, velocity, trim, loops, tuning, envelopes and panic; the interactive MK2 16-pad pass awaits the owner. | — |
+| Transport buttons | PLAY, STOP and RESTART on the MK2 during project playback | **deferred** | Router unit tests cover button mapping and Play/Stop/Restart commands; interactive MK2 pass awaits the owner. | — |
+| Panic during playback | Shift+MUTE while the project plays | **deferred** | M1 row 6 passed Shift+MUTE on the MK2; the M2 project-playback panic pass awaits the owner on the loaded project. | — |
+| External MIDI keyboard | `machinista run --project ...` with a MIDI keyboard on `midi.channel` | **deferred** | `run` router/parse tests cover note-on/off channel and pad-note mapping; no keyboard was attached in this session. | — |
+| MIDI clock in/out | `midi.clock = "in"` and `"out"` with an external clock source | **deferred** | Clock state-machine and 24↔96 PPQ math tests pass (48 kHz and 44.1 kHz); hardware clock gear is required for the interactive pass. | — |
+| Hotplug during playback | Unplug/replug the MK2 while `machinista run --project` plays | **deferred** | Hotplug supervisor and replay tests pass; the live unplug/replug during project playback awaits the owner. | — |
+| Localhost read-only library | `./scripts/check-library.sh`; open `http://127.0.0.1:8080` | **pass (software)** | Browser check 14/14 ok against live `machinista serve` and the raw prototype at 1280/768/375, populated and empty states, no overflow; HTTP integration tests cover Range, traversal, symlinks and read-only methods. No MK2 hardware involved. | 2026-12-19 |
+
+`cargo run -p machinista-app -- probe mk2 --displays` display-update sub-check from M1 remains
+covered by the Milestone 0 display probe; M2 adds no new controller screen design.
+
 ## What the software proves without hardware
 
 Run `cargo test --workspace`. The golden fixtures in `fixtures/` pin every encode/decode path the
@@ -56,7 +71,8 @@ The owner signs after running the procedure above.
 
 - MK2 Milestone 0 acceptance: **pass**  Date: 2026-12-08  (pass / fail)
 - MK2 Milestone 1 acceptance: **pass**  Date: 2026-12-17  (pass / fail)
-- Owner sign-off: **signed 2026-12-17** (PAD 1 and Shift+MUTE run; display-update sub-check deferred to Milestone 2)
+- MK2 Milestone 2 acceptance: **deferred** — the interactive rows above await the owner on the attached MK2; the localhost read-only library check passed in software on 2026-12-19.
+- Owner sign-off: **signed 2026-12-17** (PAD 1 and Shift+MUTE run; display-update sub-check deferred to Milestone 2); M2 sign-off pending
 - Deferred items acknowledged (MK3 hardware): yes
 - Notes: Milestone 0 rows 1-5 and 8 passed on the connected MK2 (2026-12-08). On 2026-12-17 the
   AG06/AG03 was back, the MK2 was at `/dev/hidraw3`, the 10-minute real-time PipeWire soak passed

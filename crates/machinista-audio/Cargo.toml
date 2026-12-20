@@ -8,8 +8,12 @@ license.workspace = true
 cpal = "0.17"
 hound = "3.5"
 machinista-core = { path = "../machinista-core", version = "0.1.0" }
+machinista-seq = { path = "../machinista-seq", version = "0.1.0" }
 rubato = "5.1"
 rtrb = "0.4"
+symphonia = { version = "0.5", features = ["aac", "aiff", "flac", "isomp4", "mp3", "ogg", "pcm", "vorbis", "wav"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 thiserror = "2"
 
 [dev-dependencies]

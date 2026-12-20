@@ -14,8 +14,9 @@ native Linux rewrite. The Dioxus review harness is development tooling, not the 
   developers validating the hardware protocol.
 - Surfaces: the **controller displays** (MK2 256x64 mono, MK3 480x272 colour) and the **CLI probe**
   are the MVP product. The **review dashboard** (`/`, Dioxus) and the **probe console prototype**
-  (`SPEC/html/probe.html`) are the development/review surfaces. The **browser page** is a later
-  milestone; this run does not build it.
+  (`SPEC/html/probe.html`) are the development/review surfaces. The **read-only browser library**
+  (`SPEC/html/library.html`, served by `machinista serve`) is the Milestone 2 browser surface; the
+  editable browser page is a later milestone.
 - Licence: GPL-3.0-or-later (ADR 0011). The template's MIT notice stays in third-party notices.
 - No desktop GUI. The controller is the instrument; the browser page is the detailed editor later.
 
@@ -116,8 +117,9 @@ column plus a 270px sidebar, collapsing to one column below 950px.
 ## 3. Components
 
 Each component has a prototype id, a `data-proto` value where a Dioxus twin exists, and a Rust
-location. The **probe console is prototype-only**: its id maps to a native module instead of RSX.
-That is the recorded adaptation of WORKFLOW rule 4; comments still join on the id.
+location. The **probe console and the read-only library page are prototype-only**: their ids map
+to native modules instead of RSX. That is the recorded adaptation of WORKFLOW rule 4; comments
+still join on the id.
 
 ### Review dashboard (`SPEC/html/home.html` -> Dioxus)
 
@@ -161,8 +163,33 @@ That is the recorded adaptation of WORKFLOW rule 4; comments still join on the i
 | `probe-mk3-leds` | `probe.mk3.leds` | `crates/machinista-controller/src/mk3/leds.rs` |
 | `probe-mk3-palette` | `probe.mk3.palette` | `crates/machinista-controller/src/mk3/theme.rs` |
 
+### Read-only library page (`SPEC/html/library.html` -> native)
+
+The read-only library page is prototype-only like the probe console: each id maps to the native
+web module in `crates/machinista-web` rather than a Dioxus RSX component. Comments still join on
+the id.
+
+| Prototype id | `data-proto` | Rust location |
+| --- | --- | --- |
+| `library` | `library.root` | `crates/machinista-web/src/page.rs` |
+| `library-header` | `library.header` | `crates/machinista-web/src/page.rs` |
+| `library-title` | (inside `library-header`, the one `h1`) | `crates/machinista-web/src/page.rs` |
+| `library-status` | `library.status` | `crates/machinista-web/src/page.rs` |
+| `library-tabs` | `library.tabs` | `crates/machinista-web/src/page.rs` |
+| `library-samples` | `library.samples` | `crates/machinista-web/src/page.rs` |
+| `library-projects` | `library.projects` | `crates/machinista-web/src/page.rs` |
+| `library-presets` | `library.presets` | `crates/machinista-web/src/page.rs` |
+| `library-footer` | `library.footer` | `crates/machinista-web/src/page.rs` |
+
 Component rules:
 
+- The library page is **read-only**: Samples (source/folder browse, preview, download), Projects
+  (list + JSON download) and Presets (list + JSON download). It has no upload, folder create,
+  move, delete, LV2, synth, stems or chords controls.
+- Its dark studio tokens, typography and controls follow the review/browser tokens above.
+- Populated, empty, loading and error states each have a text status; sample rows are labelled in
+  the prototype. Controls are at least 42px high; tabs are keyboard reachable; every role colour
+  has a text label.
 - The review dashboard is a status surface: an identity block, a roadmap list, the MK2 acceptance
   checklist and links to the raw prototypes. It is not the product's home page.
 - Probe sections are labelled `MK2` and `MK3`; each shows both screens, the event log, the LED
@@ -177,17 +204,22 @@ Component rules:
 
 ## 4. Prototype rules
 
-- One file per view: `SPEC/html/home.html` (review dashboard) and `SPEC/html/probe.html` (controller
-  probe). The old Soultek views are history, not part of this app.
+- One file per view: `SPEC/html/home.html` (review dashboard), `SPEC/html/probe.html` (controller
+  probe) and `SPEC/html/library.html` (read-only browser library). The old Soultek views are
+  history, not part of this app.
 - Standalone: the stylesheet at `/static/tailwind.css` (the Tailwind v4 build) and `/static/*`
   assets served from `SPEC/assets/`. No htmx, no browser CDN, no network fonts.
 - The probe page is static: it does not connect to hardware. It shows the exact test card, event
   shapes and error copy the native probe produces.
-- Shared files are served at `/static/*`; Dioxus owns `/assets` (its wasm bundle).
+- The library prototype uses labelled sample data and no backend; the native page renders the same
+  class strings and `SPEC/assets` files through `crates/machinista-web` with no second HTML copy.
+- Shared files are served at `/static/*`; Dioxus owns `/assets` (its wasm bundle). The native
+  library server embeds the files it needs from `SPEC/assets` and serves them at `/static/*`.
 - Every commentable element has a stable `id` from section 3. kebab-case, never reused, renamed only
   with this table.
 - The dashboard prototype and the Dioxus page use the same class strings and tokens. The probe
-  prototype is the visual spec for native drawing; there is no second HTML copy.
+  prototype is the visual spec for native drawing and `library.html` for the native server; there
+  is no second HTML copy.
 - Reference images live in `SPEC/mockups/` (never served) or `SPEC/assets/` (served). No hotlinks.
 
 ## 5. Accessibility and responsiveness
@@ -196,6 +228,9 @@ Component rules:
   visible focus rings, AA contrast. Verify at 375, 768 and 1280; no horizontal scroll.
 - Probe prototype: each screen is an image-like block with a caption and an `aria-label`; the event
   log is a real list/table with text, never colour-only. The page scrolls at 320px and up.
+- Library page: landmarks, one `h1`, keyboard reachable tabs/links/audio preview, visible focus
+  rings, AA contrast, status messages with `role="status"`/`alert`. Verify at 375, 768 and 1280;
+  no horizontal scroll.
 - Controller: MK2 is maximal 1-bit contrast; MK3 text is `Text` on `Canvas`/`Panel` and every role
   colour is paired with a label. No icon-only status.
 - Hardware affordances: the controller's buttons, encoders, pads and strip are the primary input;
@@ -203,18 +238,23 @@ Component rules:
 
 ## 6. Interaction rules
 
-- The product is the `machinista` binary. Commands: `run`, `devices`, `doctor`,
+- The product is the `machinista` binary. Commands: `run [--project FILE]`,
+  `devices`, `doctor`, `import-project`, `save-project`, `import-sample`, `presets`,
+  `play FILE [--seconds N] [--offline OUT.wav]`, `serve [--bind 127.0.0.1] [--port 8080]`,
   `probe mk2 --info|--displays|--controls|--leds|--soak`, `probe mk3 --info|--frames`,
-  `probe midi`. Exit codes: 0 success, 1 user/config, 2 device, 3 audio, 4 internal.
-- No desktop GUI, no network listener, no root daemon. Config is TOML under XDG directories; logs
-  under `$XDG_STATE_HOME/machinista/logs/`.
+  `probe midi`, `probe audio`. Exit codes: 0 success, 1 user/config, 2 device, 3 audio, 4 internal.
+- No desktop GUI and no root daemon. Config is TOML under XDG directories; logs
+  under `$XDG_STATE_HOME/machinista/logs/`; the library root is `$XDG_DATA_HOME/machinista`
+  (`--root` or `[library] root` overrides it).
 - Hotplug retries; a missing controller is a normal state with an actionable message. Ctrl-C stops
   display/output threads and closes the device.
 - Review harness: the Prototype toggle and Inspect sidebar stay template-owned; comments are stored
   in PocketBase; `/manage` keeps its setup/login/editor lifecycle.
-- The later browser page binds `127.0.0.1` by default and uses the existing
-  `X-Machinista-Token` contract; it is not part of this run.
-- Loading, empty, permission and disconnected states are part of the probe prototype.
+- `run` opens no network listener. `machinista serve` is the sole opt-in HTTP listener for the
+  read-only library (ADR 0012): loopback bind only in Milestone 2, no upload/edit/delete routes;
+  LAN access and `X-Machinista-Token` authentication arrive with the Milestone 4 editable page.
+- Loading, empty, permission, missing-sample and disconnected states are part of the probe and
+  library page designs.
 
 ## 7. Initialisation decisions
 
@@ -260,3 +300,22 @@ silenced.
 | `copy-headings`, `copy-length` WARNs | Phase and card headings are deliberately terse names ("Prove the MK2", "Read the controls"); the dashboard carries more words a screen than a marketing page because it is a status list. |
 | `visual-empty`, `visual-caption` WARNs | The MK2 test cards are mostly one colour by design; the command line under the displays is a command, not a caption. |
 | `section-height`, `one-section` at 390 on the dashboard | The 1440/768 grid is exact; on a phone the dense roadmap, checklist and review list scroll as one column rather than being cut to fit a marketing screen. |
+| `hero-screen`, `section-height`, `one-section`, `one-heading`, `container-edges`, `split-pair` on the library page | The library is a tool interface: a header, three tabbed data panels and a 270px detail sidebar (DESIGN.md section 2), not a landing page of screen-height marketing sections. Its table and sidebar content is sized by its rows, and the sidebar follows the 270px column rule; the panel headings sit inside their cards. |
+| `no-visual`, `card-visual` on the library page | The product surface is the read-only file/project/preset list and its audio preview; the tables and controls are the visual. Adding a photo, render or decorative mock would misrepresent a utility page, as recorded for the dashboard and probe tables. |
+| `copy-actions`, `copy-buttons`, `copy-length` on the library page | A file browser repeats its per-row controls (open, play, download), and its h1/title and toolbar labels are terse tool names ("Read-only library", "Open parent folder", "Reload list"). The copy is status and control text, not marketing copy; the h1 stays two words and the section is mostly controls. |
+| `sample-label` on the library page | "Samples" is the product domain word required by ticket 0149 for the Samples tab and panel, not a stand-in disclaimer; each sample row carries `data-sample="true"` with one quiet "Sample data" note under the preview. |
+| `links` on the library page | The prototype is static and has no files or backend, so its download links point back to their own panel anchor as placeholders; ticket 0159 replaces them with the read-only server's real file/JSON URLs. |
+| `nav-labels` on the library page | The first tab stop is the skip link to `#main-content`; it names the content landmark rather than a section heading, which is the intended keyboard shortcut. |
+| `font-load`, `moment-none`, `hover`, `fold-cut`, `fold-action` on the library page | Typography intentionally uses no webfont dependency (DESIGN.md section 2: system-ui + ui-monospace; the template's font tokens are aliases and 1:1), and a read-only utility page carries no marketing moment; the brand mark uses a quiet opacity hover, and table/sidebar rows extend below short viewports as content-driven app UI rather than a folded hero CTA. |
+
+## 9. Milestone 2 contract changes (2026-12-19)
+
+Recorded with their reasons, per WORKFLOW rule 7 (plan 0148).
+
+| Change | Reason |
+| --- | --- |
+| `machinista serve` is an opt-in loopback-only read-only library server in the native binary (ADR 0012) | Milestone 2 starts the browser library; it stays in the product binary and never in the review harness, while `run` keeps no listener and LAN/auth waits for Milestone 4. |
+| Library root is `$XDG_DATA_HOME/machinista` with `--root`/`[library] root` override | XDG directories are the product rule; `--root` lets the original checkout be inspected without copying. |
+| Sampler core voice now, per-pad filter/drive/SR/LFO/mod DSP later | Milestone 2 plays existing projects with zones/velocity/loops/envelopes; the per-pad effect DSP follows in Milestone 3 with golden renders. |
+| Automation lanes are model/round-trip/read-only in Milestone 2 | Their mixer/synth/plug-in targets arrive in Milestone 3. |
+| deb/rpm/AppImage recipes checked in; CI builds x86_64, missing host tools are reported | The host has no packaging builders; CI owns the artifact build while local `--check` stays honest. |

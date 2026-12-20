@@ -115,14 +115,61 @@ impl Default for ControllerConfig {
     }
 }
 
-/// The `[midi]` table (ticket 0135).
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+/// Explicit MIDI clock mode (Milestone 2, ticket 0158).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum MidiClockMode {
+    /// No clock input or output.
+    #[default]
+    Off,
+    /// Follow incoming 24-PPQ clock and Start/Stop/Continue.
+    In,
+    /// Send 24-PPQ clock plus Start/Stop while playing.
+    Out,
+}
+
+impl MidiClockMode {
+    /// Lowercase name used in config and diagnostics.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            MidiClockMode::Off => "off",
+            MidiClockMode::In => "in",
+            MidiClockMode::Out => "out",
+        }
+    }
+}
+
+/// The `[midi]` table.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct MidiConfig {
     /// Preferred input port name; the first port is used when absent.
     pub input: Option<String>,
     /// Preferred output port name; the first port is used when absent.
     pub output: Option<String>,
+    /// MIDI input channel 1-16 used for external keyboard pad play (default 1).
+    pub channel: u8,
+    /// MIDI clock mode: `off`, `in` or `out` (default off).
+    pub clock: MidiClockMode,
+}
+
+impl Default for MidiConfig {
+    fn default() -> MidiConfig {
+        MidiConfig {
+            input: None,
+            output: None,
+            channel: 1,
+            clock: MidiClockMode::Off,
+        }
+    }
+}
+
+/// The `[library]` table (plan 0148, ticket 0151).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct LibraryConfig {
+    /// Library root; empty selects `$XDG_DATA_HOME/machinista`.
+    pub root: String,
 }
 
 /// The `[audio]` table (ticket 0140).
@@ -162,6 +209,8 @@ pub struct Config {
     pub midi: MidiConfig,
     /// The `[audio]` table.
     pub audio: AudioConfig,
+    /// The `[library]` table.
+    pub library: LibraryConfig,
 }
 
 /// Why a config file could not be used.
@@ -274,6 +323,12 @@ impl Config {
         }
         if !(-60.0..=0.0).contains(&self.audio.gain) {
             return Err(invalid("audio.gain", "must be between -60 and 0 dB"));
+        }
+        if self.library.root.contains('\0') {
+            return Err(invalid("library.root", "must not contain a NUL byte"));
+        }
+        if !(1..=16).contains(&self.midi.channel) {
+            return Err(invalid("midi.channel", "must be between 1 and 16"));
         }
         Ok(())
     }

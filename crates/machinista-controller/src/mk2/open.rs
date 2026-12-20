@@ -202,10 +202,9 @@ impl FeatureReports for Mk2Hid {
         let mut data = [0u8; FEATURE_BYTES];
         data[0] = report;
         // HIDIOCGFEATURE(11): _IOC(_IOC_READ|_IOC_WRITE, 'H', 0x07, 11).
-        let request: libc::c_ulong = (3 << 30)
-            | ((FEATURE_BYTES as libc::c_ulong) << 16)
-            | ((b'H' as libc::c_ulong) << 8)
-            | 7;
+        // `libc::Ioctl` differs by libc: c_ulong on glibc, c_int on musl.
+        let request = ((3u32 << 30) | ((FEATURE_BYTES as u32) << 16) | ((b'H' as u32) << 8) | 7)
+            as libc::Ioctl;
         // SAFETY: `data` is 11 bytes and the kernel writes at most 11 bytes through the pointer.
         let count = unsafe { libc::ioctl(self.file.as_raw_fd(), request, data.as_mut_ptr()) };
         if count != FEATURE_BYTES as libc::c_int {
@@ -220,10 +219,8 @@ impl FeatureReports for Mk2Hid {
         }
         let mut data = data;
         // HIDIOCSFEATURE(11): _IOC(_IOC_WRITE, 'H', 0x06, 11).
-        let request: libc::c_ulong = (1 << 30)
-            | ((FEATURE_BYTES as libc::c_ulong) << 16)
-            | ((b'H' as libc::c_ulong) << 8)
-            | 6;
+        let request = ((1u32 << 30) | ((FEATURE_BYTES as u32) << 16) | ((b'H' as u32) << 8) | 6)
+            as libc::Ioctl;
         // SAFETY: `data` is 11 bytes and the kernel reads 11 bytes through the pointer.
         let count = unsafe { libc::ioctl(self.file.as_raw_fd(), request, data.as_mut_ptr()) };
         if count != FEATURE_BYTES as libc::c_int {

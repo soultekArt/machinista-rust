@@ -8,6 +8,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 use machinista_audio::{AudioCommand, Renderer, StreamStats, bundled_pad1};
+use machinista_core::ProjectDocument;
+use machinista_seq::{TransportMode, compile};
 
 struct CountingAllocator;
 
@@ -70,4 +72,44 @@ fn the_render_path_does_not_allocate() {
         allocations, 0,
         "the audio callback allocated {allocations} time(s)"
     );
+}
+
+#[test]
+fn the_sequencer_render_path_does_not_allocate() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let samples = dir.path().join("samples");
+    std::fs::create_dir_all(&samples).expect("samples");
+    std::fs::copy(
+        std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../assets/audio/pad1-440.wav"),
+        samples.join("pad1-440.wav"),
+    )
+    .expect("copy");
+    let text = std::fs::read_to_string(
+        std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/project/rich.json"),
+    )
+    .expect("rich");
+    let path = dir.path().join("project.json");
+    std::fs::write(&path, text).expect("write");
+    let project = ProjectDocument::load(&path).expect("valid");
+    let (sampler, _warnings) = machinista_audio::Sampler::load_project(&project, &path, 48_000);
+    let plan = Arc::new(compile(&project, TransportMode::Scenes, 0).expect("plan"));
+    let stats = Arc::new(StreamStats::default());
+    let mut renderer = Renderer::new_with_sampler(48_000, 2, 0.0, Some(Arc::new(sampler)), stats);
+    renderer.replace_plan(plan);
+    renderer.handle(AudioCommand::Restart);
+    let mut block = vec![0.0f32; 48_000 * 2];
+
+    ALLOCATIONS.store(0, Ordering::SeqCst);
+    RECORDING.store(true, Ordering::SeqCst);
+    renderer.render(&mut block);
+    RECORDING.store(false, Ordering::SeqCst);
+
+    let allocations = ALLOCATIONS.load(Ordering::SeqCst);
+    assert_eq!(
+        allocations, 0,
+        "the sequencer callback allocated {allocations} time(s)"
+    );
+    assert!(renderer.sequence_status().emitted > 0);
 }
