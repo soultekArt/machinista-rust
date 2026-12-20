@@ -33,6 +33,9 @@ export const TEXT_METRIC_KEYS = ["h1", "h2", "h3", "h4", "h5", "h6"];
 export const PROTO_PATH = `/__preview/prototype/${HOME.prototype}`;
 // `||`, not `??`: an empty PROTO_URL must not resolve to the origin root.
 export const PROTO_URL = process.env.PROTO_URL || `${APP_URL}${PROTO_PATH}`;
+// The native read-only library server the preview app proxies for `/library` and `/api/*`.
+export const LIBRARY_URL = process.env.LIBRARY_URL || process.env.MACHINISTA_SERVE_URL || "http://127.0.0.1:8081";
+export const LIBRARY_ROOT = process.env.LIBRARY_ROOT || join(ROOT, "fixtures", "library");
 // The preview container serves whichever folder dev-stack picked; the prototype leg must hit it,
 // not whichever folder this machine happens to have on disk.
 export const PROTOTYPE_DIR = process.env.SPEC_HTML_DIR ?? defaultPrototypeDir();
@@ -101,10 +104,12 @@ export async function ensureServer() {
       // Prototypes live in SPEC/html.
       SPEC_HTML_DIR: PROTOTYPE_DIR,
       POCKETBASE_URL: process.env.POCKETBASE_URL ?? "http://127.0.0.1:8090",
+      MACHINISTA_SERVE_URL: process.env.MACHINISTA_SERVE_URL ?? LIBRARY_URL,
       // Where `dx build --web` put the wasm bundle and its index.html.
       DIOXUS_PUBLIC_PATH: join(ROOT, "target/dx/web/debug/web/public"),
     },
-    stdio: ["ignore", "pipe", "pipe"],
+    // Tracing writes to stdout; discard it so an unread pipe can never block the server.
+    stdio: ["ignore", "ignore", "pipe"],
   });
   child.on("error", (err) => {
     throw new Error(`cannot start target/debug/web (${err.message}); run ./scripts/dev-stack.sh`);
@@ -119,6 +124,28 @@ export async function ensureServer() {
   }
   child.kill("SIGTERM");
   throw new Error(`server did not answer at ${APP_URL}`);
+}
+
+// The native library server for `/library`: reuse dev-stack's process when it answers, otherwise
+// start `target/debug/machinista serve` on the loopback port with the committed fixture root.
+export async function ensureLibraryServer() {
+  if (await reachable(`${LIBRARY_URL}/`)) return { url: LIBRARY_URL, stop: null, started: false };
+  if (process.env.SKIP_SPAWN) throw new Error(`nothing answers at ${LIBRARY_URL} and SKIP_SPAWN is set`);
+  const build = await run("cargo", ["build", "-q", "-p", "machinista-app"]);
+  if (build !== 0) throw new Error("cannot build machinista-app for the library server");
+  const port = new URL(LIBRARY_URL).port || "8081";
+  const child = spawn(join(ROOT, "target/debug/machinista"), ["serve", "--bind", "127.0.0.1", "--port", port, "--root", LIBRARY_ROOT], {
+    cwd: ROOT,
+    // The native server logs its URL on stdout; discard it and keep the test's stderr pipe unblocked.
+    stdio: ["ignore", "ignore", "pipe"],
+  });
+  child.stderr.on("data", (chunk) => process.stderr.write(chunk));
+  for (let i = 0; i < 60; i += 1) {
+    if (await reachable(`${LIBRARY_URL}/`)) return { url: LIBRARY_URL, stop: () => child.kill("SIGTERM"), started: true };
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  child.kill("SIGTERM");
+  throw new Error(`library server did not answer at ${LIBRARY_URL}`);
 }
 
 // Prototypes live in SPEC/html only; there is no second copy to drift from.

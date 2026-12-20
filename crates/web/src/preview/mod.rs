@@ -15,6 +15,7 @@ use std::path::PathBuf;
 
 pub mod comments;
 pub mod edit;
+pub mod native;
 pub mod shell;
 
 /// Prototypes live in `SPEC/html`; `SPEC_HTML_DIR` overrides it (a `:`-separated list is allowed).
@@ -26,6 +27,8 @@ pub struct PreviewConfig {
     pub pocketbase_url: String,
     /// Read from the environment only: it never reaches the browser.
     pub pocketbase_token: Option<String>,
+    /// The native read-only library server the preview app proxies.
+    pub serve_url: String,
 }
 
 impl PreviewConfig {
@@ -45,10 +48,15 @@ impl PreviewConfig {
             .or_else(|| std::fs::read_to_string(".pb_admin_token").ok())
             .map(|token| token.trim().to_string())
             .filter(|token| !token.is_empty());
+        let serve_url = std::env::var("MACHINISTA_SERVE_URL")
+            .ok()
+            .filter(|url| !url.is_empty())
+            .unwrap_or_else(|| "http://127.0.0.1:8081".to_string());
         Self {
             html_dirs,
             pocketbase_url,
             pocketbase_token,
+            serve_url,
         }
     }
 }
@@ -65,6 +73,15 @@ pub fn router_with(config: PreviewConfig) -> Router {
         .route(
             "/__preview/prototype/{name}",
             get(prototype).head(prototype),
+        )
+        .route("/probe", get(native::probe_page).head(native::probe_page))
+        .route(
+            "/library",
+            get(native::library_page).head(native::library_page),
+        )
+        .route(
+            "/api/{*path}",
+            get(native::api_proxy).head(native::api_proxy),
         )
         .route("/__preview/inspect.js", get(inspect_js))
         // The picker, injected by the shell into the frame document. It is not part of the app's own

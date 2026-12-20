@@ -39,22 +39,24 @@ services:
 
   # Review image: prototype viewer + inspect sidebar, comments in PocketBase.
   # Start it with `podman-compose --profile preview up -d`; a bare `up` starts PocketBase only.
+  # Host networking lets the app proxy the host-loopback native `machinista serve` server and
+  # reach PocketBase on 127.0.0.1; the port is PORT (set from PREVIEW_PORT by dev-stack.sh).
   app-preview:
     profiles: ["preview"]
+    network_mode: host
     build:
       context: .
       dockerfile: Containerfile
       args:
         PREVIEW: "true"
-    ports:
-      - "${PREVIEW_PORT:-3001}:3000"
     environment:
-      - PORT=3000
-      - POCKETBASE_URL=${POCKETBASE_URL:-http://pocketbase:8090}
+      - PORT=${PREVIEW_PORT:-3001}
+      - POCKETBASE_URL=http://127.0.0.1:8090
       # The preview image bin cannot run prod, so an unset APP_MODE here is an error, not a fallback.
       - APP_MODE=preview
       - SPEC_HTML_DIR=${SPEC_HTML_DIR:-/app/SPEC/html}
       - POCKETBASE_ADMIN_TOKEN=${POCKETBASE_ADMIN_TOKEN:-}
+      - MACHINISTA_SERVE_URL=${MACHINISTA_SERVE_URL:-http://127.0.0.1:8081}
     volumes:
       # Prototypes and their assets are edited on the host, no rebuild needed.
       - ./SPEC/html:/app/SPEC/html:ro

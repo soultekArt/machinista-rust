@@ -1,7 +1,8 @@
 use dioxus::prelude::*;
-use shared::site::{self, NAV};
+use shared::site::{self, APP_NAV};
 
 pub const HEADER_LINK: &str = "link mk-link text-sm";
+pub const HEADER_LINK_ACTIVE: &str = "link mk-link border-b border-mk-line text-sm text-mk-text";
 
 /// On the client a route change renders the page after the layout, so the page publishes whether
 /// the editor is signed in and the header follows; a direct load reads the page's embedded view
@@ -40,12 +41,22 @@ fn manage_signed_in() -> bool {
     false
 }
 
-/// The dashboard's fixed header: the mark, the three section anchors and the probe action.
-/// `/manage` keeps the mark and, for a signed-in editor, the sign-out; it never shows the public
-/// anchors because the editor is a different surface.
+/// The review app's fixed header: brand, shared page menu and the probe action; a signed-in editor
+/// also gets the sign-out form. Preview exposes all four menu pages, production only the existing
+/// Dashboard/Manage surface.
 #[component]
-pub fn Header(manage: bool, signed_in: bool) -> Element {
+pub fn Header(
+    manage: bool,
+    signed_in: bool,
+    #[props(default)] active: Option<&'static str>,
+) -> Element {
     let editor = manage && signed_in;
+    let active_key = active.unwrap_or(if manage { "manage" } else { "dashboard" });
+    let entries: &[(&str, &str, &str)] = if cfg!(feature = "preview") {
+        &APP_NAV
+    } else {
+        &APP_NAV[..2]
+    };
     rsx! {
         header {
             id: "app-header",
@@ -72,25 +83,40 @@ pub fn Header(manage: bool, signed_in: bool) -> Element {
                         span { class: "text-mk-muted", "Rust" }
                     }
                 }
-                if !manage {
-                    nav { "aria-label": "Main", class: "hidden items-center gap-7 md:flex",
-                        for (label, href) in NAV {
-                            a { href: href, class: HEADER_LINK, {label} }
+                nav {
+                    id: "app-nav",
+                    "data-proto": "layout.nav",
+                    "aria-label": "Main",
+                    class: "hidden items-center gap-7 md:flex",
+                    for (label, key, href) in entries.iter().copied() {
+                        a {
+                            href: href,
+                            class: if key == active_key { HEADER_LINK_ACTIVE } else { HEADER_LINK },
+                            "aria-current": if key == active_key { "page" } else { "false" },
+                            {label}
                         }
                     }
                 }
-                if editor {
-                    form { id: "header-signout", action: "/manage/sign-out", method: "post",
-                        button { id: "manage-signout", r#type: "submit", class: "btn mk-btn text-sm", "Sign out" }
+                div { class: "flex items-center gap-3",
+                    a { href: site::PROBE_PATH, class: "btn mk-btn mk-btn-primary text-sm", "Open the probe" }
+                    if editor {
+                        form { id: "header-signout", action: "/manage/sign-out", method: "post",
+                            button { id: "manage-signout", r#type: "submit", class: "btn mk-btn text-sm", "Sign out" }
+                        }
                     }
-                } else if manage {
-                    a { href: "/", class: "btn mk-btn text-sm", "Dashboard" }
-                } else {
-                    a { href: "/__preview/prototype/probe", class: "btn mk-btn mk-btn-primary text-sm", "Open the probe" }
                 }
             }
         }
     }
+}
+
+/// Server-rendered shared header for the preview-only `/probe` and `/library` pages; same markup
+/// as the Dioxus component so the bar cannot drift.
+#[cfg(feature = "preview")]
+pub fn header_html(active: &'static str) -> String {
+    dioxus_ssr::render_element(rsx! {
+        Header { manage: false, signed_in: false, active: Some(active) }
+    })
 }
 
 /// The shared page frame: header, the page's own `main`, footer. A layout route, so it can read the
@@ -210,7 +236,7 @@ pub fn Footer() -> Element {
                     p { class: "mt-5 max-w-[52ch] text-base leading-7 text-mk-muted",
                         "Open the probe prototype, then comment on any element in the preview sidebar. The tickets and the protocol fixtures are the contract."
                     }
-                    a { href: "/__preview/prototype/probe", class: "btn mk-btn mk-btn-primary mt-8", "Open the probe" }
+                    a { href: "/probe", class: "btn mk-btn mk-btn-primary mt-8", "Open the probe" }
                     pre { class: "mt-10 overflow-x-auto rounded border border-mk-line bg-mk-surface py-4 font-code text-[12px] text-mk-text",
                         "$ machinista probe mk2 --displays"
                     }
@@ -241,20 +267,42 @@ mod tests {
         });
         assert!(editor.contains(r#"action="/manage/sign-out""#), "{editor}");
         assert!(editor.contains(r#"id="manage-signout""#), "{editor}");
-        assert!(!editor.contains("Open the probe"), "{editor}");
+        assert!(editor.contains("Open the probe"), "{editor}");
 
         let public = dioxus_ssr::render_element(rsx! {
             Header { manage: false, signed_in: false }
         });
         assert!(public.contains("Open the probe"), "{public}");
         assert!(!public.contains("manage-signout"), "{public}");
-        assert!(public.contains("#home-roadmap"), "{public}");
+        assert!(public.contains(r#"href="/probe""#), "{public}");
 
         let signed_out = dioxus_ssr::render_element(rsx! {
             Header { manage: true, signed_in: false }
         });
         assert!(!signed_out.contains("manage-signout"), "{signed_out}");
-        assert!(!signed_out.contains("Open the probe"), "{signed_out}");
+        assert!(signed_out.contains("Open the probe"), "{signed_out}");
+    }
+
+    #[cfg(feature = "preview")]
+    #[test]
+    fn the_header_renders_the_shared_four_page_menu_and_active_entry() {
+        let html = dioxus_ssr::render_element(rsx! {
+            Header { manage: false, signed_in: false, active: Some("library") }
+        });
+        assert_eq!(html.matches(r#"id="app-nav""#).count(), 1, "{html}");
+        for (label, href) in [
+            ("Dashboard", "/"),
+            ("Manage", "/manage"),
+            ("Library", "/library"),
+            ("Probe", "/probe"),
+        ] {
+            assert!(
+                html.contains(&format!(r#"href="{href}""#)),
+                "{label}: {html}"
+            );
+            assert!(html.contains(&format!(">{label}</a>")), "{label}: {html}");
+        }
+        assert!(html.contains(r#"aria-current="page""#), "{html}");
     }
 
     #[test]

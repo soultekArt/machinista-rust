@@ -80,6 +80,24 @@ responses are `Cache-Control: no-store`, and no mutating route exists. `serve` r
 binds in Milestone 2; the page's tabs and state blocks mirror `SPEC/html/library.html` and fetch
 only same-origin `/api/*`.
 
+## Review app proxy and host library server
+
+The preview review harness adds two preview-only app pages in `crates/web/src/preview/native.rs`:
+`GET /probe` reads `SPEC/html/probe.html` and replaces its own header with the shared Dioxus app
+bar, while `GET /library` fetches the native `machinista serve` root page, injects that same
+shared bar and serves it with the app's `/static` assets. `GET`/`HEAD` `/api/*` are proxied to
+`MACHINISTA_SERVE_URL` (default `http://127.0.0.1:8081`), preserving query strings, `Range`,
+206/416, range/content headers and `Cache-Control`; write methods are refused. If the upstream is
+down, `/library` shows a 503 page inside the shared bar. The proxy is HTTP only: `crates/web`
+never depends on `machinista-*` (ADR 0010), and prod builds compile none of these routes.
+
+`scripts/dev-stack.sh` builds `machinista-app` and runs `machinista serve --bind 127.0.0.1 --port
+${LIBRARY_PORT:-8081} --root ${LIBRARY_ROOT:-fixtures/library}` as a host process with a PID and
+log under `target/`. The preview container uses `network_mode: host` so it reaches that loopback
+server and PocketBase on `127.0.0.1`; the prod service remains bridge-networked. The committed
+`fixtures/library/` tree (samples, `projects/current.json`, Sound/Group presets) makes the
+Library page populated for manual review.
+
 ## Display pipeline
 
 - MK2: a 256x64 1-bit framebuffer, row-major MSB first, packed once into 2,048 bytes and sent as

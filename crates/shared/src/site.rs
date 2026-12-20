@@ -281,12 +281,18 @@ pub const THEME_COLOR: &str = "#171513";
 pub const OG_IMAGE: &str = "/static/probe/mk3-left.png";
 pub const COPYRIGHT: &str = "© 2026 Machinista Rust contributors. GPL-3.0-or-later.";
 
-/// The dashboard's section anchors, in the header and footer.
-pub const NAV: [(&str, &str); 3] = [
-    ("Roadmap", "#home-roadmap"),
-    ("Checklist", "#home-checklist"),
-    ("Prototypes", "#home-prototypes"),
+/// The review app's shared top-menu entries: label, stable key (active state), href.
+/// Preview shows all four; production keeps the existing dashboard/manage surface only.
+pub const APP_NAV: [(&str, &str, &str); 4] = [
+    ("Dashboard", "dashboard", "/"),
+    ("Manage", "manage", MANAGE_PATH),
+    ("Library", "library", "/library"),
+    ("Probe", "probe", "/probe"),
 ];
+
+/// Preview-only app routes backed by the native probe/library content.
+pub const PROBE_PATH: &str = "/probe";
+pub const LIBRARY_PATH: &str = "/library";
 
 #[cfg(test)]
 mod tests {
@@ -436,11 +442,18 @@ mod tests {
     }
 
     #[test]
-    fn the_nav_is_the_dashboard_anchors() {
+    fn the_nav_is_the_shared_app_pages() {
         assert_eq!(
-            NAV.map(|(label, _)| label),
-            ["Roadmap", "Checklist", "Prototypes"]
+            APP_NAV.map(|(label, _, _)| label),
+            ["Dashboard", "Manage", "Library", "Probe"]
         );
-        assert!(NAV.iter().all(|(_, href)| href.starts_with("#home-")));
+        assert_eq!(
+            APP_NAV.map(|(_, _, href)| href),
+            ["/", MANAGE_PATH, "/library", "/probe"]
+        );
+        assert_eq!(
+            APP_NAV.map(|(_, key, _)| key),
+            ["dashboard", "manage", "library", "probe"]
+        );
     }
 }

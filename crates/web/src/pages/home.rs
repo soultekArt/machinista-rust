@@ -212,7 +212,7 @@ pub fn Home() -> Element {
                     h1 { id: "home-title", class: "mk-enter mk-enter-2 mt-4 max-w-[18ch] text-4xl font-semibold leading-[1.05] tracking-[-0.03em] sm:text-5xl lg:text-6xl", {title} }
                     p { class: "mk-enter mk-enter-3 mt-6 max-w-[54ch] text-base leading-7 text-mk-muted", {lead} }
                     div { class: "mk-enter mk-enter-4 mt-5 flex flex-wrap gap-3",
-                        a { href: "/__preview/prototype/probe", class: "btn mk-btn mk-btn-primary", "Open the probe" }
+                        a { href: "/probe", class: "btn mk-btn mk-btn-primary", "Open the probe" }
                         a { href: "#home-roadmap", class: "btn mk-btn", "Read the roadmap" }
                     }
                     p { class: "mk-enter mk-enter-4 mt-8 hidden font-code text-[11px] text-mk-muted sm:block",
@@ -318,7 +318,7 @@ pub fn Home() -> Element {
                         p { class: "mt-5 max-w-[38ch] text-base leading-7 text-mk-muted",
                             "Ten steps from the feature brief. Audio and project rows wait for Milestone 1; the hardware rows are the Milestone 0 gate."
                         }
-                        a { href: "/__preview/prototype/probe", class: "link mk-link mt-4 inline-flex min-h-11 items-center text-sm", "Open the probe" }
+                        a { href: "/probe", class: "link mk-link mt-4 inline-flex min-h-11 items-center text-sm", "Open the probe" }
                     }
                     div { class: "lg:col-span-7",
                         ol { class: "grid gap-2 sm:grid-cols-2 lg:gap-3",
@@ -352,7 +352,7 @@ pub fn Home() -> Element {
                 }
                 div { class: "mt-10 grid gap-4 sm:grid-cols-2 md:grid-cols-3",
                     a {
-                        href: "/__preview/prototype/probe",
+                        href: "/probe",
                         class: "card mk-card mk-lift mk-zoom group flex flex-col overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mk-accent",
                         img {
                             src: "/static/probe/mk3-left.png",

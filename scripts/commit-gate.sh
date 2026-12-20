@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Pre-commit gate: the mechanical checks `close-run` runs before its review, in one command. Run from the repo root.
 #   ./scripts/commit-gate.sh          # fmt, clippy, both test sets, toolchain, lint
-#   ./scripts/commit-gate.sh --full   # also `npm run check`, which needs the stack on :3001
+#   ./scripts/commit-gate.sh --full   # also `npm run check` + `npm run navigation`, which need the stack on :3001
 # cargo audit needs python3 to read its JSON; without either, the audit leg is skipped.
 # Exit 0: everything the gate covers passed. Exit 1: a check failed (its output is above).
 set -euo pipefail
@@ -70,6 +70,7 @@ fi
 if [[ $full == --full ]]; then
   run "install check" ./scripts/check-install.sh
   run "npm run check" npm run check
+  run "npm run navigation" npm run navigation
 else
   echo "== npm run check (skipped: pass --full with the stack up)"
 fi

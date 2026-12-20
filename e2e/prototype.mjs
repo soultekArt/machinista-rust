@@ -620,15 +620,15 @@ try {
   }));
   record("a prototype without states shows no chips", chipsForHome.hidden && chipsForHome.count === 0, JSON.stringify(chipsForHome));
 
-  // 7b. A project may have one page. This one does: the dashboard prototype has its three section
-  //     anchors and no `/about` prototype, and the shell still opens a frame for a path the app does
-  //     not serve. A multi-page project swaps this for the per-page prototype round-trip.
+  // 7b. A project may have one content page. This one does: the dashboard prototype carries the
+  //     shared page menu and no `/about` prototype, and the shell still opens a frame for a path
+  //     the app does not serve. A multi-page project swaps this for the per-page round-trip.
   const single = await page.evaluate(async (base) => {
     const html = await (await fetch(`${base}/__preview/prototype/home`)).text();
     const doc = new DOMParser().parseFromString(html, "text/html");
     const about = await fetch(`${base}/__preview/prototype/about`);
     return {
-      navLinks: [...doc.querySelectorAll("#app-header nav a")].map((a) => a.getAttribute("href")),
+      navLinks: [...doc.querySelectorAll("#app-nav a")].map((a) => a.getAttribute("href")),
       aboutPrototype: about.status,
     };
   }, APP_URL);
@@ -637,8 +637,10 @@ try {
   await missing.waitForTimeout(800);
   const fallback = missing.frames().map((f) => f.url()).find((u) => u.includes("__preview_frame=1")) ?? "";
   record(
-    "a single-page project: three section anchors, and the shell still opens a frame",
-    single.navLinks.length === 3 && single.aboutPrototype === 404 && fallback.includes("__preview_frame=1"),
+    "a single-page project: shared page menu, no /about prototype, and the shell opens a frame",
+    JSON.stringify(single.navLinks) === JSON.stringify(["/", "/manage", "/library", "/probe"]) &&
+      single.aboutPrototype === 404 &&
+      fallback.includes("__preview_frame=1"),
     JSON.stringify({ ...single, fallback }),
   );
   await missing.close();
