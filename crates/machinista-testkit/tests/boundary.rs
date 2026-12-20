@@ -21,8 +21,10 @@ fn native_crates_do_not_depend_on_the_review_harness() {
         "machinista-core",
         "machinista-controller",
         "machinista-audio",
+        "machinista-seq",
         "machinista-testkit",
         "machinista-app",
+        "machinista-web",
     ] {
         let text = manifest(crate_name);
         assert!(
@@ -52,8 +54,10 @@ fn the_workspace_lists_the_product_and_the_harness() {
         "crates/machinista-core",
         "crates/machinista-controller",
         "crates/machinista-audio",
+        "crates/machinista-seq",
         "crates/machinista-testkit",
         "crates/machinista-app",
+        "crates/machinista-web",
     ] {
         assert!(
             root.contains(&format!("\"{crate_name}\"")),

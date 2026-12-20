@@ -1,4 +1,4 @@
-# Architecture (Milestone 1)
+# Architecture (Milestone 2)
 
 The native product is the `machinista` binary. The Dioxus/PocketBase app in this repository is the
 review harness and is not shipped (ADR 0010). This note records the thread model, the display
@@ -10,13 +10,16 @@ pipeline and the crate boundary the next run inherits.
 | --- | --- | --- |
 | `machinista-core` | XDG paths, TOML config, exit codes, logging | any device or UI code |
 | `machinista-controller` | `Controller` trait, MK2/MK3 protocol codecs, hidraw/libusb transports, replay | `web`, `shared` |
-| `machinista-audio` | cpal host, offline renderer, WAV decode/resample, project command ring | `web`, `shared` |
+| `machinista-audio` | cpal host, offline renderer, sampler preload/zones, real-time sequencer clock, plan/MIDI rings | `web`, `shared` |
+| `machinista-seq` | 96-PPQ timing/groove, scene/song/clip plan compiler, 24↔96 MIDI clock math | `web`, `shared`, `machinista-audio`, `machinista-controller` |
 | `machinista-testkit` | fixture paths and JSON/hex helpers | `web`, `shared` |
-| `machinista-app` | the `machinista` binary: CLI, probe wiring, hotplug supervision | `web`, `shared` |
+| `machinista-app` | the `machinista` binary: CLI, probe/run/serve wiring, hotplug supervision | `web`, `shared` |
+| `machinista-web` | embedded read-only library page + loopback HTTP server (`serve`) | `web`, `shared`, any audio/controller crate |
 | `crates/web`, `crates/shared` | the review harness (prototypes, comments, `/manage`) | any `machinista-*` crate |
 
-`crates/machinista-testkit/tests/boundary.rs` enforces both directions. The native binary opens no
-network listener and has no desktop GUI.
+`crates/machinista-testkit/tests/boundary.rs` enforces both directions. `run` and the other product
+commands open no network listener; the sole exception is the opt-in `machinista serve` command
+(ADR 0012), which binds loopback only in Milestone 2 and exposes read-only routes. No desktop GUI.
 
 ## Threads (the contract later milestones keep)
 
@@ -52,13 +55,30 @@ busy-spins (`crates/machinista-app/src/probe/session.rs`).
 - Panic is Shift+MUTE (the original "CHOKE ALL NOTES") and Ctrl-C. `probe audio` and `run` share
   the same engine and controller loop; only the probe prints every pad edge.
 
-## Project document
+## Project document and library
 
-`machinista-core::project` reads the original `schema_version: 1` format into a typed header
-(`schema_version`, `name`, `tempo`) plus a preserved JSON map. Groups, pads, patterns, plug-ins,
-automation and unknown keys survive a load/save untouched; validation mirrors the top-level and
-bank limits in the oracle's `app/model.py::validate_project`. Saves are atomic (temp, fsync,
-rename, directory fsync). The full typed song model and its migrations stay in Milestone 2.
+`machinista-core::project` reads the original `schema_version: 1` format into the full typed
+Milestone 2 model (groups, pads, patterns, events/extra events, timing, groove, scenes, song, clip
+arrangement, automation lanes, presets) with `#[serde(flatten)]` extras at every level so unknown
+fields survive. Validation mirrors the oracle's `app/model.py` and related validators; saves are
+atomic (temp, fsync, rename, directory fsync).
+
+The library root is `$XDG_DATA_HOME/machinista` (`projects/`, `samples/`, `presets/Sounds|Groups`)
+unless `--root DIR` or `[library] root` overrides it. Project sample paths stay as stored JSON and
+resolve relative to the project file; presets resolve relative to their directory; source WAVs
+are never rewritten. `import-sample` copies WAV bytes verbatim or decodes MP3/AIFF/FLAC/OGG with
+`symphonia` into PCM WAV.
+
+## Read-only library server
+
+`machinista-web` embeds `/static/tailwind.css`, `/static/motion.css`, `/static/library.js` and the
+icon from `SPEC/assets`, renders the translated page and exposes read-only `GET` endpoints:
+`/api/sources`, `/api/list`, `/api/file` (Range 206/416), `/api/projects`,
+`/api/projects/file`, `/api/presets`, `/api/presets/file`. All filesystem opens are
+descriptor-relative with `O_NOFOLLOW`; traversal, symlinks and invalid ids are refused, JSON
+responses are `Cache-Control: no-store`, and no mutating route exists. `serve` refuses non-loopback
+binds in Milestone 2; the page's tabs and state blocks mirror `SPEC/html/library.html` and fetch
+only same-origin `/api/*`.
 
 ## Display pipeline
 
@@ -84,8 +104,9 @@ renderer -> peak/xrun atomics -> control/probe summary
 fixtures/ -> machinista-testkit -> golden tests (no hardware needed)
 ```
 
-## What this run does not have
+## What this milestone does not have
 
-No full song model, sequencer, mixer, synth, effects, LV2, recording, browser product page,
-deb/rpm/AppImage/Flatpak or desktop GUI. MK3 hardware is not validated; its protocol is
-golden-tested only. Those arrive in Milestones 2-5 of plan 0121.
+No mixer, synth, effects, LV2 host, recording, `stems`, editable browser page, MP3 export,
+Flatpak or desktop GUI. The per-pad sampler filter/drive/SR/LFO/modulation DSP, automation
+playback, LAN authentication and the editable browser editor arrive in Milestones 3-5. MK3
+hardware is still not validated; its protocol remains golden-tested only.

@@ -6,17 +6,28 @@
 
 mod config;
 mod exit;
+mod library;
 mod logging;
 mod paths;
 mod project;
 
 pub use config::{
-    AudioConfig, Config, ConfigError, ControllerConfig, LogConfig, LogLevel, MidiConfig, Mk2Config,
+    AudioConfig, Config, ConfigError, ControllerConfig, LibraryConfig, LogConfig, LogLevel,
+    MidiClockMode, MidiConfig, Mk2Config,
 };
 pub use exit::ExitCode;
+pub use library::{
+    AssetError, Library, LibraryEntry, LibraryError, PresetDocument, PresetEntry, PresetKind,
+    SoundLink, resolve_library_root, resolve_project_asset, safe_relative,
+};
 pub use logging::{LogError, LogHandle, init as init_logging};
 pub use paths::{PathError, Xdg};
-pub use project::{ProjectDocument, ProjectError, SCHEMA_VERSION};
+pub use project::{
+    Arrangement, AutomationLane, Clip, GrooveSettings, Group, MAX_CLIP_TICKS, MAX_CLIPS,
+    MAX_GROUPS, MAX_PATTERN_STEPS, NoteEvent, PPQ, Pad, Pattern, PluginRef, ProjectDocument,
+    ProjectError, RoutingSettings, SCHEMA_VERSION, STEP_BASE, SamplerSettings, SamplingSettings,
+    TimingSettings, Zone,
+};
 
 /// The product version, shared by the binary and its diagnostics.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

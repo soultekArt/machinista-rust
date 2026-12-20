@@ -26,6 +26,11 @@ cargo run -p machinista-app -- --version
 cargo run -p machinista-app -- run        # audio + MK2 pad 1 and panic
 cargo run -p machinista-app -- devices    # controller, audio and MIDI devices
 cargo run -p machinista-app -- doctor     # config, logs, hidraw, audio, udev
+cargo run -p machinista-app -- run --project fixtures/play/project.json
+cargo run -p machinista-app -- play fixtures/play/project.json --seconds 1 --offline /tmp/out.wav
+cargo run -p machinista-app -- presets
+cargo run -p machinista-app -- serve        # read-only library at http://127.0.0.1:8080
+cargo run -p machinista-app -- import-sample fixtures/audio/import/tone-440.mp3 --root /tmp/library
 cargo run -p machinista-app -- probe audio --tone
 cargo run -p machinista-app -- import-project fixtures/project/full.json
 cargo run -p machinista-app -- save-project fixtures/project/full.json /tmp/saved.json
@@ -35,8 +40,10 @@ cargo test --workspace
 
 Milestone 1 is the MVP: the Milestone 0 hardware spike plus a `cpal`/ALSA output path, a 440 Hz
 test tone, a synthetic WAV on pad 1, Shift+MUTE panic, a lossless `schema_version: 1` project
-round-trip and an `install.sh`. The full song model, mixer/synth, LV2 and the browser page arrive
-in later milestones. The binary is GPL-3.0-or-later; the review harness keeps the template's MIT
+round-trip and an `install.sh`. Milestone 2 adds the typed song model and presets, a 16-pad
+sampler, the 96-PPQ sequencer/transport, MIDI notes and clock, sample import and the playback
+headless commands below; mixer/synth, LV2 and the editable browser page arrive in later
+milestones. The binary is GPL-3.0-or-later; the review harness keeps the template's MIT
 notice in `THIRD_PARTY_NOTICES.md`.
 
 ### Probes
@@ -89,6 +96,8 @@ rule and reload commands when the node is present but not readable.
 | `no audio output device` (exit 3) | no playback device or the configured name is wrong | `machinista devices`, then fix `audio.device` or the default sink |
 | `audio ... lost=true` (exit 3) | the output device disappeared or was reset during the run | reconnect the interface, then rerun `probe audio` |
 | `stale hidraw` after a replug | the old node is gone | `probe mk2` retries every 1-2 s and reconnects |
+| `serve is loopback-only in Milestone 2` | `--bind` is not `127.0.0.1`/`::1` | use the default loopback bind; LAN auth arrives with the editable browser page in Milestone 4 |
+| `cannot bind ...: Address already in use` | another process owns the port | choose `--port <PORT>` or stop the other listener |
 
 The MK2 acceptance procedure and its current state are in `docs/hardware-test-log.md`; the thread
 model and crate boundary are in `docs/architecture.md`.
@@ -210,6 +219,9 @@ reads another file. Every key and its default:
 | `controller.mk2.contrast` | `60` | MK2 display contrast, 0-100 |
 | `midi.input` | unset | Preferred MIDI input port name; the first port when unset |
 | `midi.output` | unset | Preferred MIDI output port name; the first port when unset |
+| `midi.channel` | `1` | MIDI input channel (1-16) that plays pads by matching the pad note |
+| `midi.clock` | `"off"` | `off`, `in` (follow 24-PPQ in, 24→96 conversion) or `out` (send clock + start/stop) |
+| `library.root` | `""` | Library root; empty uses `$XDG_DATA_HOME/machinista` (`projects/`, `samples/`, `presets/`) |
 | `audio.device` | `""` | Output device name; empty selects the system default |
 | `audio.sample_rate` | `48000` | Output rate in Hz, 8000-192000; 44100 and 48000 are tested |
 | `audio.buffer_frames` | `256` | Requested block in frames, 64-4096; the device may choose another |
@@ -229,6 +241,11 @@ contrast = 60
 [midi]
 input = "Keystation 49"
 output = "Keystation 49"
+channel = 1
+clock = "off"
+
+[library]
+root = ""
 
 [audio]
 device = ""
@@ -238,8 +255,9 @@ gain = -6.0
 ```
 
 Directories follow the XDG base spec: config in `$XDG_CONFIG_HOME/machinista/`, state in
-`$XDG_STATE_HOME/machinista/`, cache in `$XDG_CACHE_HOME/machinista/`; unset variables fall back to
-`~/.config`, `~/.local/state` and `~/.cache`. Logs go to
+`$XDG_STATE_HOME/machinista/`, cache in `$XDG_CACHE_HOME/machinista/` and the library in
+`$XDG_DATA_HOME/machinista/` (`--root DIR` or `[library] root` overrides it); unset variables fall
+back to `~/.config`, `~/.local/state`, `~/.cache` and `~/.local/share`. Logs go to
 `$XDG_STATE_HOME/machinista/logs/machinista.log` on both stderr and the file; a log that reaches
 1 MiB is rotated once to `machinista.log.1` at the next start. The log never carries secrets.
 
@@ -254,7 +272,29 @@ Exit codes, the same for every command:
 | 4 | internal error |
 
 `machinista devices` and `machinista doctor` exit 0 without a device and say what is not checked
-yet; `probe mk2|mk3|midi|audio` exits 1 with the ticket that implements it.
+yet. New playback commands:
+
+- `machinista run [--project FILE]` opens the project (default: the library's
+  `projects/current.json`, or a new empty project) and wires the MK2: 16 pads, PLAY/STOP/RESTART,
+  Shift+MUTE panic, external MIDI notes on `midi.channel`, MIDI note out and `midi.clock`.
+- `machinista play FILE [--seconds N] [--offline OUT.wav] [--mode scenes|song|clips]` plays through
+  the device or writes a raw stereo 32-bit float WAV for tests/CI without a device.
+- `machinista import-sample FILE [--name NAME]` copies WAV byte-for-byte or decodes MP3/AIFF/FLAC/OGG
+  with `symphonia` (no ffmpeg subprocess) into the library `samples/` folder; never overwrites.
+- `machinista presets` lists Sound/Group presets under the library root and reports invalid ones.
+
+- `machinista serve [--bind 127.0.0.1] [--port 8080] [--root DIR]` serves the read-only library page
+  and same-origin `/api/*` endpoints (sources, folder listing, audio preview/download with HTTP
+  Range, projects/presets list and JSON downloads). It is loopback-only in Milestone 2: any
+  non-loopback `--bind` is refused (LAN auth arrives with the editable browser page in Milestone 4).
+  `run` and the other commands open no listener. The page is translated from
+  `SPEC/html/library.html`; its stylesheet/script/assets are embedded from `SPEC/assets`.
+- `./scripts/check-library.sh` runs the Playwright check against a live `machinista serve` and the
+  raw prototype, recording screenshots at 1280/768/375 and the empty states.
+
+`./scripts/package.sh --check` validates deb/rpm/AppImage recipes and reports missing builders;
+`./scripts/package.sh` builds the x86_64 artifacts into `target/packages/` in CI (the host has no
+packaging builders by default).
 
 ## Editing content
 
@@ -284,6 +324,7 @@ cargo fmt --check
 cargo clippy --all-targets --all-features -- -D warnings
 cargo test -p web --no-default-features --features server   # production feature set
 cargo test -p web --all-features                            # preview/review shell
+./scripts/check-library.sh                 # live library server vs prototype (Playwright)
 npm run css:check                          # built CSS matches the token source
 npm run lint                              # JS syntax + shellcheck/shfmt (needs both on PATH)
 ./scripts/check-skills.sh                 # skills, mirrors, AGENTS.md index, SPEC numbering

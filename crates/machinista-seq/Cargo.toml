@@ -1,0 +1,11 @@
+[package]
+name = "machinista-seq"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+machinista-core = { path = "../machinista-core", version = "0.1.0" }
+
+[dev-dependencies]
+serde_json = "1"

@@ -1,19 +1,21 @@
 //! The cpal output host: pick a device, build the callback and expose its counters.
 //!
 //! The callback is the only place that touches the real-time graph. It consumes fixed-size
-//! commands from an `rtrb` SPSC ring and renders into the host's f32 buffer; it never allocates,
-//! locks, logs or performs file/USB I/O.
+//! commands from an `rtrb` SPSC ring, swaps immutable sequence plans while returning old plans
+//! over a retire ring, and never allocates, locks, logs or performs file/USB I/O.
 
 use std::sync::Arc;
 
-use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
+use cpal::traits::{DeviceTrait, HostTrait};
 use cpal::{
     BufferSize, BuildStreamError, SampleFormat, StreamConfig, StreamError, SupportedStreamConfig,
 };
 use machinista_core::AudioConfig;
+use machinista_seq::SequencePlan;
 use thiserror::Error;
 
-use crate::render::{AudioCommand, Renderer, StreamStats};
+use crate::render::{AudioCommand, MidiNote, Renderer, SeqStatus, StreamStats};
+use crate::sampler::Sampler;
 use crate::wav::SampleBuffer;
 
 /// The requested stream settings.
@@ -108,6 +110,9 @@ pub enum AudioError {
     /// The control thread filled the command ring.
     #[error("the audio command queue is full; the audio thread is not draining it")]
     QueueFull,
+    /// The control thread filled the plan ring.
+    #[error("the sequence plan queue is full; the audio thread is not draining it")]
+    PlanQueueFull,
 }
 
 /// Opens output streams. A unit-like type so the CLI and tests share one entry point.
@@ -124,104 +129,141 @@ impl StreamHost {
         settings: &AudioSettings,
         sample: Option<Arc<SampleBuffer>>,
     ) -> Result<RunningStream, AudioError> {
-        let host = cpal::default_host();
-        let device = if settings.device.is_empty() {
-            host.default_output_device().ok_or(AudioError::NoDevice)?
-        } else {
-            let mut found = None;
-            if let Ok(devices) = host.output_devices() {
-                for candidate in devices {
-                    let Ok(name) = candidate
-                        .description()
-                        .map(|description| description.name().to_owned())
-                    else {
-                        continue;
-                    };
-                    if name == settings.device {
-                        found = Some(candidate);
-                        break;
-                    }
+        start_stream(settings, sample, None)
+    }
+
+    /// As [`StreamHost::start`], with a preloaded project sampler.
+    pub fn start_with_sampler(
+        settings: &AudioSettings,
+        sampler: Arc<Sampler>,
+    ) -> Result<RunningStream, AudioError> {
+        start_stream(settings, None, Some(sampler))
+    }
+}
+
+fn start_stream(
+    settings: &AudioSettings,
+    sample: Option<Arc<SampleBuffer>>,
+    sampler: Option<Arc<Sampler>>,
+) -> Result<RunningStream, AudioError> {
+    let host = cpal::default_host();
+    let device = if settings.device.is_empty() {
+        host.default_output_device().ok_or(AudioError::NoDevice)?
+    } else {
+        let mut found = None;
+        if let Ok(devices) = host.output_devices() {
+            for candidate in devices {
+                let Ok(name) = candidate
+                    .description()
+                    .map(|description| description.name().to_owned())
+                else {
+                    continue;
+                };
+                if name == settings.device {
+                    found = Some(candidate);
+                    break;
                 }
             }
-            found.ok_or_else(|| AudioError::DeviceNotFound(settings.device.clone()))?
-        };
-        let name = device
-            .description()
-            .map(|description| description.name().to_owned())
-            .unwrap_or_else(|_| settings.device.clone());
-        let supported = select_config(&device, &name, settings.sample_rate)?;
-        let sample_rate = supported.sample_rate();
-        let channels = supported.channels();
-        let config = StreamConfig {
-            channels,
-            sample_rate,
-            buffer_size: BufferSize::Fixed(settings.buffer_frames),
-        };
-        let stats = Arc::new(StreamStats::default());
-        let (producer, consumer) = rtrb::RingBuffer::<AudioCommand>::new(64);
-        let (stream, info, commands) = match build(
-            &device,
-            &config,
-            channels,
-            settings.gain,
-            sample.clone(),
-            stats.clone(),
-            consumer,
-        ) {
-            Ok(stream) => (
-                stream,
-                StreamInfo {
-                    device: name.clone(),
-                    sample_rate,
-                    channels,
-                    sample_format: format!("{:?}", SampleFormat::F32),
-                    buffer: BufferReport::Fixed(settings.buffer_frames),
-                },
-                producer,
-            ),
-            Err(first) => {
-                let fallback = StreamConfig {
-                    buffer_size: BufferSize::Default,
-                    ..config
-                };
-                let (producer, consumer) = rtrb::RingBuffer::<AudioCommand>::new(64);
-                let stream = build(
-                    &device,
-                    &fallback,
-                    channels,
-                    settings.gain,
-                    sample,
-                    stats.clone(),
-                    consumer,
-                )
-                .map_err(|second| AudioError::Build {
-                    device: name.clone(),
-                    detail: format!("{first}; device default also failed: {second}"),
-                })?;
-                (
-                    stream,
-                    StreamInfo {
-                        device: name.clone(),
-                        sample_rate,
-                        channels,
-                        sample_format: format!("{:?}", SampleFormat::F32),
-                        buffer: BufferReport::DeviceDefault,
-                    },
-                    producer,
-                )
-            }
-        };
-        stream.play().map_err(|error| AudioError::Play {
-            device: name,
-            detail: error.to_string(),
-        })?;
-        Ok(RunningStream {
-            _stream: stream,
-            commands,
-            stats,
-            info,
-        })
-    }
+        }
+        found.ok_or_else(|| AudioError::DeviceNotFound(settings.device.clone()))?
+    };
+    let name = device
+        .description()
+        .map(|description| description.name().to_owned())
+        .unwrap_or_else(|_| settings.device.clone());
+    let supported = select_config(&device, &name, settings.sample_rate)?;
+    let sample_rate = supported.sample_rate();
+    let channels = supported.channels();
+    let config = StreamConfig {
+        channels,
+        sample_rate,
+        buffer_size: BufferSize::Fixed(settings.buffer_frames),
+    };
+    let stats = Arc::new(StreamStats::default());
+    let (producer, consumer) = rtrb::RingBuffer::<AudioCommand>::new(64);
+    let (plan_producer, plan_consumer) = rtrb::RingBuffer::<Arc<SequencePlan>>::new(16);
+    let (retire_producer, retire_consumer) = rtrb::RingBuffer::<Arc<SequencePlan>>::new(64);
+    let (midi_producer, midi_consumer) = rtrb::RingBuffer::<MidiNote>::new(512);
+    let (stream, mut info) = match build(
+        &device,
+        &config,
+        channels,
+        settings.gain,
+        sample_rate,
+        &stats,
+        sample.clone(),
+        sampler.clone(),
+        plan_consumer,
+        retire_producer,
+        midi_producer,
+        consumer,
+    ) {
+        Ok((stream, info)) => (stream, info),
+        Err(first) => {
+            let fallback = StreamConfig {
+                buffer_size: BufferSize::Default,
+                ..config
+            };
+            let (fallback_producer, fallback_consumer) = rtrb::RingBuffer::<AudioCommand>::new(64);
+            let (fallback_plan_producer, fallback_plan_consumer) =
+                rtrb::RingBuffer::<Arc<SequencePlan>>::new(16);
+            let (fallback_retire_producer, fallback_retire_consumer) =
+                rtrb::RingBuffer::<Arc<SequencePlan>>::new(64);
+            let (fallback_midi_producer, fallback_midi_consumer) =
+                rtrb::RingBuffer::<MidiNote>::new(512);
+            let (stream, mut fallback_info) = build(
+                &device,
+                &fallback,
+                channels,
+                settings.gain,
+                sample_rate,
+                &stats,
+                sample,
+                sampler,
+                fallback_plan_consumer,
+                fallback_retire_producer,
+                fallback_midi_producer,
+                fallback_consumer,
+            )
+            .map_err(|second| AudioError::Build {
+                device: name.clone(),
+                detail: format!("{first}; device default also failed: {second}"),
+            })?;
+            fallback_info.device = name.clone();
+            fallback_info.buffer = BufferReport::DeviceDefault;
+            let result = RunningStream {
+                _stream: stream,
+                commands: fallback_producer,
+                plans: fallback_plan_producer,
+                retired: fallback_retire_consumer,
+                midi: fallback_midi_consumer,
+                stats,
+                info: fallback_info,
+            };
+            return start_stream_finish(result, &name);
+        }
+    };
+    info.device = name.clone();
+    info.buffer = BufferReport::Fixed(settings.buffer_frames);
+    let result = RunningStream {
+        _stream: stream,
+        commands: producer,
+        plans: plan_producer,
+        retired: retire_consumer,
+        midi: midi_consumer,
+        stats,
+        info,
+    };
+    start_stream_finish(result, &name)
+}
+
+fn start_stream_finish(stream: RunningStream, name: &str) -> Result<RunningStream, AudioError> {
+    use cpal::traits::StreamTrait;
+    stream._stream.play().map_err(|error| AudioError::Play {
+        device: name.to_owned(),
+        detail: error.to_string(),
+    })?;
+    Ok(stream)
 }
 
 fn select_config(
@@ -250,21 +292,37 @@ fn select_config(
     })
 }
 
+#[allow(clippy::too_many_arguments)]
 fn build(
     device: &cpal::Device,
     config: &StreamConfig,
     channels: u16,
     gain: f32,
+    sample_rate: u32,
+    stats: &Arc<StreamStats>,
     sample: Option<Arc<SampleBuffer>>,
-    stats: Arc<StreamStats>,
+    sampler: Option<Arc<Sampler>>,
+    mut plan_consumer: rtrb::Consumer<Arc<SequencePlan>>,
+    mut retire_producer: rtrb::Producer<Arc<SequencePlan>>,
+    midi_producer: rtrb::Producer<MidiNote>,
     mut consumer: rtrb::Consumer<AudioCommand>,
-) -> Result<cpal::Stream, BuildStreamError> {
-    let mut renderer = Renderer::new(config.sample_rate, channels, gain, sample, stats.clone());
+) -> Result<(cpal::Stream, StreamInfo), BuildStreamError> {
+    let mut renderer = if let Some(sampler) = sampler {
+        Renderer::new_with_sampler(sample_rate, channels, gain, Some(sampler), stats.clone())
+    } else {
+        Renderer::new(sample_rate, channels, gain, sample, stats.clone())
+    };
+    renderer.set_midi_out(midi_producer);
     let callback_stats = stats.clone();
-    let error_stats = stats;
-    device.build_output_stream::<f32, _, _>(
+    let error_stats = stats.clone();
+    let stream = device.build_output_stream::<f32, _, _>(
         config,
         move |data: &mut [f32], _info: &cpal::OutputCallbackInfo| {
+            while let Ok(plan) = plan_consumer.pop() {
+                if let Some(old) = renderer.replace_plan(plan) {
+                    let _ = retire_producer.push(old);
+                }
+            }
             while let Ok(command) = consumer.pop() {
                 renderer.handle(command);
             }
@@ -276,13 +334,24 @@ fn build(
             _ => error_stats.error(),
         },
         None,
-    )
+    )?;
+    let info = StreamInfo {
+        device: String::new(),
+        sample_rate,
+        channels,
+        sample_format: format!("{:?}", SampleFormat::F32),
+        buffer: BufferReport::DeviceDefault,
+    };
+    Ok((stream, info))
 }
 
-/// An open, playing stream and the control-thread side of its ring.
+/// An open, playing stream and the control-thread side of its rings.
 pub struct RunningStream {
     _stream: cpal::Stream,
     commands: rtrb::Producer<AudioCommand>,
+    plans: rtrb::Producer<Arc<SequencePlan>>,
+    retired: rtrb::Consumer<Arc<SequencePlan>>,
+    midi: rtrb::Consumer<MidiNote>,
     stats: Arc<StreamStats>,
     info: StreamInfo,
 }
@@ -298,11 +367,38 @@ impl RunningStream {
         self.stats.clone()
     }
 
+    /// A snapshot of sequencer status.
+    pub fn seq_status(&self) -> SeqStatus {
+        self.stats.seq_snapshot()
+    }
+
+    /// Drop retired plans on the control thread (call periodically in the control loop).
+    pub fn maintain(&mut self) {
+        while self.retired.pop().is_ok() {}
+    }
+
     /// Send one command to the audio thread.
     pub fn send(&mut self, command: AudioCommand) -> Result<(), AudioError> {
+        self.maintain();
         self.commands
             .push(command)
             .map_err(|_| AudioError::QueueFull)
+    }
+
+    /// Collect any MIDI notes emitted by the sequencer since the last call.
+    pub fn drain_midi(&mut self) -> Vec<MidiNote> {
+        self.maintain();
+        let mut notes = Vec::new();
+        while let Ok(note) = self.midi.pop() {
+            notes.push(note);
+        }
+        notes
+    }
+
+    /// Publish an immutable sequence plan; the previous plan returns over the retire ring.
+    pub fn set_plan(&mut self, plan: Arc<SequencePlan>) -> Result<(), AudioError> {
+        self.maintain();
+        self.plans.push(plan).map_err(|_| AudioError::PlanQueueFull)
     }
 
     /// The last peak, for the CLI meter.

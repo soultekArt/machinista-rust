@@ -15,5 +15,6 @@ choice the project will live with, and `CONTEXT.md` keeps the running vocabulary
 | 0007 | `/manage` authenticates a dedicated editor account, server-side | accepted; amended by 0008 |
 | 0008 | First-run setup claims the empty `editors` collection | accepted |
 | 0009 | Template machinery and application code have one boundary | accepted (2026-11-25) |
-| 0010 | The native product and the web review harness share one repository | accepted (2026-12-06) |
+| 0010 | The native product and the web review harness share one repository | accepted (2026-12-06); amended by 0012 |
 | 0011 | The rewrite is GPLv3-or-later | accepted (2026-12-06) |
+| 0012 | Opt-in loopback read-only library server in the native binary | accepted (2026-12-19); amends 0010 |

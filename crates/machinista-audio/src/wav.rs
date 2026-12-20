@@ -105,6 +105,23 @@ impl SampleBuffer {
         self.samples.get(frame * channels).copied().unwrap_or(0.0)
     }
 
+    /// Both channels of one frame (mono is duplicated), or silence past the end.
+    pub fn frame_at(&self, frame: usize) -> (f32, f32) {
+        let channels = usize::from(self.channels);
+        let at = frame * channels;
+        match channels {
+            0 => (0.0, 0.0),
+            1 => {
+                let value = self.samples.get(at).copied().unwrap_or(0.0);
+                (value, value)
+            }
+            _ => (
+                self.samples.get(at).copied().unwrap_or(0.0),
+                self.samples.get(at + 1).copied().unwrap_or(0.0),
+            ),
+        }
+    }
+
     /// The interleaved samples.
     pub fn samples(&self) -> &[f32] {
         &self.samples
@@ -210,14 +227,16 @@ fn decode<R: std::io::Read>(reader: R, name: &str) -> Result<SampleBuffer, WavEr
     let channels = spec.channels;
     let rate = spec.sample_rate;
     let samples = match (spec.sample_format, spec.bits_per_sample) {
-        (hound::SampleFormat::Int, 16) => {
+        (hound::SampleFormat::Int, 8 | 16 | 24 | 32) => {
+            let scale = (1u64 << (spec.bits_per_sample - 1)) as f32;
             let mut samples = Vec::with_capacity(reader.len() as usize);
-            for sample in reader.samples::<i16>() {
+            for sample in reader.samples::<i32>() {
                 samples.push(
-                    f32::from(sample.map_err(|error| WavError::Format {
+                    sample.map_err(|error| WavError::Format {
                         name: name.to_owned(),
                         message: error.to_string(),
-                    })?) / 32_768.0,
+                    })? as f32
+                        / scale,
                 );
             }
             samples

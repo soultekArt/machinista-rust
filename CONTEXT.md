@@ -45,15 +45,20 @@ harness keeps this machinery for its dashboard and later browser page; this run 
 Machinista content fields. An *editor* is the PocketBase account that signs in at `/manage`.
 
 **Where things live.**
-- `crates/machinista-core` - config (XDG/TOML), errors, exit codes, logging and the lossless
-  `schema_version: 1` project document; the full typed song model and presets come in Milestone 2.
+- `crates/machinista-core` - config (XDG/TOML), errors, exit codes, logging, the typed lossless
+  `schema_version: 1` song model, XDG library root/assets and preset/preset-link documents.
 - `crates/machinista-controller` - `Controller` trait, MK2 and MK3 drivers, transports (HID,
   replay/sim), display encoders, LED state, protocol constants with cited golden tests.
 - `crates/machinista-testkit` - fixtures, replay helpers, golden-frame and report comparison.
-- `crates/machinista-app` - the `machinista` binary: CLI (`run`, `devices`, `doctor`,
-  `probe mk2|mk3|midi`), wiring, hotplug supervision, lifecycle.
-- `crates/machinista-audio` - cpal output host, offline renderer, WAV decode/resample and the
-  preloaded pad-1 voice; the full sampler arrives in Milestone 2.
+- `crates/machinista-app` - the `machinista` binary: CLI (`run`, `play`, `devices`, `doctor`,
+  `import-project`, `save-project`, `import-sample`, `presets`, `serve`, `probe`), wiring,
+  hotplug supervision, lifecycle.
+- `crates/machinista-audio` - cpal output host, offline renderer, WAV/symphonia import, 16-pad
+  sampler preload/zones and the real-time 96-PPQ sequencer clock with plan/MIDI rings.
+- `crates/machinista-seq` - 96-PPQ timing/groove, scene/song/clip sequence-plan compiler and
+  24↔96 MIDI clock conversion; depends on `machinista-core` only.
+- `crates/machinista-web` - embedded read-only library page/assets and loopback HTTP server used
+  by `machinista serve`; depends on `machinista-core` only.
 - `crates/web` - the Dioxus review harness: review dashboard, `/manage`, the preview shell,
   Inspect, comments, `/static` and the browser checks. Template-owned modules stay template-owned.
 - `crates/shared` - the review vocabulary and the application-owned registry/identity for the
@@ -81,7 +86,8 @@ Machinista content fields. An *editor* is the PocketBase account that signs in a
   native/Dioxus source.
 - Preview mode is a cargo feature (`preview`); prod builds do not ship review code.
 - Protocol constants cite the original file and line; golden fixtures are the contract.
-- The native binary opens no network listener and has no desktop GUI.
+- `run` and the other native commands open no network listener and have no desktop GUI; the opt-in
+  `machinista serve` command is the loopback-only read-only library server (ADR 0012).
 
 Visual identity (`SPEC/DESIGN.md` sections 2 and 7): the controller is the visual system. MK2 is
 1-bit mono (256x64, no anti-aliasing); MK3 uses the `current` RGB565 palette (`#11161e` canvas,
@@ -98,6 +104,22 @@ See `SPEC/DESIGN.md` for design rules and `SPEC/WORKFLOW.md` for the enforceable
 `SPEC/adr/README.md`); plans in `SPEC/plans/` hold the reasoning for one change only.
 
 ## Changelog
+
+- **2026-12-20** - Milestone 2 delivered and the run closed (plan 0148, tickets 0149-0161 archived):
+  the typed lossless song model and presets, XDG library root, `import-sample` (WAV copy and
+  `symphonia` decoding), 16-pad sampler core, `machinista-seq` 96-PPQ timing/groove/plan compiler,
+  real-time sequencer clock/transport, headless `play`, controller/MIDI playback and clock sync,
+  loopback read-only `machinista serve` library and translated page, deb/rpm/AppImage recipes and
+  CI packaging job, docs, hardware log, oracle read-back and fixture generators. The preview image
+  rebuild targets `--package web` and the MK2 `ioctl` request is musl-portable; the rebuilt image is
+  deployed on :3001 with CSS verified in a fresh browser. Evidence: `commit-gate.sh --full` exit 0
+  (fmt, clippy `-D warnings`, prod web 42/42, preview web 59/59, toolchain/skills, shellcheck/shfmt,
+  lint, install check, `npm run check` 12/12 + 35/35); `cargo test --workspace` exit 0;
+  `check-library.sh` exit 0 (14/14); `css:check` exit 0; `check-project-oracle.sh` exit 0 (full +
+  rich valid); `package.sh --check` exit 0 (builders absent locally). Localhost read-only library
+  passed in software; interactive MK2 rows (16-pad sampler, transport, panic, external MIDI
+  keyboard, MIDI clock in/out, hotplug during playback) and MK3 hardware remain deferred pending
+  owner sign-off.
 
 - **2026-12-19** - Milestone 1 CI follow-up: the missing-config `doctor` test tolerates ALSA library stderr noise on headless runners (it checks the app's `error:` prefix), and `probe midi --list` reports unavailable MIDI input/output ports and exits 0 when MIDI support cannot initialize (the interactive probe still exits 2). `cargo fmt --check`, clippy `-D warnings` and `cargo test --workspace` pass. `deny.toml` now allows the permissive `CDLA-Permissive-2.0` data licence of `webpki-roots` and the workspace path dependencies carry explicit `0.1.0` versions, and `crates/web`/`crates/shared` declare their MIT licence; this unblocks the `native` CI job on PR #2.
 

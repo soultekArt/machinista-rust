@@ -409,3 +409,211 @@ fn probe_audio_rejects_an_out_of_range_gain_before_opening_a_device() {
     assert_eq!(code(&output), u8::from(ExitCode::User));
     assert!(stderr(&output).contains("gain"), "{}", stderr(&output));
 }
+
+#[test]
+fn presets_lists_library_entries_and_accepts_root_override() {
+    let sandbox = Sandbox::new();
+    let root = sandbox.path("library");
+    let sound_dir = root.join("presets/Sounds/Warm Pad");
+    std::fs::create_dir_all(&sound_dir).expect("dirs");
+    let rich = project_fixtures().join("rich.json");
+    let project: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(rich).expect("rich")).expect("json");
+    let preset = serde_json::json!({
+        "format": "Machinista-preset",
+        "version": 1,
+        "kind": "SOUND",
+        "name": "Warm Pad",
+        "project": project
+    });
+    std::fs::write(sound_dir.join("Preset.json"), preset.to_string()).expect("preset");
+    std::fs::create_dir_all(root.join("presets/Groups/Bad")).expect("dirs");
+    std::fs::write(root.join("presets/Groups/Bad/Preset.json"), "{bad").expect("bad");
+
+    let output = sandbox.run(&["--root", root.to_str().expect("utf8"), "presets"]);
+    assert_eq!(
+        code(&output),
+        u8::from(ExitCode::Success),
+        "{}",
+        stderr(&output)
+    );
+    let text = stdout(&output);
+    assert!(text.contains("SOUND Warm Pad"), "{text}");
+    assert!(text.contains("GROUP Bad invalid"), "{text}");
+}
+
+#[test]
+fn play_offline_renders_the_project_and_writes_a_stereo_float_wav() {
+    let sandbox = Sandbox::new();
+    let project = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/play/project.json");
+    let output = sandbox.path("out.wav");
+    let result = sandbox.run(&[
+        "play",
+        project.to_str().expect("utf8"),
+        "--seconds",
+        "0.25",
+        "--offline",
+        output.to_str().expect("utf8"),
+    ]);
+    assert_eq!(
+        code(&result),
+        u8::from(ExitCode::Success),
+        "{}",
+        stderr(&result)
+    );
+    let text = stdout(&result);
+    assert!(text.contains("project: PLAY FIXTURE"), "{text}");
+    assert!(text.contains("mode:"), "{text}");
+    assert!(text.contains("offline:"), "{text}");
+    assert!(!stderr(&result).contains("warning:"), "{}", stderr(&result));
+    let mut reader = hound::WavReader::open(&output).expect("wav");
+    let spec = reader.spec();
+    assert_eq!(spec.channels, 2);
+    assert_eq!(spec.sample_rate, 48_000);
+    assert_eq!(spec.bits_per_sample, 32);
+    assert_eq!(spec.sample_format, hound::SampleFormat::Float);
+    assert_eq!(reader.len() / 2, 12_000);
+    let peak = reader
+        .samples::<f32>()
+        .map(|sample| sample.expect("sample").abs())
+        .fold(0.0f32, f32::max);
+    assert!(peak > 0.01, "peak {peak}");
+}
+
+#[test]
+fn play_accepts_mode_seconds_and_reports_missing_samples() {
+    let sandbox = Sandbox::new();
+    let rich = project_fixtures().join("rich.json");
+    let output = sandbox.path("out.wav");
+    let result = sandbox.run(&[
+        "play",
+        rich.to_str().expect("utf8"),
+        "--mode",
+        "clips",
+        "--seconds",
+        "0.1",
+        "--offline",
+        output.to_str().expect("utf8"),
+    ]);
+    assert_eq!(
+        code(&result),
+        u8::from(ExitCode::Success),
+        "{}",
+        stderr(&result)
+    );
+    let text = stdout(&result);
+    assert!(text.contains("mode: clips"), "{text}");
+    let warnings = stderr(&result);
+    assert!(
+        warnings.contains("warning:") && warnings.contains("missing"),
+        "{warnings}"
+    );
+    let bad = sandbox.run(&[
+        "play",
+        "not/a/project.json",
+        "--offline",
+        output.to_str().expect("utf8"),
+    ]);
+    assert_eq!(code(&bad), u8::from(ExitCode::User));
+    let bad_seconds = sandbox.run(&[
+        "play",
+        rich.to_str().expect("utf8"),
+        "--seconds",
+        "-1",
+        "--offline",
+        output.to_str().expect("utf8"),
+    ]);
+    assert_eq!(code(&bad_seconds), u8::from(ExitCode::User));
+}
+
+#[test]
+fn serve_rejects_non_loopback_binds_and_bad_addresses() {
+    let sandbox = Sandbox::new();
+    for (bind, expected) in [
+        ("0.0.0.0", "loopback-only"),
+        ("192.168.1.10", "loopback-only"),
+        ("not-an-ip", "not an IP address"),
+    ] {
+        let output = sandbox.run(&["serve", "--bind", bind, "--port", "0"]);
+        assert_eq!(code(&output), u8::from(ExitCode::User), "{bind}");
+        assert!(
+            stderr(&output).contains(expected),
+            "{bind}: {}",
+            stderr(&output)
+        );
+    }
+}
+
+#[test]
+fn serve_answers_the_read_only_page_and_stops_on_ctrl_c() {
+    use std::io::{BufRead, BufReader, Read, Write};
+    use std::net::TcpStream;
+    use std::process::Stdio;
+
+    let sandbox = Sandbox::new();
+    let root = sandbox.path("library");
+    let mut child = Command::new(binary())
+        .args([
+            "serve",
+            "--port",
+            "0",
+            "--root",
+            root.to_str().expect("utf8"),
+        ])
+        .env("XDG_CONFIG_HOME", sandbox.path("config"))
+        .env("XDG_STATE_HOME", sandbox.path("state"))
+        .env("XDG_CACHE_HOME", sandbox.path("cache"))
+        .env("HOME", sandbox.path("home"))
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn serve");
+    let stdout = child.stdout.take().expect("stdout");
+    let mut reader = BufReader::new(stdout);
+    let mut line = String::new();
+    let mut url = String::new();
+    for _ in 0..20 {
+        line.clear();
+        if reader.read_line(&mut line).expect("read line") == 0 {
+            break;
+        }
+        if let Some(rest) = line.trim().strip_prefix("serving: ") {
+            url = rest.split_whitespace().next().unwrap_or("").to_owned();
+            break;
+        }
+    }
+    assert!(
+        url.starts_with("http://127.0.0.1:"),
+        "bound url: {url:?} line {line:?}"
+    );
+    let address = url.trim_start_matches("http://");
+    let mut stream = TcpStream::connect(address).expect("connect serve");
+    write!(
+        stream,
+        "GET / HTTP/1.1\r\nHost: {address}\r\nConnection: close\r\n\r\n"
+    )
+    .expect("request");
+    let mut response = String::new();
+    stream.read_to_string(&mut response).expect("response");
+    assert!(
+        response.starts_with("HTTP/1.1 200"),
+        "{}",
+        &response[..80.min(response.len())]
+    );
+    assert!(response.contains("id=\"library-title\""), "page");
+    assert!(
+        response.contains("/static/library.js"),
+        "embedded script link"
+    );
+
+    send_ctrl_c(child.id());
+    let status = child.wait().expect("wait serve");
+    assert_eq!(status.code(), Some(0), "Ctrl-C should exit 0");
+}
+
+fn send_ctrl_c(pid: u32) {
+    // SAFETY: sends SIGINT to the child process id we own.
+    unsafe {
+        libc::kill(pid as i32, libc::SIGINT);
+    }
+}

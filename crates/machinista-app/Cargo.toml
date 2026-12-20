@@ -12,11 +12,49 @@ path = "src/main.rs"
 libc = "0.2"
 midir = "0.10"
 clap = { version = "4", features = ["derive"] }
+hound = "3.5"
+thiserror = "2"
 machinista-audio = { path = "../machinista-audio", version = "0.1.0" }
 machinista-controller = { path = "../machinista-controller", version = "0.1.0" }
 machinista-core = { path = "../machinista-core", version = "0.1.0" }
+machinista-seq = { path = "../machinista-seq", version = "0.1.0" }
+machinista-web = { path = "../machinista-web", version = "0.1.0" }
 serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "signal"] }
 tracing = "0.1"
+
+[package.metadata.deb]
+name = "machinista"
+maintainer = "Machinista Rust contributors"
+copyright = "2026 Machinista Rust contributors"
+license-file = ["../../LICENSE", "0"]
+extended-description = "Controller-first Maschine MK2/MK3 rewrite: USB HID, sampler, sequencer, MIDI and project library."
+section = "sound"
+priority = "optional"
+assets = [
+  ["../../target/release/machinista", "usr/bin/", "755"],
+  ["../../packaging/machinista.desktop", "usr/share/applications/", "644"],
+  ["../../packaging/udev/71-machinista-mk2.rules", "usr/lib/udev/rules.d/", "644"],
+  ["../../packaging/udev/71-machinista-mk3.rules", "usr/lib/udev/rules.d/", "644"],
+  ["../../README.md", "usr/share/doc/machinista/", "644"],
+  ["../../LICENSE", "usr/share/doc/machinista/", "644"],
+  ["../../THIRD_PARTY_NOTICES.md", "usr/share/doc/machinista/", "644"],
+]
+
+[package.metadata.generate-rpm]
+name = "machinista"
+summary = "Controller-first Maschine MK2/MK3 rewrite"
+license = "GPL-3.0-or-later"
+url = "https://github.com/soultekArt/machinista-rust"
+assets = [
+  { source = "../../target/release/machinista", dest = "/usr/bin/machinista", mode = "755" },
+  { source = "../../packaging/machinista.desktop", dest = "/usr/share/applications/machinista.desktop", mode = "644" },
+  { source = "../../packaging/udev/71-machinista-mk2.rules", dest = "/usr/lib/udev/rules.d/71-machinista-mk2.rules", mode = "644" },
+  { source = "../../packaging/udev/71-machinista-mk3.rules", dest = "/usr/lib/udev/rules.d/71-machinista-mk3.rules", mode = "644" },
+  { source = "../../README.md", dest = "/usr/share/doc/machinista/README.md", mode = "644" },
+  { source = "../../LICENSE", dest = "/usr/share/doc/machinista/LICENSE", mode = "644" },
+  { source = "../../THIRD_PARTY_NOTICES.md", dest = "/usr/share/doc/machinista/THIRD_PARTY_NOTICES.md", mode = "644" },
+]
 
 [dev-dependencies]
 tempfile = "3"
