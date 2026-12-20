@@ -444,6 +444,17 @@ impl Renderer {
         }
     }
 
+    /// Replace the immutable sampler; returns the old sampler for the control-thread retire ring.
+    ///
+    /// Existing voices are stopped so a swapped pad cannot keep reading the previous buffers.
+    /// No allocation, lock, I/O or logging happens here.
+    pub fn replace_sampler(&mut self, sampler: Arc<Sampler>) -> Option<Arc<Sampler>> {
+        for voice in &mut self.voices {
+            voice.active = false;
+        }
+        self.sampler.replace(sampler)
+    }
+
     /// Replace the active immutable sequence plan; returns the old plan for the retire ring.
     pub fn replace_plan(&mut self, plan: Arc<SequencePlan>) -> Option<Arc<SequencePlan>> {
         self.sequence

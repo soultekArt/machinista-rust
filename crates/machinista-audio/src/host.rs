@@ -113,6 +113,9 @@ pub enum AudioError {
     /// The control thread filled the plan ring.
     #[error("the sequence plan queue is full; the audio thread is not draining it")]
     PlanQueueFull,
+    /// The control thread filled the sampler swap ring.
+    #[error("the sampler swap queue is full; the audio thread is not draining it")]
+    SamplerQueueFull,
 }
 
 /// Opens output streams. A unit-like type so the CLI and tests share one entry point.
@@ -183,6 +186,9 @@ fn start_stream(
     let (producer, consumer) = rtrb::RingBuffer::<AudioCommand>::new(64);
     let (plan_producer, plan_consumer) = rtrb::RingBuffer::<Arc<SequencePlan>>::new(16);
     let (retire_producer, retire_consumer) = rtrb::RingBuffer::<Arc<SequencePlan>>::new(64);
+    let (sampler_producer, sampler_consumer) = rtrb::RingBuffer::<Arc<Sampler>>::new(16);
+    let (sampler_retire_producer, sampler_retire_consumer) =
+        rtrb::RingBuffer::<Arc<Sampler>>::new(64);
     let (midi_producer, midi_consumer) = rtrb::RingBuffer::<MidiNote>::new(512);
     let (stream, mut info) = match build(
         &device,
@@ -195,6 +201,8 @@ fn start_stream(
         sampler.clone(),
         plan_consumer,
         retire_producer,
+        sampler_consumer,
+        sampler_retire_producer,
         midi_producer,
         consumer,
     ) {
@@ -209,6 +217,10 @@ fn start_stream(
                 rtrb::RingBuffer::<Arc<SequencePlan>>::new(16);
             let (fallback_retire_producer, fallback_retire_consumer) =
                 rtrb::RingBuffer::<Arc<SequencePlan>>::new(64);
+            let (fallback_sampler_producer, fallback_sampler_consumer) =
+                rtrb::RingBuffer::<Arc<Sampler>>::new(16);
+            let (fallback_sampler_retire_producer, fallback_sampler_retire_consumer) =
+                rtrb::RingBuffer::<Arc<Sampler>>::new(64);
             let (fallback_midi_producer, fallback_midi_consumer) =
                 rtrb::RingBuffer::<MidiNote>::new(512);
             let (stream, mut fallback_info) = build(
@@ -222,6 +234,8 @@ fn start_stream(
                 sampler,
                 fallback_plan_consumer,
                 fallback_retire_producer,
+                fallback_sampler_consumer,
+                fallback_sampler_retire_producer,
                 fallback_midi_producer,
                 fallback_consumer,
             )
@@ -236,6 +250,8 @@ fn start_stream(
                 commands: fallback_producer,
                 plans: fallback_plan_producer,
                 retired: fallback_retire_consumer,
+                samplers: fallback_sampler_producer,
+                retired_samplers: fallback_sampler_retire_consumer,
                 midi: fallback_midi_consumer,
                 stats,
                 info: fallback_info,
@@ -250,6 +266,8 @@ fn start_stream(
         commands: producer,
         plans: plan_producer,
         retired: retire_consumer,
+        samplers: sampler_producer,
+        retired_samplers: sampler_retire_consumer,
         midi: midi_consumer,
         stats,
         info,
@@ -304,6 +322,8 @@ fn build(
     sampler: Option<Arc<Sampler>>,
     mut plan_consumer: rtrb::Consumer<Arc<SequencePlan>>,
     mut retire_producer: rtrb::Producer<Arc<SequencePlan>>,
+    mut sampler_consumer: rtrb::Consumer<Arc<Sampler>>,
+    mut sampler_retire_producer: rtrb::Producer<Arc<Sampler>>,
     midi_producer: rtrb::Producer<MidiNote>,
     mut consumer: rtrb::Consumer<AudioCommand>,
 ) -> Result<(cpal::Stream, StreamInfo), BuildStreamError> {
@@ -321,6 +341,20 @@ fn build(
             while let Ok(plan) = plan_consumer.pop() {
                 if let Some(old) = renderer.replace_plan(plan) {
                     let _ = retire_producer.push(old);
+                }
+            }
+            while sampler_consumer.peek().is_ok() {
+                if sampler_retire_producer.is_full() {
+                    break;
+                }
+                let Ok(sampler) = sampler_consumer.pop() else {
+                    break;
+                };
+                if let Some(old) = renderer.replace_sampler(sampler)
+                    && let Err(error) = sampler_retire_producer.push(old)
+                {
+                    // The ring was checked above; never drop an old sampler in the callback.
+                    std::mem::forget(error);
                 }
             }
             while let Ok(command) = consumer.pop() {
@@ -351,6 +385,8 @@ pub struct RunningStream {
     commands: rtrb::Producer<AudioCommand>,
     plans: rtrb::Producer<Arc<SequencePlan>>,
     retired: rtrb::Consumer<Arc<SequencePlan>>,
+    samplers: rtrb::Producer<Arc<Sampler>>,
+    retired_samplers: rtrb::Consumer<Arc<Sampler>>,
     midi: rtrb::Consumer<MidiNote>,
     stats: Arc<StreamStats>,
     info: StreamInfo,
@@ -372,9 +408,10 @@ impl RunningStream {
         self.stats.seq_snapshot()
     }
 
-    /// Drop retired plans on the control thread (call periodically in the control loop).
+    /// Drop retired plans and samplers on the control thread (call periodically in the loop).
     pub fn maintain(&mut self) {
         while self.retired.pop().is_ok() {}
+        while self.retired_samplers.pop().is_ok() {}
     }
 
     /// Send one command to the audio thread.
@@ -399,6 +436,14 @@ impl RunningStream {
     pub fn set_plan(&mut self, plan: Arc<SequencePlan>) -> Result<(), AudioError> {
         self.maintain();
         self.plans.push(plan).map_err(|_| AudioError::PlanQueueFull)
+    }
+
+    /// Publish an immutable sampler; the previous sampler returns over the retire ring.
+    pub fn set_sampler(&mut self, sampler: Arc<Sampler>) -> Result<(), AudioError> {
+        self.maintain();
+        self.samplers
+            .push(sampler)
+            .map_err(|_| AudioError::SamplerQueueFull)
     }
 
     /// The last peak, for the CLI meter.

@@ -1,10 +1,12 @@
 //! MK2 (`17cc:1140`) protocol modules. Constants cite the oracle; see `fixtures/README.md`.
 
 pub mod display;
+pub mod fonts;
 pub mod input;
 pub mod leds;
 pub mod open;
 pub mod pads;
+pub mod screens;
 pub mod settings;
 
 /// The MK2's non-zero USB product id.

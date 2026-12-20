@@ -942,6 +942,8 @@ fn probe_replay(path: &Path, options: &ProbeOptions<'_>) -> i32 {
 }
 
 fn run_app(xdg: &Xdg, config: &Config, root: Option<&Path>, project: Option<&Path>) -> i32 {
+    use machinista_app::controller::{ControllerSession, ControllerState};
+
     let settings = audio_settings(config, None, None);
     let session = match machinista_app::run::load_run_session(
         config,
@@ -963,10 +965,30 @@ fn run_app(xdg: &Xdg, config: &Config, root: Option<&Path>, project: Option<&Pat
         eprintln!("warning: {warning}");
     }
     println!("project: {}", session.project.name);
+    if session.new_project {
+        println!(
+            "project source: new (no saved project at {})",
+            session.path.display()
+        );
+    }
+    if session.recovered {
+        println!("autosave: recovered from {}", session.path.display());
+    }
     println!(
         "tempo: {:.2}",
         session.project.tempo.as_f64().unwrap_or(0.0)
     );
+    let mode = machinista_app::session::default_mode(&session.project);
+    let library = machinista_core::Library::resolve(xdg, config, root);
+    let mut state =
+        ControllerState::new(session.project.clone(), session.path.clone()).with_library(library);
+    state = state.with_warnings(session.warnings.clone());
+    if session.recovered {
+        state = state.with_recovered();
+    } else if session.new_project && state.message.is_empty() {
+        state.message = "NEW PROJECT".to_owned();
+    }
+    let mut controller = ControllerSession::new_with_plan(state, mode, session.plan.clone());
     let mut stream = match StreamHost::start_with_sampler(&settings, session.sampler.clone()) {
         Ok(stream) => stream,
         Err(error) => {
@@ -974,21 +996,22 @@ fn run_app(xdg: &Xdg, config: &Config, root: Option<&Path>, project: Option<&Pat
             return ExitCode::Audio.into();
         }
     };
-    if let Err(error) = stream.set_plan(session.plan.clone()) {
+    if let Err(error) = stream.set_plan(controller.plan()) {
         eprintln!("error: {error}");
         return ExitCode::Audio.into();
     }
     print_audio_stream(stream.info());
-    run_session_loop(&mut stream, &session, config)
+    run_session_loop(&mut stream, &session, config, &mut controller)
 }
 
 fn run_session_loop(
     stream: &mut RunningStream,
     session: &machinista_app::session::PlaybackSession,
     config: &Config,
+    controller: &mut machinista_app::controller::ControllerSession,
 ) -> i32 {
     use machinista_app::midi_clock::{ClockIn, ClockInAction, ClockOut};
-    use machinista_app::run::{ControllerRouter, MidiRouter, RawMidi, midi_note_bytes, parse_midi};
+    use machinista_app::run::{MidiRouter, RawMidi, midi_note_bytes, parse_midi};
     use machinista_core::MidiClockMode;
     use midir::{MidiInput, MidiOutput};
     use std::sync::mpsc;
@@ -1064,8 +1087,11 @@ fn run_session_loop(
             None
         }
     };
-    let mut controller_router = ControllerRouter::default();
-    let mut midi_router = MidiRouter::from_project(&session.project, config.midi.channel);
+    let mut last_group = controller.state().group;
+    let mut midi_router =
+        MidiRouter::from_project_group(&session.project, config.midi.channel, last_group);
+    let loop_start = Instant::now();
+    let mut next_display = Instant::now();
     let mut clock_in = ClockIn::default();
     let mut last_clock_bpm: Option<f64> = None;
     let mut clock_out = if config.midi.clock == MidiClockMode::Out {
@@ -1089,19 +1115,20 @@ fn run_session_loop(
         }
         if Instant::now() >= next_scan && hid.is_none() {
             match discover(&sysfs_root(), &dev_root()) {
-                Discovery::Ready(device) => {
-                    supervisor.tick(true);
-                    match Mk2Hid::open(&device.path) {
-                        Ok(handle) => {
-                            println!("controller: MK2 connected at {}", device.path.display());
-                            hid = Some(handle);
-                            reported_missing = false;
-                        }
-                        Err(error) => {
-                            eprintln!("warning: cannot open {}: {error:?}", device.path.display());
-                        }
+                Discovery::Ready(device) => match Mk2Hid::open(&device.path) {
+                    Ok(handle) => {
+                        supervisor.tick(true);
+                        println!("controller: MK2 connected at {}", device.path.display());
+                        hid = Some(handle);
+                        controller.controller_connected();
+                        next_display = Instant::now();
+                        reported_missing = false;
                     }
-                }
+                    Err(error) => {
+                        supervisor.tick(false);
+                        eprintln!("warning: cannot open {}: {error:?}", device.path.display());
+                    }
+                },
                 Discovery::PermissionDenied(device) => {
                     supervisor.tick(false);
                     if !reported_missing {
@@ -1145,18 +1172,16 @@ fn run_session_loop(
                     Ok(0) => break,
                     Ok(count) => {
                         let (_, events) = decoders.decode(&buffer[..count], elapsed_ns);
-                        let playing = stream.seq_status().playing;
                         for event in events {
-                            for command in controller_router.handle(event, playing) {
-                                let _ = stream.send(command);
+                            if let Err(error) = controller.handle_event(event, stream) {
+                                eprintln!("warning: controller input: {error}");
                             }
                         }
                     }
                     Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
-                        let playing = stream.seq_status().playing;
                         for event in decoders.idle(elapsed_ns) {
-                            for command in controller_router.handle(event, playing) {
-                                let _ = stream.send(command);
+                            if let Err(error) = controller.handle_event(event, stream) {
+                                eprintln!("warning: controller input: {error}");
                             }
                         }
                         break;
@@ -1168,8 +1193,27 @@ fn run_session_loop(
                     }
                 }
             }
+            if !lost && Instant::now() >= next_display {
+                next_display = Instant::now() + Duration::from_millis(20);
+                let now_ms = loop_start.elapsed().as_millis() as u64;
+                if let Err(error) = controller.service(stream, handle, now_ms) {
+                    eprintln!("warning: controller output failed: {error}");
+                    lost = true;
+                }
+            }
+            if controller.state().group != last_group {
+                last_group = controller.state().group;
+                midi_router = MidiRouter::from_project_group(
+                    &session.project,
+                    config.midi.channel,
+                    last_group,
+                );
+            }
             if lost {
                 println!("controller: disconnected; waiting for it to return");
+                if let Err(error) = controller.controller_disconnected(stream) {
+                    eprintln!("warning: controller disconnect: {error}");
+                }
                 hid = None;
                 supervisor.tick(false);
                 reported_missing = false;
@@ -1231,6 +1275,7 @@ fn run_session_loop(
         std::thread::sleep(Duration::from_millis(1));
     }
     drop(midi_input_connection);
+    let _ = controller.controller_disconnected(stream);
     let _ = stream.send(AudioCommand::Panic);
     let stats = stream.stats().snapshot();
     let seq = stream.seq_status();

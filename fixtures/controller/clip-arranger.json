@@ -1,0 +1,259 @@
+{
+  "page": "clip_arranger",
+  "group": 0,
+  "project": "CORE FIXTURE",
+  "tempo": 120.0,
+  "position": "1:1:1",
+  "transport": "STOP P01 1/2 BAR",
+  "playing": false,
+  "recording": false,
+  "count_in": false,
+  "metronome": false,
+  "settings_page": false,
+  "pad": 0,
+  "pattern": 0,
+  "scene": 0,
+  "keys": [
+    "BACK",
+    "ADD",
+    "COPY",
+    "DELETE",
+    "PLAY",
+    "FOLLOW",
+    "SCENES",
+    "FROM SONG"
+  ],
+  "active_left": [],
+  "active_right": [
+    1
+  ],
+  "title": "KICK 808",
+  "detail": "1:1:1",
+  "choice": null,
+  "headings": [
+    "CLIP ARRANGER",
+    "CLIP ARRANGER"
+  ],
+  "page_index": 0,
+  "page_total": 1,
+  "fields": [
+    {
+      "label": "GROUP",
+      "value": "A"
+    },
+    {
+      "label": "CLIP",
+      "value": "1/1"
+    },
+    {
+      "label": "START",
+      "value": "1:1:1"
+    },
+    {
+      "label": "LENGTH",
+      "value": "1 BAR"
+    },
+    {
+      "label": "PATTERN",
+      "value": "1"
+    },
+    {
+      "label": "OFFSET",
+      "value": "1:1:1"
+    },
+    {
+      "label": "GRID",
+      "value": "1 BAR"
+    },
+    {
+      "label": "ZOOM",
+      "value": "4 BAR"
+    }
+  ],
+  "message": "",
+  "has_channel_art": false,
+  "channel_modules": null,
+  "channel_module": null,
+  "signal_route": null,
+  "group_cards": null,
+  "group_status": [
+    {
+      "label": "A",
+      "muted": false,
+      "solo": false,
+      "focused": true,
+      "audible": true
+    },
+    {
+      "label": "B",
+      "muted": false,
+      "solo": false,
+      "focused": false,
+      "audible": true
+    },
+    {
+      "label": "C",
+      "muted": false,
+      "solo": false,
+      "focused": false,
+      "audible": true
+    },
+    {
+      "label": "D",
+      "muted": false,
+      "solo": false,
+      "focused": false,
+      "audible": true
+    },
+    {
+      "label": "E",
+      "muted": false,
+      "solo": false,
+      "focused": false,
+      "audible": true
+    },
+    {
+      "label": "F",
+      "muted": false,
+      "solo": false,
+      "focused": false,
+      "audible": true
+    },
+    {
+      "label": "G",
+      "muted": false,
+      "solo": false,
+      "focused": false,
+      "audible": true
+    },
+    {
+      "label": "H",
+      "muted": false,
+      "solo": false,
+      "focused": false,
+      "audible": true
+    }
+  ],
+  "tiles": null,
+  "pad_status": null,
+  "arrangement": null,
+  "steps": null,
+  "step_bank": 0,
+  "step_cell_count": 0,
+  "step_play_cell": null,
+  "fixed_velocity": true,
+  "follow": true,
+  "grid": null,
+  "browser": null,
+  "utility": {
+    "header": "CLIP ARRANGER  A:01",
+    "body": [
+      "START",
+      "1:1:1",
+      "ARROWS: FIELD"
+    ],
+    "footer": "ENC CHANGE / PUSH EDIT"
+  },
+  "clip_arranger": {
+    "first": 0.0,
+    "last": 1536.0,
+    "groups": [
+      [
+        0,
+        "A"
+      ],
+      [
+        1,
+        "B"
+      ],
+      [
+        2,
+        "C"
+      ],
+      [
+        3,
+        "D"
+      ],
+      [
+        4,
+        "E"
+      ],
+      [
+        5,
+        "F"
+      ],
+      [
+        6,
+        "G"
+      ],
+      [
+        7,
+        "H"
+      ]
+    ],
+    "clips": [
+      [
+        0,
+        0.0,
+        384.0,
+        "0c477fc4f8af47b7bc4661a7703de29f",
+        true
+      ],
+      [
+        1,
+        384.0,
+        384.0,
+        "dfdb9b0e0bbe4a40bd6984089934d131",
+        false
+      ]
+    ],
+    "selected": {
+      "group": 0,
+      "pattern": 0,
+      "start": 0.0,
+      "length": 384.0,
+      "offset": 0.0,
+      "links": 1
+    },
+    "group": 0,
+    "cursor": 96.0,
+    "phase": null,
+    "follow": true,
+    "rows": [
+      {
+        "label": "GROUP",
+        "value": "A"
+      },
+      {
+        "label": "CLIP",
+        "value": "1/1"
+      },
+      {
+        "label": "START",
+        "value": "1:1:1"
+      },
+      {
+        "label": "LENGTH",
+        "value": "1 BAR"
+      },
+      {
+        "label": "PATTERN",
+        "value": "1"
+      },
+      {
+        "label": "OFFSET",
+        "value": "1:1:1"
+      },
+      {
+        "label": "GRID",
+        "value": "1 BAR"
+      },
+      {
+        "label": "ZOOM",
+        "value": "4 BAR"
+      }
+    ],
+    "field": 2
+  },
+  "extra_mode": null
+}
