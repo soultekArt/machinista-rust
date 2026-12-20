@@ -1,11 +1,13 @@
 //! The real-time guard (ticket 0143): the render path must not allocate.
 //!
-//! This integration test binary has one test, so the global counter only sees this thread. The
-//! allocator is inert unless the recording flag is set, which keeps the rest of the process normal.
+//! The recording flag and counter are process-global, so the tests in this binary serialize on a
+//! mutex; otherwise one test's setup allocations are counted while the other test is recording.
+//! The allocator is inert unless the recording flag is set, which keeps the rest of the process
+//! normal.
 
 use std::alloc::{GlobalAlloc, Layout, System};
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
 
 use machinista_audio::{AudioCommand, Renderer, StreamStats, bundled_pad1};
 use machinista_core::ProjectDocument;
@@ -15,6 +17,7 @@ struct CountingAllocator;
 
 static RECORDING: AtomicBool = AtomicBool::new(false);
 static ALLOCATIONS: AtomicUsize = AtomicUsize::new(0);
+static TEST_LOCK: Mutex<()> = Mutex::new(());
 
 unsafe impl GlobalAlloc for CountingAllocator {
     unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
@@ -52,6 +55,9 @@ static ALLOCATOR: CountingAllocator = CountingAllocator;
 
 #[test]
 fn the_render_path_does_not_allocate() {
+    let _guard = TEST_LOCK
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
     let sample = bundled_pad1().expect("bundled sample");
     let stats = Arc::new(StreamStats::default());
     let mut renderer = Renderer::new(48_000, 2, -6.0, Some(Arc::new(sample)), stats);
@@ -76,6 +82,9 @@ fn the_render_path_does_not_allocate() {
 
 #[test]
 fn the_sequencer_render_path_does_not_allocate() {
+    let _guard = TEST_LOCK
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
     let dir = tempfile::tempdir().expect("temp dir");
     let samples = dir.path().join("samples");
     std::fs::create_dir_all(&samples).expect("samples");
