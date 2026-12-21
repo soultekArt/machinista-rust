@@ -1,6 +1,6 @@
 ---
 name: apply-comments
-description: Turn the review comments left in the live preview (PocketBase prototype_comments) into tickets. Triage, map each comment to its element id, clarify misunderstandings with grill-with-docs, create tickets with to-tickets, link the comments, then tell the developer the tickets are ready for implement. Use when review comments are waiting or the developer asks to apply them.
+description: Turn the review comments left in the live preview (PocketBase prototype_comments) into tickets. Triage, map each comment to its element id, clarify misunderstandings with grill-with-docs, create tickets with to-tickets, link the comments, then automatically continue the affected prototype/implement loop until an updated runbook handoff. Use when feedback comments are waiting during runbook validation or the developer asks to apply them.
 ---
 
 # apply-comments
@@ -10,7 +10,9 @@ Two words, kept apart:
 - a **review ticket** is a file, `SPEC/tickets/NNNN-<slug>.md` (`SPEC/NUMBERING.md`);
 - a comment's `ticket` field is that file's bare four-digit id, e.g. `"0026"`.
 
-This skill only produces tickets. Implementation is `implement`, prototype changes are `prototype`.
+This skill turns comments into tickets and then continues the run's automated loop for the affected
+phase(s). Implementation is `implement`, prototype changes are `prototype`; the loop ends at the
+updated validation runbook handoff, not at a ticket handover.
 
 ## Status writes
 
@@ -49,16 +51,24 @@ This skill only produces tickets. Implementation is `implement`, prototype chang
    acceptance tests. One comment belongs to exactly one ticket; one ticket may cover several comments.
    Add new tickets to the plan's ticket table.
 6. **Link and mark.** For each comment, PATCH the preview route above with
-   `{"status":"in_progress","ticket":"<id>"}`. The
-   comment stays `in_progress` until `implement` moves it to `prototype_ready` or `implemented`.
-7. **Hand over.** Tell the developer the ticket ids, the comments each covers, and that the tickets are
-   ready. Next: `prototype` for `Phase: prototype` tickets, then `implement` for the rest. Do not start them.
+   `{"status":"in_progress","ticket":"<id>"}`. The comment stays `in_progress` until `prototype`
+   moves a visual comment to `prototype_ready` or `implement` moves it to `implemented`.
+7. **Continue the loop.** Do not stop at a ticket handover. After linking the comments:
+   - pending `Phase: prototype` tickets -> read `.agents/skills/prototype/SKILL.md` and execute it
+     now; it runs the pending prototype tickets, the automated review, then calls `implement`.
+   - only `Phase: implement` tickets pending -> read `.agents/skills/implement/SKILL.md` and execute
+     it now (every prototype ticket must be `review` or `done`).
+   - The loop runs the full automated review, updates `SPEC/runbooks/NNNN-<slug>.md` for the new
+     work and stops at the updated runbook handoff (or a `Status: blocked` runbook). Do not run
+     `close-run`: the developer must re-validate the updated runbook first.
 
 ## Rules
 
 - Evidence before status: no comment moves past `in_progress` from this skill.
 - Archiving is the endpoint; a PATCH never writes `archived`.
 - A comment with no ticket is not work: step 5 comes first.
+- A ticket handover is not a stop: after creating and linking tickets, continue the affected loop
+  until the runbook is updated.
 - A backend comment still needs its prototype update before Rust; the ticket says so.
 - Never delete a comment.
 

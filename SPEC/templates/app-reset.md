@@ -14,7 +14,7 @@ app. Those are the review shell, the editor lifecycle and the content vocabulary
 | Visual source | `SPEC/html/<view>.html` for every page and the `/manage` prototype, `SPEC/DESIGN.md` sections 1-3, `SPEC/assets/*` (images, icons, wordmark), `SPEC/assets/manifest.webmanifest`. |
 | PWA | `crates/shared/src/site.rs`'s PWA constants, `SPEC/assets/sw.js` and `crates/web/src/pwa.rs` (the precache lists must match). |
 | Checks | `e2e/checks.json`, the app-specific browser scripts (`card-video.mjs`, `content-editing.mjs`), and the measured ids in `SPEC/DESIGN.md` section 3. |
-| History | `SPEC/plans/`, `SPEC/tickets/`, `SPEC/archive/`, `SPEC/mockups/`; the previous example's plans and assets stay in `SPEC/archive/`/git, not in the new app's source. |
+| History | `SPEC/plans/`, `SPEC/tickets/`, `SPEC/archive/`, `SPEC/archive/features/`, `SPEC/runbooks/`, `SPEC/mockups/`; the previous example's plans and assets stay in `SPEC/archive/`/git, not in the new app's source. Each run leaves its developer validation in `SPEC/runbooks/NNNN-<slug>.md`. |
 
 ## Reset checklist
 

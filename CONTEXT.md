@@ -116,6 +116,22 @@ See `SPEC/DESIGN.md` for design rules and `SPEC/WORKFLOW.md` for the enforceable
 
 ## Changelog
 
+- **2026-12-21** - Automated run workflow through the validation runbook: after plan approval
+  `init-app` (which now also creates `run/NNNN-<slug>`) and `add-feature` chain automatically through
+  all `Phase: prototype` tickets, all `Phase: implement` tickets, the full automated review
+  (mechanical gates, `design-taste-frontend` checker, agent visual inspection of screenshots and
+  app-vs-prototype, `mattpocock/code-review` Standards + Spec) and the runbook at
+  `SPEC/runbooks/NNNN-<slug>.md`; no mid-run developer handover or prototype approval stop.
+  Tickets stay `review` until the developer validates the runbook; sign-off is recorded and triggers
+  `close-run` in the same session. `resume-run` reports state then resumes the pending loop to the
+  handoff or a blocker. `apply-comments` turns feedback comments into tickets and continues the
+  affected loop until the runbook is updated. `close-run` requires a signed runbook, marks tickets
+  `done`, archives the closing `FEATURE.md` to `SPEC/archive/features/FEATURE-NNNN-<slug>.md`, and
+  writes a new root `FEATURE.md` with the next run's brief and a concrete next-session prompt.
+  `SPEC/WORKFLOW.md`, `AGENTS.md`, the lifecycle skills, `docs/agents/issue-tracker.md`, `README.md`
+  and `SPEC/templates/app-reset.md` updated; `SPEC/runbooks/` and `SPEC/archive/features/` added.
+  Mirrored to the template branch `run/0113-harness-granular-review`.
+
 - **2026-12-20** - Run 0182 closed (plan `0182-review-harness-hardening`, tickets 0183-0187
   archived): host-native incremental preview + cached Podman builds remain the default (ADR 0017);
   `/__health` now reports the `WEB_BUILD_ID` fingerprint and pid, the browser checks reject or

@@ -6,8 +6,8 @@ Paths differ from upstream's defaults; read this file instead of looking for `GL
 ## Before exploring, read these
 
 - **`CONTEXT.md`** at the repo root - the shared vocabulary in prose: prototype, review shell, frame,
-  ticket, run, scope, promotion. The template's own starting point is `SPEC/DESIGN.md` (sections 2
-  and 7) and it is the design contract, not a glossary.
+  ticket, run, scope, promotion, validation runbook. The template's own starting point is
+  `SPEC/DESIGN.md` (sections 2 and 7) and it is the design contract, not a glossary.
 - **`SPEC/adr/`** - hard-to-reverse decisions, one short record each (index in `SPEC/adr/README.md`).
 - **`SPEC/WORKFLOW.md`** - the enforceable process the vendored skills must not contradict.
 
@@ -25,8 +25,8 @@ vendored: do that step by hand against `CONTEXT.md` and `SPEC/adr/`.
 
 ## Use the project's vocabulary
 
-Name concepts as `CONTEXT.md` does (prototype, shell, frame, `data-proto` id, run), not upstream's
-synonyms. If the concept is missing, that is a gap for `domain-modeling`, not licence to invent terms.
+Name concepts as `CONTEXT.md` does (prototype, shell, frame, `data-proto` id, run, validation
+runbook), not upstream's synonyms. If the concept is missing, that is a gap for `domain-modeling`, not licence to invent terms.
 
 ## Flag ADR conflicts
 

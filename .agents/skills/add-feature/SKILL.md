@@ -1,12 +1,14 @@
 ---
 name: add-feature
-description: Add a new feature, page or screen to a project that has been through init-app. Starts the run by creating its own `run/NNNN-<slug>` branch from the default branch, reads FEATURE.md if present or asks for a description, clarifies it with grill-with-docs, then creates the tickets directly with to-tickets (prototype tickets for UI, implement tickets for backend). Ends with the developer calling implement. Use for every feature after init-app.
+description: Add a new feature, page or screen to a project that has been through init-app. Starts the run by creating its own `run/NNNN-<slug>` branch from the default branch, reads FEATURE.md if present or asks for a description, clarifies it with grill-with-docs, then creates the tickets directly with to-tickets (prototype tickets for UI, implement tickets for backend). After plan approval it automatically runs prototype, implement and automated review to the validation runbook handoff. Use for every feature after init-app.
 ---
 
 # add-feature
 
 Only for a project that has run `init-app` (the `SPEC/DESIGN.md` and `SPEC/plans/` exist). For a
-new project, use `init-app`.
+new project, use `init-app`. After plan approval the run continues automatically through
+`prototype`, `implement` and automated review to the validation runbook handoff
+(`SPEC/runbooks/NNNN-<slug>.md`); there is no developer handover between phases.
 
 ## Steps
 
@@ -30,7 +32,8 @@ new project, use `init-app`.
    `git symbolic-ref --short refs/remotes/origin/HEAD`; with no `origin`, branch from the local
    default branch. If the branch already exists or cannot be created, stop. Then write
    `SPEC/plans/NNNN-<slug>.md` with the next free id: goal, decisions, risks, and the ticket list.
-   Show the developer the list and wait for approval. A new page is registered in the
+   Show the developer the list and wait for approval. After approval, continue automatically; there
+   is no further developer handover until the runbook. A new page is registered in the
    application-owned `crates/shared/src/site.rs` (page key, path, prototype, fields) plus its
    route/view/prototype; the preview shell, Inspect and `/manage` follow the registry and must not
    be edited for the page.
@@ -42,15 +45,21 @@ new project, use `init-app`.
    ticket it does not need.
 5. **Update the design contract.** New components get rows in `SPEC/DESIGN.md` section 3 (prototype
    id, `data-proto`, Rust location). New tokens or rule changes are recorded with their reason.
-6. **Handover.** Tell the developer the ticket ids, the phase of each, and the next command:
-   `prototype` for the UI tickets (`cat .agents/skills/prototype/SKILL.md`), then `implement` for the
-   backend after the prototype is approved. Do not start either from this skill.
+6. **Create the runbook folders.** Ensure `SPEC/runbooks/` and `SPEC/archive/features/` exist and
+   are kept with `.gitkeep`.
+7. **Continue automatically.** Do not stop or hand over after the tickets are written. Read
+   `.agents/skills/prototype/SKILL.md` and execute it now against every `Phase: prototype` ticket:
+   it builds all prototypes, runs the automated visual review, then calls `implement`, which runs
+   the full automated review and writes the validation runbook. The only stop before the handoff is
+   a blocker recorded in a `Status: blocked` runbook; at the handoff stop and ask the developer to
+   validate the runbook.
 
 ## Rules
 
 - Every run starts on its own `run/NNNN-<slug>` branch from the default branch. No plan, ticket or
   edit on the default branch; if the branch cannot be created, the skill stops.
-- Every artefact has a home: plan, ticket, prototype, DESIGN.md row, changelog. Nothing lives only
-  in a chat message.
-- No implementation here, no HTML here.
+- Every artefact has a home: plan, ticket, prototype, DESIGN.md row, changelog, runbook. Nothing
+  lives only in a chat message.
+- No implementation here, no HTML here; after the tickets exist the run continues through
+  `prototype` automatically.
 - A feature with no backend is still a plan and tickets; it does not skip the prototype.

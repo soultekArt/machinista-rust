@@ -23,20 +23,24 @@ All skills live in `.agents/skills/`, the one agent-neutral folder (ADR 0005). `
 if a link is a copy or this table and the folders disagree.
 
 The project lifecycle, in the order a run uses them. Each run is one `run/NNNN-<slug>` branch and
-one pull request: `add-feature` creates the branch, `close-run` pushes it and opens the PR.
+one pull request: `init-app` and `add-feature` create the branch; the run is automated through the
+validation runbook handoff, and after the developer's sign-off `close-run` pushes the branch and
+opens the PR. `resume-run` resumes a pending run to that handoff or a blocker.
 
 | Skill | Use when |
 | --- | --- |
-| `resume-run` | Start of any session, or "where are we": reads the run state and names the next skill. Read-only. |
-| `init-app` | Start of a project: reads `FEATURE.md`, grills the spec, writes DESIGN.md and phase 1 + 2 tickets. |
-| `prototype` | Phase 1: builds the visual prototype in `SPEC/html/` with `design-taste-frontend`, then reviews it. |
-| `apply-comments` | Review comments are waiting in PocketBase: clarify them and turn them into tickets. |
-| `add-feature` | A new feature or page on an initialised project: clarify, plan, tickets, and the run's own `run/NNNN-<slug>` branch. |
-| `implement` | Phase 2 or pending tickets: backend work test-first, UI review, handover for human review. |
-| `close-run` | Nothing pending: review, archive, changelog, one commit, then push the run branch and open its PR. |
-| `design-taste-frontend` | Used by `prototype` and by `implement`'s UI checks (see its vendoring note below). |
+| `resume-run` | Start of any session, or "where are we": reads the run state and, if work is pending, resumes prototype/implement/automated review until the runbook handoff or a blocker; stops at handoff for validation. |
+| `init-app` | Start of a project: reads `FEATURE.md`, grills the spec, creates `run/NNNN-<slug>`, writes DESIGN.md and phase 1 + 2 tickets, then runs prototype → implement → automated review to the runbook handoff. |
+| `prototype` | All phase-1 tickets: builds the visual prototypes in `SPEC/html/` with `design-taste-frontend`, runs automated visual review, then calls `implement`. |
+| `apply-comments` | Review comments are waiting (runbook feedback or a developer request): clarify them, turn them into tickets, and continue the affected prototype/implement loop to an updated runbook. |
+| `add-feature` | A new feature or page on an initialised project: clarify, plan, create `run/NNNN-<slug>`, write tickets, then run prototype → implement → automated review to the runbook handoff. |
+| `implement` | All phase-2 tickets: test-first backend work, full automated review (mechanical, visual, `mattpocock/code-review`), fix loop; writes `SPEC/runbooks/NNNN-<slug>.md` and stops at the developer handoff. |
+| `close-run` | After the developer signs off the runbook: mark tickets done, gate, archive tickets/plan, archive `FEATURE.md` and write the next run's `FEATURE.md` with a next-session prompt, changelog, one commit, push and PR. |
+| `design-taste-frontend` | Used by `prototype` and by `implement`'s automated visual/design checks (see its vendoring note below). |
 
 Start a project with `cat .agents/skills/init-app/SKILL.md`; start any session with `resume-run`.
+The run stops for the developer only at the validation runbook (`SPEC/runbooks/NNNN-<slug>.md`);
+sign-off triggers `close-run`.
 
 ### Vendored design skill
 
@@ -87,13 +91,17 @@ and run the interview yourself, since `grilling` is not installed (see `docs/age
 - **Plan/ticket ids**: the next one is the highest 4-digit id + 1, counted across `SPEC/plans/`,
   `SPEC/tickets/`, `SPEC/archive/` and `SPEC/demo/{plans,tickets,archive}/`. Never hard-code it.
   Full rule: `SPEC/NUMBERING.md`; `./scripts/check-skills.sh` fails on duplicates.
-  Those six dirs are kept in git with `.gitkeep` files, so a fresh clone has them.
+  Those six dirs, plus `SPEC/runbooks/` and `SPEC/archive/features/`, are kept in git with
+  `.gitkeep` files, so a fresh clone has them.
 - **One prototype home**: `SPEC/html/<view>.html` is the visual source. Dioxus views in
   `crates/web/src/{layout,pages,subscribe}.rs` translate it; the preview shell's frame loads the raw HTML or the app,
   and `/static` is served from `SPEC/assets` by the app itself (prod and preview),
   so the prototype's images are the live app's images. Never copy a prototype into `crates/`.
 - **Template home**: `SPEC/DESIGN.md`, `SPEC/WORKFLOW.md`, `SPEC/plans/`, `SPEC/tickets/`,
-  `SPEC/archive/`, `SPEC/html/`, `SPEC/assets/`, `SPEC/templates/`.
+  `SPEC/archive/`, `SPEC/archive/features/`, `SPEC/runbooks/`, `SPEC/html/`, `SPEC/assets/`,
+  `SPEC/templates/`. Each run's developer-facing manual validation lives in
+  `SPEC/runbooks/NNNN-<slug>.md`; `close-run` archives `FEATURE.md` to `SPEC/archive/features/` and
+  writes the next run's brief and prompt to the root `FEATURE.md`.
 - **Demo home**: only the validation run's design and history (`SPEC/demo/DESIGN.md`, `plans/`,
   `tickets/`, `archive/` with `demo-` prefixed ids). Deleting it is safe.
 - **Open template items** are listed in `SPEC/issues.md`; the current state is `README.md` and
@@ -103,9 +111,10 @@ and run the interview yourself, since `grilling` is not installed (see `docs/age
 # Project context
 
 **What it is.** An agent-driven template for shipping web apps: a design becomes an HTML prototype in
-`SPEC/html/`, a human reviews it live, then it is implemented in Rust with Dioxus 0.7 fullstack
-(rust-ui components + Tailwind v4), PocketBase for persistence/auth, shipped as a container and
-installable as a PWA. Its starting
+`SPEC/html/`, the agent builds all prototypes and implements them in Rust with Dioxus 0.7 fullstack
+(rust-ui components + Tailwind v4) and PocketBase for persistence/auth, runs the automated review,
+and hands the developer a validation runbook; the developer validates the run and sign-off triggers
+`close-run`. Shipped as a container and installable as a PWA. Its starting
 example is the home hero (an identity block) plus the subscribe form; a new project writes its own
 views.
 

@@ -461,8 +461,10 @@ cargo audit                               # RustSec advisories for Cargo.lock (c
 ./scripts/commit-gate.sh --full           # also npm run check and npm run navigation (needs the stack on :3001)
 ```
 
-Run `./scripts/commit-gate.sh` before committing; `close-run` adds the prototype drift review
-that no script can do, then pushes the run branch and opens its pull request.
+Run `./scripts/commit-gate.sh` before committing; `implement`'s automated review adds the visual,
+prototype-drift and code review that scripts cannot judge and hands the developer a validation
+runbook (`SPEC/runbooks/NNNN-<slug>.md`). After the developer signs off, `close-run` archives the
+run, writes the next `FEATURE.md`, pushes the run branch and opens its pull request.
 
 `npm run check` builds the preview binary itself and verifies `/__health`'s build id against the
 fresh build (`target/preview-build.id`). It restarts a stale host preview that owns
@@ -473,7 +475,8 @@ checks the shared Dashboard/Manage/Library/Probe menu and a live fixture library
 preview proxy; it reuses the dev-stack native server on `:8081` or starts one. `npm run contract`
 checks prototype ids/data-proto markers against `SPEC/DESIGN.md` section 3, the Dioxus RSX and the
 committed `SPEC/ids.json` baseline. `e2e/checks.json` is committed and required.
-A failing check blocks `validated` on a comment and `done` on a ticket (`SPEC/WORKFLOW.md`).
+A failing check blocks a ticket moving to `review`, a `ready for validation` runbook and
+`close-run` (`SPEC/WORKFLOW.md`).
 
 ## Deploying
 
@@ -526,7 +529,8 @@ service up for a manual look and `--expect-fail` is its self-test.
 - `crates/web` - Dioxus review harness (routes, dashboard, vendored rust-ui components, preview
   shell); `crates/shared` - template vocabulary and the application-owned content/identity registry
 - `SPEC/html/` - prototypes (the single visual source); `SPEC/assets/` - images, served at `/static`
-- `SPEC/DESIGN.md`, `SPEC/WORKFLOW.md`, `SPEC/plans/`, `SPEC/tickets/`, `SPEC/archive/`;
+- `SPEC/DESIGN.md`, `SPEC/WORKFLOW.md`, `SPEC/plans/`, `SPEC/tickets/`, `SPEC/archive/`,
+  `SPEC/archive/features/`, `SPEC/runbooks/` (the run's developer validation runbook);
   `SPEC/issues.md` lists the open template items
 - `SPEC/mockups/` - a new project's reference mockups (never served)
 - `pocketbase/` - review-phase migrations; `scripts/` - toolchain, skills and stack scripts
@@ -534,7 +538,8 @@ service up for a manual look and `--expect-fail` is its self-test.
   (`.claude/skills` and `.gg/skills` link to it). `mattpocock/` holds Matt Pocock's engineering skills,
   vendored unmodified (MIT, see its `LICENSE`) and indexed in AGENTS.md, with their setup notes in
   `docs/agents/`; `design-taste-frontend/` is vendored from Leonxlnx/taste-skill (MIT).
-  Start a session with `resume-run`, a new project with `init-app`
+  Start a session with `resume-run`, a new project with `init-app`; after plan approval the run
+  proceeds automatically to the validation runbook handoff
 
 ## Licence
 
